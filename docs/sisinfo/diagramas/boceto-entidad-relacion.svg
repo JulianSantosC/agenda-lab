@@ -1,0 +1,614 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="50000" height="50000" viewBox="-24978.13 -25188.69 50000 50000">
+  <rect width="618.67" height="454.24" fill="#fef7c8" x="3232.53" y="1309.15" id="lLBJzevYWEXDy50YLTY7I" data-type="section" data-title="Configuración y Reglas"></rect>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="3278.93" y="1284.99" id="Tl4_uz5dd1uLXMTDM_ksw" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1312.83" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-Tl4_uz5dd1uLXMTDM_ksw-0" belongs-to="Tl4_uz5dd1uLXMTDM_ksw">
+    <tspan font-weight="bold" font-size="14px">REGLA_ACTIVIDAD</tspan>
+  </text>
+  <rect width="525.87" height="371.2" id="7YfEa5WsD2_7UNM-ysUEs" data-type="card" allow-overlap="true" belongs-to="lLBJzevYWEXDy50YLTY7I" fill="#ffffff" x="3278.93" y="1349.15"></rect>
+  <text x="3541.87" y="1534.75" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-7YfEa5WsD2_7UNM-ysUEs-0" belongs-to="7YfEa5WsD2_7UNM-ysUEs">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="3278.93" y="1350.67" id="4v1dpwX4suelzNwIXAnbV" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1377.31" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-4v1dpwX4suelzNwIXAnbV-0" belongs-to="4v1dpwX4suelzNwIXAnbV">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> regla_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="3278.93" y="1413.95" id="e_pQ2AA9ThIw2WzHT4RaP" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1440.59" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-e_pQ2AA9ThIw2WzHT4RaP-0" belongs-to="e_pQ2AA9ThIw2WzHT4RaP">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> actividad_id → ACTIVIDAD</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="3278.93" y="1477.23" id="8AkI_rbFDI1kTe0nmutbr" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1503.87" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-8AkI_rbFDI1kTe0nmutbr-0" belongs-to="8AkI_rbFDI1kTe0nmutbr">
+    <tspan font-size="15.47px">anticipacion_min_reserva: INT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="3278.93" y="1540.51" id="yqKdtTvfBEaVLu7nEpYJz" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1567.15" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-yqKdtTvfBEaVLu7nEpYJz-0" belongs-to="yqKdtTvfBEaVLu7nEpYJz">
+    <tspan font-size="15.47px">plazo_cancelacion_h: INT (24)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="3278.93" y="1603.79" id="rhU9U_N42VvREgM7hZIiN" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1630.43" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-rhU9U_N42VvREgM7hZIiN-0" belongs-to="rhU9U_N42VvREgM7hZIiN">
+    <tspan font-size="15.47px">plazo_reprogramacion_h: INT (12)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="3278.93" y="1667.07" id="eMzH3HALpE3Zqi6HNNsa2" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1693.71" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-eMzH3HALpE3Zqi6HNNsa2-0" belongs-to="eMzH3HALpE3Zqi6HNNsa2">
+    <tspan font-size="15.47px">aprobacion_automatica: BOOLEAN</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="3278.93" y="1730.35" id="0i5STQ7NBIgQz4lejzTy-" data-type="rectangle" belongs-to="lLBJzevYWEXDy50YLTY7I"></rect>
+  <text x="3541.87" y="1756.99" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-0i5STQ7NBIgQz4lejzTy--0" belongs-to="0i5STQ7NBIgQz4lejzTy-">
+    <tspan font-size="15.47px">vigente_desde: TIMESTAMP</tspan>
+  </text>
+  <rect width="636.8" height="420.27" fill="#dcfff1" x="21.87" y="1761.87" id="fsWsFx7NQevDKXI5gtOie" data-type="section" data-title="Auditoría y Trazabilidad"></rect>
+  <rect width="525.87" height="340.27" id="-Ek0YG0G8kjv1-FLvTeoJ" data-type="card" allow-overlap="true" belongs-to="fsWsFx7NQevDKXI5gtOie" fill="#ffffff" x="61.86" y="1801.87"></rect>
+  <text x="324.8" y="1972" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text--Ek0YG0G8kjv1-FLvTeoJ-0" belongs-to="-Ek0YG0G8kjv1-FLvTeoJ">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="61.87" y="1780.27" id="1sHCD_vCqP1q92B-EUVOx" data-type="rectangle" allow-overlap="true" belongs-to="fsWsFx7NQevDKXI5gtOie"></rect>
+  <text x="324.8" y="1806.91" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-1sHCD_vCqP1q92B-EUVOx-0" belongs-to="1sHCD_vCqP1q92B-EUVOx">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> log_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="61.87" y="1843.55" id="MgUCRMUQFVtqDo6uk1NWR" data-type="rectangle" belongs-to="fsWsFx7NQevDKXI5gtOie"></rect>
+  <text x="324.8" y="1870.19" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-MgUCRMUQFVtqDo6uk1NWR-0" belongs-to="MgUCRMUQFVtqDo6uk1NWR">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> usuario_id → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="1906.83" id="PxKYQr4a7KSovPLG6vpGp" data-type="rectangle" belongs-to="fsWsFx7NQevDKXI5gtOie"></rect>
+  <text x="324.8" y="1933.47" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-PxKYQr4a7KSovPLG6vpGp-0" belongs-to="PxKYQr4a7KSovPLG6vpGp">
+    <tspan font-size="15.47px">entidad_afectada: VARCHAR</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="1970.11" id="Wg2BbDd4QOkOt_xR6QWK4" data-type="rectangle" belongs-to="fsWsFx7NQevDKXI5gtOie"></rect>
+  <text x="324.8" y="1996.75" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-Wg2BbDd4QOkOt_xR6QWK4-0" belongs-to="Wg2BbDd4QOkOt_xR6QWK4">
+    <tspan font-size="15.47px">accion: VARCHAR</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="2033.39" id="S982L838HNKsrCvvGXx34" data-type="rectangle" belongs-to="fsWsFx7NQevDKXI5gtOie"></rect>
+  <text x="324.8" y="2060.03" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-S982L838HNKsrCvvGXx34-0" belongs-to="S982L838HNKsrCvvGXx34">
+    <tspan font-size="15.47px">detalle: TEXT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="2096.67" id="nATAf1HOuYUDJT8HfvGNk" data-type="rectangle" belongs-to="fsWsFx7NQevDKXI5gtOie"></rect>
+  <text x="324.8" y="2123.31" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-nATAf1HOuYUDJT8HfvGNk-0" belongs-to="nATAf1HOuYUDJT8HfvGNk">
+    <tspan font-size="15.47px">timestamp: TIMESTAMP</tspan>
+  </text>
+  <rect width="3822.93" height="746.59" fill="#e9f2fe" x="52.8" y="512.45" id="G0WOG6688UPNU__-pj7m9" data-type="section" data-title="Núcleo: Reservas y Disponibilidad"></rect>
+  <rect width="494.93" height="448.53" id="k-z81lUvyWP7ufGumY0ts" data-type="card" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9" fill="#ffffff" x="61.87" y="562.56"></rect>
+  <text x="309.33" y="786.83" width="445.44" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-k-z81lUvyWP7ufGumY0ts-0" belongs-to="k-z81lUvyWP7ufGumY0ts">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#cfe1fd" x="61.87" y="578.13" id="GTOpRG6ZhaSAskPqI8gsQ" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="604.77" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-GTOpRG6ZhaSAskPqI8gsQ-0" belongs-to="GTOpRG6ZhaSAskPqI8gsQ">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> usuario_id: UUID</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="641.41" id="-LS0FKXmNdCvdqlngE4X2" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="668.05" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text--LS0FKXmNdCvdqlngE4X2-0" belongs-to="-LS0FKXmNdCvdqlngE4X2">
+    <tspan font-size="15.47px">correo_institucional: VARCHAR</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="704.69" id="IwREkWanCPB4VAhyburuH" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="731.33" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-IwREkWanCPB4VAhyburuH-0" belongs-to="IwREkWanCPB4VAhyburuH">
+    <tspan font-size="15.47px">nombre_completo: VARCHAR</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="767.97" id="pAMBqqy6Y7NJmmR8CnIfW" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="794.61" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-pAMBqqy6Y7NJmmR8CnIfW-0" belongs-to="pAMBqqy6Y7NJmmR8CnIfW">
+    <tspan font-size="15.47px">rol: ENUM(estudiante, docente,</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="831.25" id="ap9fvoDbWQsOyctlOOncJ" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="857.89" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-ap9fvoDbWQsOyctlOOncJ-0" belongs-to="ap9fvoDbWQsOyctlOOncJ">
+    <tspan font-size="15.47px">encargado, administrador)</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="894.53" id="6b9C_G_AMhVMcM3tjLbhO" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="921.17" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-6b9C_G_AMhVMcM3tjLbhO-0" belongs-to="6b9C_G_AMhVMcM3tjLbhO">
+    <tspan font-size="15.47px">activo: BOOLEAN</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="957.81" id="tLBP89u84DzgK8zD7gUuM" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="984.45" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-tLBP89u84DzgK8zD7gUuM-0" belongs-to="tLBP89u84DzgK8zD7gUuM">
+    <tspan font-size="15.47px">nota_incumplimiento: INT</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="61.87" y="1021.09" id="iR7_M_bWfKUIJ7f4mniR-" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="1047.73" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-iR7_M_bWfKUIJ7f4mniR--0" belongs-to="iR7_M_bWfKUIJ7f4mniR-">
+    <tspan font-size="15.47px">creado_en: TIMESTAMP</tspan>
+  </text>
+  <rect width="494.93" height="55.68" fill="#adcbfb" x="61.87" y="512.45" id="1wW4DLg2z9DdGyjW4P3Kb" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="309.33" y="540.29" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-1wW4DLg2z9DdGyjW4P3Kb-0" belongs-to="1wW4DLg2z9DdGyjW4P3Kb">
+    <tspan font-weight="bold" font-size="14px">USUARIO</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="698.67" y="641.41" id="i9WhadmgNWZ7EHdrPjkmQ" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="668.05" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-i9WhadmgNWZ7EHdrPjkmQ-0" belongs-to="i9WhadmgNWZ7EHdrPjkmQ">
+    <tspan font-size="15.47px">nombre: VARCHAR</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="698.67" y="704.69" id="HFri9KYGxSYhoeFuV1DeI" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="731.33" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-HFri9KYGxSYhoeFuV1DeI-0" belongs-to="HFri9KYGxSYhoeFuV1DeI">
+    <tspan font-size="15.47px">aforo_maximo: INT (60)</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="698.67" y="831.25" id="3jzfZVjVvqPFRrqvu_FHa" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="857.89" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-3jzfZVjVvqPFRrqvu_FHa-0" belongs-to="3jzfZVjVvqPFRrqvu_FHa">
+    <tspan font-size="15.47px">activo: BOOLEAN</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="698.67" y="957.81" id="WEg8SB7FSdCi87ZhlxVgS" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="984.45" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-WEg8SB7FSdCi87ZhlxVgS-0" belongs-to="WEg8SB7FSdCi87ZhlxVgS">
+    <tspan font-size="15.47px">creado_en: TIMESTAMP</tspan>
+  </text>
+  <rect width="494.93" height="55.68" fill="#adcbfb" x="698.67" y="512.45" id="yzjjuD045cQnaeFZeD_Rz" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="540.29" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-yzjjuD045cQnaeFZeD_Rz-0" belongs-to="yzjjuD045cQnaeFZeD_Rz">
+    <tspan font-weight="bold" font-size="14px">LABORATORIO</tspan>
+  </text>
+  <rect width="494.93" height="371.2" id="DNzwOCUgN9PAwbVYwgkMU" data-type="card" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9" fill="#ffffff" x="698.67" y="576.61"></rect>
+  <text x="946.13" y="762.21" width="445.44" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-DNzwOCUgN9PAwbVYwgkMU-0" belongs-to="DNzwOCUgN9PAwbVYwgkMU">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#cfe1fd" x="698.67" y="578.13" id="6N4OJwZPiqBkVk2BJ8BCP" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="604.77" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-6N4OJwZPiqBkVk2BJ8BCP-0" belongs-to="6N4OJwZPiqBkVk2BJ8BCP">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> lab_id: UUID</tspan>
+  </text>
+  <rect width="494.93" height="53.28" fill="#f0f1f2" x="698.67" y="767.97" id="Sv5mmxUwZDWHmq8H54VFZ" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="946.13" y="794.61" width="395.95" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-Sv5mmxUwZDWHmq8H54VFZ-0" belongs-to="Sv5mmxUwZDWHmq8H54VFZ">
+    <tspan font-size="15.47px">descripcion: TEXT</tspan>
+  </text>
+  <rect width="61.87" height="48.88" fill="#fef7c8" x="1221.87" y="835.65" id="TFS78JCX3y-Mldu3Jl0Fz" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1252.8" y="860.09" width="49.49" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-TFS78JCX3y-Mldu3Jl0Fz-0" belongs-to="TFS78JCX3y-Mldu3Jl0Fz">
+    <tspan font-size="15.47px">1:N</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="1299.2" y="578.13" id="tX8DMCsnZ_Hi7Tm7A1xmb" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="604.77" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-tX8DMCsnZ_Hi7Tm7A1xmb-0" belongs-to="tX8DMCsnZ_Hi7Tm7A1xmb">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> actividad_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="1299.2" y="641.41" id="DAaEU5aFeuw7hTTrSu7E-" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="668.05" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-DAaEU5aFeuw7hTTrSu7E--0" belongs-to="DAaEU5aFeuw7hTTrSu7E-">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> lab_id → LABORATORIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="704.69" id="2TRhBTFSQxyA72NkKjAXq" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="731.33" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-2TRhBTFSQxyA72NkKjAXq-0" belongs-to="2TRhBTFSQxyA72NkKjAXq">
+    <tspan font-size="15.47px">nombre: VARCHAR</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="831.25" id="EpwOuZ60RL_dVxpL1-J55" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="857.89" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-EpwOuZ60RL_dVxpL1-J55-0" belongs-to="EpwOuZ60RL_dVxpL1-J55">
+    <tspan font-size="15.47px">min_participantes: INT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="894.53" id="Swl3MisgJiRF_yeinJYXl" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="921.17" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-Swl3MisgJiRF_yeinJYXl-0" belongs-to="Swl3MisgJiRF_yeinJYXl">
+    <tspan font-size="15.47px">max_participantes: INT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="957.81" id="RASQOk0-pEtCBSqnHXZiQ" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="984.45" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-RASQOk0-pEtCBSqnHXZiQ-0" belongs-to="RASQOk0-pEtCBSqnHXZiQ">
+    <tspan font-size="15.47px">requiere_capacitacion: BOOLEAN</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1021.09" id="lbBAWxrKFx2nbgFxDBaHl" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="1047.73" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-lbBAWxrKFx2nbgFxDBaHl-0" belongs-to="lbBAWxrKFx2nbgFxDBaHl">
+    <tspan font-size="15.47px">requiere_aval_docente: BOOLEAN</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1084.37" id="a4TvpvKNd0vU_PL2hKNqG" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="1111.01" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-a4TvpvKNd0vU_PL2hKNqG-0" belongs-to="a4TvpvKNd0vU_PL2hKNqG">
+    <tspan font-size="15.47px">estado: ENUM(activa, inactiva,</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1147.65" id="aJmexMgkBoATMHcmrX5xJ" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="1174.29" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-aJmexMgkBoATMHcmrX5xJ-0" belongs-to="aJmexMgkBoATMHcmrX5xJ">
+    <tspan font-size="15.47px">cancelada)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1210.93" id="ICcdSP5aNG7BHYBCqFBQW" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="1237.57" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-ICcdSP5aNG7BHYBCqFBQW-0" belongs-to="ICcdSP5aNG7BHYBCqFBQW">
+    <tspan font-size="15.47px">lista_elementos: TEXT</tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="1299.2" y="512.45" id="-yMeYe69-0icvHIC9wOTZ" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="540.29" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text--yMeYe69-0icvHIC9wOTZ-0" belongs-to="-yMeYe69-0icvHIC9wOTZ">
+    <tspan font-weight="bold" font-size="14px">ACTIVIDAD</tspan>
+  </text>
+  <rect width="525.87" height="494.93" id="i_OIVsUuGbz01FyebK6Ov" data-type="card" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9" fill="#ffffff" x="1299.2" y="641.41"></rect>
+  <text x="1562.13" y="888.88" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-i_OIVsUuGbz01FyebK6Ov-0" belongs-to="i_OIVsUuGbz01FyebK6Ov">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="767.97" id="hIIjOMcT-oz6lvqtV5qHl" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1562.13" y="794.61" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-hIIjOMcT-oz6lvqtV5qHl-0" belongs-to="hIIjOMcT-oz6lvqtV5qHl">
+    <tspan font-size="15.47px">descripcion: TEXT</tspan>
+  </text>
+  <rect width="61.87" height="48.88" fill="#fef7c8" x="1856" y="835.65" id="Sy5x0XYmrEC2_FrVUnM6m" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="1886.93" y="860.09" width="49.49" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-Sy5x0XYmrEC2_FrVUnM6m-0" belongs-to="Sy5x0XYmrEC2_FrVUnM6m">
+    <tspan font-size="15.47px">1:N</tspan>
+  </text>
+  <rect width="525.87" height="417.6" id="1Konsh3ONMQne3rn-805O" data-type="card" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9" fill="#ffffff" x="1948.8" y="578.13"></rect>
+  <text x="2211.73" y="786.93" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-1Konsh3ONMQne3rn-805O-0" belongs-to="1Konsh3ONMQne3rn-805O">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="1948.8" y="578.13" id="jhMAhXhl1NXvv4D2b-taB" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="604.77" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-jhMAhXhl1NXvv4D2b-taB-0" belongs-to="jhMAhXhl1NXvv4D2b-taB">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> franja_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="1948.8" y="641.41" id="CHHEaS96jhv311MLp4bAT" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="668.05" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-CHHEaS96jhv311MLp4bAT-0" belongs-to="CHHEaS96jhv311MLp4bAT">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> actividad_id → ACTIVIDAD</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="704.69" id="5tIJmDdaaYcNAs9F56zE3" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="731.33" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-5tIJmDdaaYcNAs9F56zE3-0" belongs-to="5tIJmDdaaYcNAs9F56zE3">
+    <tspan font-size="15.47px">fecha: DATE</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="767.97" id="UrV9zuoZLh1OSFWEAh1iE" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="794.61" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-UrV9zuoZLh1OSFWEAh1iE-0" belongs-to="UrV9zuoZLh1OSFWEAh1iE">
+    <tspan font-size="15.47px">hora_inicio: TIME</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="831.25" id="drAN4apGRuhUdH9WPljFj" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="857.89" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-drAN4apGRuhUdH9WPljFj-0" belongs-to="drAN4apGRuhUdH9WPljFj">
+    <tspan font-size="15.47px">hora_fin: TIME</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="894.53" id="d1IZEnLSA7OFvpQiGkyjI" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="921.17" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-d1IZEnLSA7OFvpQiGkyjI-0" belongs-to="d1IZEnLSA7OFvpQiGkyjI">
+    <tspan font-size="15.47px">cupos_disponibles: INT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="957.81" id="q4Dv_9x6B3RydbdhVEmx7" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="984.45" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-q4Dv_9x6B3RydbdhVEmx7-0" belongs-to="q4Dv_9x6B3RydbdhVEmx7">
+    <tspan font-size="15.47px">bloqueada: BOOLEAN</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="1021.09" id="J8G20PLp-LKjqZCaD3lj9" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="1047.73" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-J8G20PLp-LKjqZCaD3lj9-0" belongs-to="J8G20PLp-LKjqZCaD3lj9">
+    <tspan font-size="15.47px">motivo_bloqueo: VARCHAR</tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="1948.8" y="512.45" id="uSCXK5pjn4v1w88XoQDxU" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2211.73" y="540.29" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-uSCXK5pjn4v1w88XoQDxU-0" belongs-to="uSCXK5pjn4v1w88XoQDxU">
+    <tspan font-weight="bold" font-size="14px">FRANJA</tspan>
+    <tspan font-size="15.47px" dy="1">dias: VARCHAR</tspan>
+    <tspan font-size="15.47px"> </tspan>
+  </text>
+  <rect width="61.87" height="48.88" fill="#fef7c8" x="2505.6" y="835.65" id="K5LmZZjlhWOjEX2ROG8Q1" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2536.53" y="860.09" width="49.49" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-K5LmZZjlhWOjEX2ROG8Q1-0" belongs-to="K5LmZZjlhWOjEX2ROG8Q1">
+    <tspan font-size="15.47px">1:N</tspan>
+  </text>
+  <rect width="556.8" height="55.68" fill="#adcbfb" x="2598.4" y="512.45" id="9Upr14Y6u8yQQmJ9YjzGj" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="540.29" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-9Upr14Y6u8yQQmJ9YjzGj-0" belongs-to="9Upr14Y6u8yQQmJ9YjzGj">
+    <tspan font-weight="bold" font-size="14px">RESERVA</tspan>
+  </text>
+  <rect width="556.8" height="587.73" id="z4Ph7xOg33YB7cNq4mYFF" data-type="card" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9" fill="#ffffff" x="2598.4" y="641.41"></rect>
+  <text x="2876.8" y="935.28" width="501.12" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-z4Ph7xOg33YB7cNq4mYFF-0" belongs-to="z4Ph7xOg33YB7cNq4mYFF">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#cfe1fd" x="2598.4" y="578.13" id="6W9HmwlnZxuRmsKrVXqyV" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="604.77" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-6W9HmwlnZxuRmsKrVXqyV-0" belongs-to="6W9HmwlnZxuRmsKrVXqyV">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> reserva_id: UUID</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#eed7fc" x="2598.4" y="641.41" id="jZjhryrerYf8rjL6oiufm" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="668.05" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-jZjhryrerYf8rjL6oiufm-0" belongs-to="jZjhryrerYf8rjL6oiufm">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> usuario_id → USUARIO</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#eed7fc" x="2598.4" y="704.69" id="c37jH1euFab8Zn0i1i4Xq" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="731.33" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-c37jH1euFab8Zn0i1i4Xq-0" belongs-to="c37jH1euFab8Zn0i1i4Xq">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> franja_id → FRANJA_HORARIA</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#eed7fc" x="2598.4" y="767.97" id="MhN1Kj0NbBJs7IHPWUZ_l" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="794.61" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-MhN1Kj0NbBJs7IHPWUZ_l-0" belongs-to="MhN1Kj0NbBJs7IHPWUZ_l">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> aval_id → AVAL_DOCENTE (NULL)</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="831.25" id="GlakJ114Q-zJqUBB03-TY" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="857.89" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-GlakJ114Q-zJqUBB03-TY-0" belongs-to="GlakJ114Q-zJqUBB03-TY">
+    <tspan font-size="15.47px">num_asistentes: INT</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="894.53" id="Pq6R6YhcPW8qaO7tIqwxe" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="921.17" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-Pq6R6YhcPW8qaO7tIqwxe-0" belongs-to="Pq6R6YhcPW8qaO7tIqwxe">
+    <tspan font-size="15.47px">estado: ENUM(pendiente,</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="957.81" id="HURWO5dss9uu_pvfyYWjF" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="984.45" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-HURWO5dss9uu_pvfyYWjF-0" belongs-to="HURWO5dss9uu_pvfyYWjF">
+    <tspan font-size="15.47px">confirmada, cancelada, rechazada,</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1021.09" id="U-PqR6-VLdHiql4Y67d-W" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="1047.73" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-U-PqR6-VLdHiql4Y67d-W-0" belongs-to="U-PqR6-VLdHiql4Y67d-W">
+    <tspan font-size="15.47px">asistio, no_asistio, expirada)</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1084.37" id="mzHK7iZViXh-B6kKsBXfK" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="1111.01" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-mzHK7iZViXh-B6kKsBXfK-0" belongs-to="mzHK7iZViXh-B6kKsBXfK">
+    <tspan font-size="15.47px">codigo_qr: VARCHAR (único)</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1147.65" id="MDV7xXVkBMLsNfFEUYsl4" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="1174.29" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-MDV7xXVkBMLsNfFEUYsl4-0" belongs-to="MDV7xXVkBMLsNfFEUYsl4">
+    <tspan font-size="15.47px">cancelacion_tardia: BOOLEAN</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1210.93" id="gS2RcrB4i8yDizdlLYOsW" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="2876.8" y="1237.57" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-gS2RcrB4i8yDizdlLYOsW-0" belongs-to="gS2RcrB4i8yDizdlLYOsW">
+    <tspan font-size="15.47px">creada_en: TIMESTAMP</tspan>
+  </text>
+  <rect width="61.87" height="48.88" fill="#fef7c8" x="3186.13" y="835.65" id="Dt00dXL_4VepJ3OZ5A4c0" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="3217.07" y="860.09" width="49.49" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-Dt00dXL_4VepJ3OZ5A4c0-0" belongs-to="Dt00dXL_4VepJ3OZ5A4c0">
+    <tspan font-size="15.47px">1:N</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="3278.93" y="641.41" id="50kwjyk_HNoKs_pZek0jM" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="3541.87" y="668.05" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-50kwjyk_HNoKs_pZek0jM-0" belongs-to="50kwjyk_HNoKs_pZek0jM">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> usuario_id → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="3278.93" y="704.69" id="KlyQoGDwPz8JOYWuCc2MN" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="3541.87" y="731.33" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-KlyQoGDwPz8JOYWuCc2MN-0" belongs-to="KlyQoGDwPz8JOYWuCc2MN">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> franja_id → FRANJA_HORARIA</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="3278.93" y="767.97" id="Lnup0JrdqAxgklzIUmDg9" data-type="rectangle" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="3541.87" y="794.61" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-Lnup0JrdqAxgklzIUmDg9-0" belongs-to="Lnup0JrdqAxgklzIUmDg9">
+    <tspan font-size="15.47px">num_asistentes: INT</tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="3278.93" y="512.45" id="i2F8fAi22H5WBtDJR9l9o" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="3541.87" y="540.29" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-i2F8fAi22H5WBtDJR9l9o-0" belongs-to="i2F8fAi22H5WBtDJR9l9o">
+    <tspan font-weight="bold" font-size="14px">LISTA_ESPERA</tspan>
+  </text>
+  <rect width="525.87" height="417.6" id="jmAV_-BS1fq1cEWFdZJ2v" data-type="card" allow-overlap="true" belongs-to="G0WOG6688UPNU__-pj7m9" fill="#ffffff" x="3278.93" y="593.49"></rect>
+  <text x="3541.87" y="802.29" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-jmAV_-BS1fq1cEWFdZJ2v-0" belongs-to="jmAV_-BS1fq1cEWFdZJ2v">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="3278.93" y="578.13" id="1YpallzEt76yW-6Ezw4US" data-type="rectangle" belongs-to="G0WOG6688UPNU__-pj7m9"></rect>
+  <text x="3541.87" y="604.77" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-1YpallzEt76yW-6Ezw4US-0" belongs-to="1YpallzEt76yW-6Ezw4US">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> espera_id: UUID</tspan>
+  </text>
+  <rect width="4225.07" height="160" fill="#adcbfb" x="52.8" y="-188.69" id="XuvEWv2ICkZw-jxpoEs5p" data-type="section" data-title=""></rect>
+  <text x="2165.33" y="-146.29" text-anchor="middle" font-size="15.47px" font-scale="2.8" fill="#ffffff" id="HzqyKHMQ6TLY8slrHPKzU" data-type="text" belongs-to="XuvEWv2ICkZw-jxpoEs5p">
+    <tspan font-weight="bold" font-size="15.47px">Diagrama E-R — AgendaLab</tspan>
+  </text>
+  <rect width="544" height="471.25" fill="#f0f1f2" x="52.8" y="11.31" id="n-6c5e8GaCxChCdvgchtX" data-type="section" data-title="Leyenda"></rect>
+  <rect width="464" height="98.03" fill="#cfe1fd" x="92.8" y="51.31" id="FfYY2754Drk-MX_VMJKtY" data-type="rectangle" belongs-to="n-6c5e8GaCxChCdvgchtX"></rect>
+  <text x="324.8" y="100.32" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-FfYY2754Drk-MX_VMJKtY-0" belongs-to="FfYY2754Drk-MX_VMJKtY">
+    <tspan font-weight="bold" font-size="13px">PK</tspan>
+    <tspan font-size="15.47px" dy="1"> — Clave primaria</tspan>
+  </text>
+  <rect width="464" height="98.03" fill="#eed7fc" x="92.8" y="159.33" id="lCo8iG-OxIn58kH8F5QGU" data-type="rectangle" belongs-to="n-6c5e8GaCxChCdvgchtX"></rect>
+  <text x="324.8" y="208.35" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-lCo8iG-OxIn58kH8F5QGU-0" belongs-to="lCo8iG-OxIn58kH8F5QGU">
+    <tspan font-weight="bold" font-size="13px">FK</tspan>
+    <tspan font-size="15.47px" dy="1"> — Clave foránea</tspan>
+  </text>
+  <rect width="464" height="68.05" fill="#b7b9be" x="92.8" y="267.36" id="jMFA590tsL52xRwZltGHn" data-type="rectangle" belongs-to="n-6c5e8GaCxChCdvgchtX"></rect>
+  <text x="324.8" y="301.39" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-jMFA590tsL52xRwZltGHn-0" belongs-to="jMFA590tsL52xRwZltGHn">
+    <tspan font-size="15.47px">Atributo regular</tspan>
+  </text>
+  <image width="464" height="37.12" x="92.8" y="345.41" id="fiHKrt-ZRs5AOns67tSFs" data-type="image" data-file-id="f4db48d3-fbbc-4d84-8f4f-dd49187e3074" belongs-to="n-6c5e8GaCxChCdvgchtX"></image>
+  <text x="120.37" y="394.53" text-anchor="start" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="qBtkiifbGSXwZtIG9NvRO" data-type="text" belongs-to="n-6c5e8GaCxChCdvgchtX">
+    <tspan font-weight="bold" font-size="13px">Entidad</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1274.21" id="HOzAVRecS7Y8PJrdGRZSe" data-type="rectangle"></rect>
+  <text x="2876.8" y="1300.85" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-HOzAVRecS7Y8PJrdGRZSe-0" belongs-to="HOzAVRecS7Y8PJrdGRZSe">
+    <tspan font-size="15.47px">actualizada_en: TIMESTAMP</tspan>
+  </text>
+  <rect width="525.87" height="371.2" id="70zV9J57ZuMjDIiOzHsvm" data-type="card" allow-overlap="true" fill="#ffffff" x="61.86" y="1350.67"></rect>
+  <text x="324.8" y="1536.27" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-70zV9J57ZuMjDIiOzHsvm-0" belongs-to="70zV9J57ZuMjDIiOzHsvm">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="61.87" y="1284.99" id="kntjAS5mi6Kc7jHtqhEc_" data-type="rectangle"></rect>
+  <text x="324.8" y="1312.83" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-kntjAS5mi6Kc7jHtqhEc_-0" belongs-to="kntjAS5mi6Kc7jHtqhEc_">
+    <tspan font-weight="bold" font-size="14px">AVAL_DOCENTE</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="61.87" y="1350.67" id="EeUBrhhhy2xLDTfhcb5bF" data-type="rectangle"></rect>
+  <text x="324.8" y="1377.31" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-EeUBrhhhy2xLDTfhcb5bF-0" belongs-to="EeUBrhhhy2xLDTfhcb5bF">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> aval_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="61.87" y="1413.95" id="luYhUUk9hHm5K7qznpBcC" data-type="rectangle"></rect>
+  <text x="324.8" y="1440.59" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-luYhUUk9hHm5K7qznpBcC-0" belongs-to="luYhUUk9hHm5K7qznpBcC">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> docente_id → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="61.87" y="1477.23" id="cKEUeREKkELu7bRx3lgYj" data-type="rectangle"></rect>
+  <text x="324.8" y="1503.87" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-cKEUeREKkELu7bRx3lgYj-0" belongs-to="cKEUeREKkELu7bRx3lgYj">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> actividad_id → ACTIVIDAD</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="1540.51" id="BZYLdsZ1ycjW6b4gYNpCT" data-type="rectangle"></rect>
+  <text x="324.8" y="1567.15" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-BZYLdsZ1ycjW6b4gYNpCT-0" belongs-to="BZYLdsZ1ycjW6b4gYNpCT">
+    <tspan font-size="15.47px">estado: ENUM(pendiente,</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="1603.79" id="X3SYBQQH6ofZFhdgYYRrR" data-type="rectangle"></rect>
+  <text x="324.8" y="1630.43" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-X3SYBQQH6ofZFhdgYYRrR-0" belongs-to="X3SYBQQH6ofZFhdgYYRrR">
+    <tspan font-size="15.47px">aprobado, rechazado)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="1667.07" id="4fcbJr1YGxAnwWlcJlaZB" data-type="rectangle" allow-overlap="true"></rect>
+  <text x="324.8" y="1693.71" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-4fcbJr1YGxAnwWlcJlaZB-0" belongs-to="4fcbJr1YGxAnwWlcJlaZB">
+    <tspan font-size="15.47px">motivo_rechazo: TEXT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="1730.35" id="QUtF9kmBBkbrnsG2-04RW" data-type="rectangle" allow-overlap="true"></rect>
+  <text x="324.8" y="1756.99" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-QUtF9kmBBkbrnsG2-04RW-0" belongs-to="QUtF9kmBBkbrnsG2-04RW">
+    <tspan font-size="15.47px">vence_en: TIMESTAMP (+24h)</tspan>
+  </text>
+  <rect width="525.87" height="340.27" id="N7THm8IZ4eR5zRYzsu1Qg" data-type="card" allow-overlap="true" fill="#ffffff" x="698.66" y="1350.67"></rect>
+  <text x="961.6" y="1520.8" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-N7THm8IZ4eR5zRYzsu1Qg-0" belongs-to="N7THm8IZ4eR5zRYzsu1Qg">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="698.67" y="1284.99" id="JRL52wS5YX11GQ2hQ-wrE" data-type="rectangle"></rect>
+  <text x="961.6" y="1312.83" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-JRL52wS5YX11GQ2hQ-wrE-0" belongs-to="JRL52wS5YX11GQ2hQ-wrE">
+    <tspan font-weight="bold" font-size="14px">CAPACITACION</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="698.67" y="1350.67" id="cn1TOodJN3MNq07ixyZbd" data-type="rectangle"></rect>
+  <text x="961.6" y="1377.31" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-cn1TOodJN3MNq07ixyZbd-0" belongs-to="cn1TOodJN3MNq07ixyZbd">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> cap_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="698.67" y="1413.95" id="AcbEQpaaudvvozPYUzErZ" data-type="rectangle"></rect>
+  <text x="961.6" y="1440.59" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-AcbEQpaaudvvozPYUzErZ-0" belongs-to="AcbEQpaaudvvozPYUzErZ">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> usuario_id → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="698.67" y="1477.23" id="12ga3E4lOHftg_BM_lI5F" data-type="rectangle"></rect>
+  <text x="961.6" y="1503.87" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-12ga3E4lOHftg_BM_lI5F-0" belongs-to="12ga3E4lOHftg_BM_lI5F">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> actividad_id → ACTIVIDAD</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="698.67" y="1540.51" id="17bYGKuNHEup9HbgQZs3t" data-type="rectangle"></rect>
+  <text x="961.6" y="1567.15" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-17bYGKuNHEup9HbgQZs3t-0" belongs-to="17bYGKuNHEup9HbgQZs3t">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> aprobado_por → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="698.67" y="1603.79" id="WLoIi3ufgh41WQjzQSIcP" data-type="rectangle"></rect>
+  <text x="961.6" y="1630.43" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-WLoIi3ufgh41WQjzQSIcP-0" belongs-to="WLoIi3ufgh41WQjzQSIcP">
+    <tspan font-size="15.47px">estado: ENUM(pendiente,</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="698.67" y="1667.07" id="jSAFR68ZdsfsHx-w45GCw" data-type="rectangle"></rect>
+  <text x="961.6" y="1693.71" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-jSAFR68ZdsfsHx-w45GCw-0" belongs-to="jSAFR68ZdsfsHx-w45GCw">
+    <tspan font-size="15.47px">aprobada, rechazada)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="698.67" y="1730.35" id="zUXHRTb3fgRbLGdTcqZaL" data-type="rectangle"></rect>
+  <text x="961.6" y="1756.99" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-zUXHRTb3fgRbLGdTcqZaL-0" belongs-to="zUXHRTb3fgRbLGdTcqZaL">
+    <tspan font-size="15.47px">fecha_aprobacion: TIMESTAMP</tspan>
+  </text>
+  <rect width="525.87" height="371.2" id="8E1uqxAApLoV7dva0rtXr" data-type="card" allow-overlap="true" fill="#ffffff" x="1299.2" y="1350.67"></rect>
+  <text x="1562.13" y="1536.27" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-8E1uqxAApLoV7dva0rtXr-0" belongs-to="8E1uqxAApLoV7dva0rtXr">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="1299.2" y="1284.99" id="0rsvFri9E31MBXPiIl490" data-type="rectangle"></rect>
+  <text x="1562.13" y="1312.83" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-0rsvFri9E31MBXPiIl490-0" belongs-to="0rsvFri9E31MBXPiIl490">
+    <tspan font-weight="bold" font-size="14px">NOTIFICACION</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="1299.2" y="1350.67" id="6-24rJ9dxQBoOY02DyzYW" data-type="rectangle"></rect>
+  <text x="1562.13" y="1377.31" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-6-24rJ9dxQBoOY02DyzYW-0" belongs-to="6-24rJ9dxQBoOY02DyzYW">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> notif_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="1299.2" y="1413.95" id="RkbB12pxRIwmOPzRsvwW9" data-type="rectangle"></rect>
+  <text x="1562.13" y="1440.59" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-RkbB12pxRIwmOPzRsvwW9-0" belongs-to="RkbB12pxRIwmOPzRsvwW9">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> usuario_id → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="1299.2" y="1477.23" id="5XTUMrllu0aJhw_BhC91X" data-type="rectangle"></rect>
+  <text x="1562.13" y="1503.87" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-5XTUMrllu0aJhw_BhC91X-0" belongs-to="5XTUMrllu0aJhw_BhC91X">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> reserva_id → RESERVA (NULL)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1540.51" id="B5QqPsNKZqhKugZyBN4nX" data-type="rectangle"></rect>
+  <text x="1562.13" y="1567.15" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-B5QqPsNKZqhKugZyBN4nX-0" belongs-to="B5QqPsNKZqhKugZyBN4nX">
+    <tspan font-size="15.47px">tipo: VARCHAR</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1603.79" id="itPpoQynkjuSx8UG-RRCZ" data-type="rectangle"></rect>
+  <text x="1562.13" y="1630.43" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-itPpoQynkjuSx8UG-RRCZ-0" belongs-to="itPpoQynkjuSx8UG-RRCZ">
+    <tspan font-size="15.47px">mensaje: TEXT</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1667.07" id="yKSYXbbEW9fRrk7smiw7t" data-type="rectangle"></rect>
+  <text x="1562.13" y="1693.71" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-yKSYXbbEW9fRrk7smiw7t-0" belongs-to="yKSYXbbEW9fRrk7smiw7t">
+    <tspan font-size="15.47px">canal: ENUM(email, plataforma)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1730.35" id="gTbl_5MwlvB7V4_N4rZPT" data-type="rectangle" allow-overlap="true"></rect>
+  <text x="1562.13" y="1756.99" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-gTbl_5MwlvB7V4_N4rZPT-0" belongs-to="gTbl_5MwlvB7V4_N4rZPT">
+    <tspan font-size="15.47px">leida: BOOLEAN</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1299.2" y="1731.87" id="zGTkTouJDK1Kpp7shXkUa" data-type="rectangle"></rect>
+  <text x="1562.13" y="1758.51" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-zGTkTouJDK1Kpp7shXkUa-0" belongs-to="zGTkTouJDK1Kpp7shXkUa">
+    <tspan font-size="15.47px">enviada_en: TIMESTAMP</tspan>
+  </text>
+  <rect width="525.87" height="371.2" id="L6rkJ5K_7DdK9j1PVe64e" data-type="card" allow-overlap="true" fill="#ffffff" x="1948.8" y="1350.67"></rect>
+  <text x="2211.73" y="1536.27" width="473.28" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-L6rkJ5K_7DdK9j1PVe64e-0" belongs-to="L6rkJ5K_7DdK9j1PVe64e">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="525.87" height="55.68" fill="#adcbfb" x="1948.8" y="1284.99" id="jUhyOTHeUA0X6g51cN76A" data-type="rectangle"></rect>
+  <text x="2211.73" y="1312.83" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-jUhyOTHeUA0X6g51cN76A-0" belongs-to="jUhyOTHeUA0X6g51cN76A">
+    <tspan font-weight="bold" font-size="14px">REPORTE</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#cfe1fd" x="1948.8" y="1350.67" id="lYt6VfK3_gWu8f0lx2nSH" data-type="rectangle"></rect>
+  <text x="2211.73" y="1377.31" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-lYt6VfK3_gWu8f0lx2nSH-0" belongs-to="lYt6VfK3_gWu8f0lx2nSH">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> reporte_id: UUID</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="1948.8" y="1413.95" id="Vg1w106NHxT82p_JAH-7V" data-type="rectangle"></rect>
+  <text x="2211.73" y="1440.59" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-Vg1w106NHxT82p_JAH-7V-0" belongs-to="Vg1w106NHxT82p_JAH-7V">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> lab_id → LABORATORIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#eed7fc" x="1948.8" y="1477.23" id="MFJA7pwW2BzMqMn9MdOBt" data-type="rectangle"></rect>
+  <text x="2211.73" y="1503.87" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-MFJA7pwW2BzMqMn9MdOBt-0" belongs-to="MFJA7pwW2BzMqMn9MdOBt">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> generado_por → USUARIO</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="1540.51" id="azg7q7ZmarzQq6npnc2HB" data-type="rectangle"></rect>
+  <text x="2211.73" y="1567.15" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-azg7q7ZmarzQq6npnc2HB-0" belongs-to="azg7q7ZmarzQq6npnc2HB">
+    <tspan font-size="15.47px">tipo: ENUM(ocupacion, asistencia,</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="1603.79" id="XvDD1vawcCHfJJ9K1yCZA" data-type="rectangle"></rect>
+  <text x="2211.73" y="1630.43" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-XvDD1vawcCHfJJ9K1yCZA-0" belongs-to="XvDD1vawcCHfJJ9K1yCZA">
+    <tspan font-size="15.47px">demanda, incumplimientos)</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="1667.07" id="6hXCYL3qtQ6-nCVby0YOk" data-type="rectangle"></rect>
+  <text x="2211.73" y="1693.71" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-6hXCYL3qtQ6-nCVby0YOk-0" belongs-to="6hXCYL3qtQ6-nCVby0YOk">
+    <tspan font-size="15.47px">periodo_inicio: DATE</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="1730.35" id="zc7m6L7hOUjMOsHZ_cFN3" data-type="rectangle" allow-overlap="true"></rect>
+  <text x="2211.73" y="1756.99" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-zc7m6L7hOUjMOsHZ_cFN3-0" belongs-to="zc7m6L7hOUjMOsHZ_cFN3">
+    <tspan font-size="15.47px">periodo_fin: DATE</tspan>
+  </text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="1948.8" y="1731.87" id="ZsA_YPQ9m-1ibNS2si7cr" data-type="rectangle"></rect>
+  <text x="2211.73" y="1758.51" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-ZsA_YPQ9m-1ibNS2si7cr-0" belongs-to="ZsA_YPQ9m-1ibNS2si7cr">
+    <tspan font-size="15.47px">generado_en: TIMESTAMP</tspan>
+  </text>
+  <rect width="556.8" height="340.27" id="V5kuDiQJW-1YicbagbrX7" data-type="card" allow-overlap="true" fill="#ffffff" x="2598.4" y="1506.64"></rect>
+  <text x="2876.8" y="1676.78" width="501.12" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-V5kuDiQJW-1YicbagbrX7-0" belongs-to="V5kuDiQJW-1YicbagbrX7">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="556.8" height="55.68" fill="#adcbfb" x="2598.4" y="1474.83" id="pUN5X-Qs0gG3YHL_naEYQ" data-type="rectangle"></rect>
+  <text x="2876.8" y="1502.67" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-pUN5X-Qs0gG3YHL_naEYQ-0" belongs-to="pUN5X-Qs0gG3YHL_naEYQ">
+    <tspan font-size="15.47px"> </tspan>
+    <tspan font-size="15.47px"> </tspan>
+    <tspan font-size="15.47px"> </tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#cfe1fd" x="2598.4" y="1540.51" id="d7-7Vro1mH1EAqw1DeocR" data-type="rectangle"></rect>
+  <text x="2876.8" y="1567.15" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-d7-7Vro1mH1EAqw1DeocR-0" belongs-to="d7-7Vro1mH1EAqw1DeocR">
+    <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    <tspan font-size="15.47px"> asistencia_id: UUID</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#eed7fc" x="2598.4" y="1603.79" id="gerdZngrfWd5B52DDbLpu" data-type="rectangle"></rect>
+  <text x="2876.8" y="1630.43" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-gerdZngrfWd5B52DDbLpu-0" belongs-to="gerdZngrfWd5B52DDbLpu">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> reserva_id → RESERVA</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#eed7fc" x="2598.4" y="1667.07" id="tK5f5pObqvncXtij9an9F" data-type="rectangle"></rect>
+  <text x="2876.8" y="1693.71" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-tK5f5pObqvncXtij9an9F-0" belongs-to="tK5f5pObqvncXtij9an9F">
+    <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    <tspan font-size="15.47px"> registrado_por → USUARIO</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1730.35" id="ywIWoxL_r1WXZQ6NtWmkq" data-type="rectangle"></rect>
+  <text x="2876.8" y="1756.99" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-ywIWoxL_r1WXZQ6NtWmkq-0" belongs-to="ywIWoxL_r1WXZQ6NtWmkq">
+    <tspan font-size="15.47px">metodo: ENUM(qr, manual)</tspan>
+  </text>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2598.4" y="1793.63" id="3byBQADss4wlitMLtZyGu" data-type="rectangle"></rect>
+  <text x="2876.8" y="1820.27" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-3byBQADss4wlitMLtZyGu-0" belongs-to="3byBQADss4wlitMLtZyGu">
+    <tspan font-size="15.47px">timestamp_checkin: TIMESTAMP</tspan>
+  </text>
+  <rect width="525.87" height="54.72" fill="#adcbfb" x="61.87" y="1714.59" id="7LP174N1Bcju80uhvl4iM" data-type="rectangle"></rect>
+  <text x="324.8" y="1741.95" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.55" fill="#172b4d" id="text-7LP174N1Bcju80uhvl4iM-0" belongs-to="7LP174N1Bcju80uhvl4iM"></text>
+  <rect width="525.87" height="53.28" fill="#f0f1f2" x="61.87" y="2159.95" id="EG1SdYvc3h_G0tUek-JoI" data-type="rectangle"></rect>
+  <text x="324.8" y="2186.59" width="420.69" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-EG1SdYvc3h_G0tUek-JoI-0" belongs-to="EG1SdYvc3h_G0tUek-JoI">
+    <tspan font-size="15.47px">conservar_hasta: TIMESTAMP (+12m)</tspan>
+  </text>
+  <polyline points="0,0 0,0" fill="none" stroke-width="8" stroke="#758195" id="-CEpsub_7uoa8YCcObIJt" data-type="connector" x1="0" y1="0" x2="0" y2="0" begins-at="DNzwOCUgN9PAwbVYwgkMU" ends-at="i_OIVsUuGbz01FyebK6Ov" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <defs>
+    <marker markerWidth="28.799999999999997" markerHeight="28.799999999999997" refX="0" refY="14.399999999999999" viewBox="0 0 28.799999999999997 28.799999999999997" orient="auto-start-reverse" id="arrowhead-29-rgb_117__129__149_" markerUnits="userSpaceOnUse">
+      <polygon points="28.799999999999997,14.399999999999999 0,0 0,28.799999999999997" fill="#758195"></polygon>
+    </marker>
+    <marker markerWidth="28.799999999999997" markerHeight="28.799999999999997" refX="0" refY="14.399999999999999" viewBox="0 0 28.799999999999997 28.799999999999997" orient="auto-start-reverse" id="arrowhead-29-rgb_0__85__204_" markerUnits="userSpaceOnUse">
+      <polygon points="28.799999999999997,14.399999999999999 0,0 0,28.799999999999997" fill="#0055cc"></polygon>
+    </marker>
+    <marker markerWidth="28.799999999999997" markerHeight="28.799999999999997" refX="0" refY="14.399999999999999" viewBox="0 0 28.799999999999997 28.799999999999997" orient="auto-start-reverse" id="arrowhead-29-rgb_33__110__78_" markerUnits="userSpaceOnUse">
+      <polygon points="28.799999999999997,14.399999999999999 0,0 0,28.799999999999997" fill="#216e4e"></polygon>
+    </marker>
+  </defs>
+  <polyline points="0,0 0,0" fill="none" stroke-width="8" stroke="#758195" id="HX59_prlF4DGMJCwqVmTZ" data-type="connector" x1="0" y1="0" x2="0" y2="0" begins-at="i_OIVsUuGbz01FyebK6Ov" ends-at="1Konsh3ONMQne3rn-805O" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="0,0 0,0" fill="none" stroke-width="8" stroke="#758195" id="71wrNXHFNnLT5_F80GGm4" data-type="connector" x1="0" y1="0" x2="0" y2="0" begins-at="1Konsh3ONMQne3rn-805O" ends-at="z4Ph7xOg33YB7cNq4mYFF" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="0,0 0,0" fill="none" stroke-width="8" stroke="#758195" id="FBtIMhAOEct4uWINoLpFl" data-type="connector" x1="0" y1="0" x2="0" y2="0" begins-at="z4Ph7xOg33YB7cNq4mYFF" ends-at="jmAV_-BS1fq1cEWFdZJ2v" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="556.8,835.2 1716.8,835.2 1716.8,1237.33 2876.8,1237.33" fill="none" stroke-width="8" stroke="#0055cc" id="y9OE0-w0kMlk1ZIqnS4Ps" data-type="connector" x1="556.8" y1="835.2" x2="2876.8" y2="1237.33" begins-at="k-z81lUvyWP7ufGumY0ts" ends-at="z4Ph7xOg33YB7cNq4mYFF" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_0__85__204_)"></polyline>
+  <polyline points="556.8,881.6 2049.33,881.6 2049.33,649.6 3541.87,649.6" fill="none" stroke-width="8" stroke="#0055cc" id="ZCKGTJZ4flKSNot85gRRL" data-type="connector" x1="556.8" y1="881.6" x2="3541.87" y2="649.6" begins-at="k-z81lUvyWP7ufGumY0ts" ends-at="jmAV_-BS1fq1cEWFdZJ2v" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_0__85__204_)"></polyline>
+  <polyline points="0,0 0,0" fill="none" stroke-width="8" stroke="#758195" id="jgUPVzl0p77s7fYPUaiRp" data-type="connector" x1="0" y1="0" x2="0" y2="0" begins-at="k-z81lUvyWP7ufGumY0ts" ends-at="70zV9J57ZuMjDIiOzHsvm" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="556.8,928 750.13,928 750.13,1268.27 943.47,1268.27" fill="none" stroke-width="8" stroke="#758195" id="wRKZ9rdHtVomPYq9L3CZq" data-type="connector" x1="556.8" y1="928" x2="943.47" y2="1268.27" begins-at="k-z81lUvyWP7ufGumY0ts" ends-at="N7THm8IZ4eR5zRYzsu1Qg" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="1562.13,1144.53 1074.93,1144.53 1074.93,1392 587.73,1392" fill="none" stroke-width="8" stroke="#758195" id="KvbDtFzcnjL90Q9DdIlUR" data-type="connector" x1="1562.13" y1="1144.53" x2="587.73" y2="1392" begins-at="i_OIVsUuGbz01FyebK6Ov" ends-at="70zV9J57ZuMjDIiOzHsvm" start-anchor="bottom" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="1562.13,1144.53 1384.27,1144.53 1384.27,1453.87 1206.4,1453.87" fill="none" stroke-width="8" stroke="#758195" id="l0xziJE53iQ3NmZVfb4fX" data-type="connector" x1="1562.13" y1="1144.53" x2="1206.4" y2="1453.87" begins-at="i_OIVsUuGbz01FyebK6Ov" ends-at="N7THm8IZ4eR5zRYzsu1Qg" start-anchor="bottom" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="1825.07,897.07 3278.93,897.07" fill="none" stroke-width="8" stroke="#758195" id="WQT60dLZLtdbB4DCFi2jm" data-type="connector" x1="1825.07" y1="897.07" x2="3278.93" y2="897.07" begins-at="i_OIVsUuGbz01FyebK6Ov" ends-at="7YfEa5WsD2_7UNM-ysUEs" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="928,1020.8 1438.4,1020.8 1438.4,1453.87 1948.8,1453.87" fill="none" stroke-width="8" stroke="#758195" id="E9r-B82MHuijiYXyabzPN" data-type="connector" x1="928" y1="1020.8" x2="1948.8" y2="1453.87" begins-at="DNzwOCUgN9PAwbVYwgkMU" ends-at="L6rkJ5K_7DdK9j1PVe64e" start-anchor="bottom" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="556.8,819.73 1059.47,819.73 1059.47,1268.27 1562.13,1268.27" fill="none" stroke-width="8" stroke="#216e4e" id="UjR93d3TsopqtXSIyfQdV" data-type="connector" x1="556.8" y1="819.73" x2="1562.13" y2="1268.27" begins-at="k-z81lUvyWP7ufGumY0ts" ends-at="8E1uqxAApLoV7dva0rtXr" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_33__110__78_)"></polyline>
+  <polyline points="0,0 0,0" fill="none" stroke-width="8" stroke="#758195" id="6ygt_HBrPgTjH8mEBUv62" data-type="connector" x1="0" y1="0" x2="0" y2="0" begins-at="z4Ph7xOg33YB7cNq4mYFF" ends-at="V5kuDiQJW-1YicbagbrX7" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <polyline points="309.33,1098.13 309.33,1794.13" fill="none" stroke-width="8" stroke="#758195" id="ZqYT6Eaw6ZhekXvJEbUxb" data-type="connector" x1="309.33" y1="1098.13" x2="309.33" y2="1794.13" begins-at="k-z81lUvyWP7ufGumY0ts" ends-at="-Ek0YG0G8kjv1-FLvTeoJ" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <rect width="61.87" height="48.88" fill="#fef7c8" x="2814.93" y="1337.49" id="HFv2TZ7M1veckzZp5DSiZ" data-type="rectangle" allow-overlap="true"></rect>
+  <text x="2845.87" y="1361.93" width="49.49" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-HFv2TZ7M1veckzZp5DSiZ-0" belongs-to="HFv2TZ7M1veckzZp5DSiZ">
+    <tspan font-size="15.47px">1:N</tspan>
+  </text>
+  <rect width="61.87" height="48.88" fill="#fef7c8" x="2814.93" y="1339.72" id="hhQIz5_02_NEGPSw0UfMG" data-type="rectangle"></rect>
+  <text x="2845.87" y="1364.16" width="49.49" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-hhQIz5_02_NEGPSw0UfMG-0" belongs-to="hhQIz5_02_NEGPSw0UfMG">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="2747.73" height="167.15" fill="#cfe1fd" x="698.67" y="2014.99" id="BUUFlzHxBtf_NW47eeKmx" data-type="section" data-title=""></rect>
+  <rect width="556.8" height="53.28" fill="#f0f1f2" x="2569.33" y="2088.19" id="2b6irOdOjURuIjTN6shdy" data-type="rectangle" belongs-to="BUUFlzHxBtf_NW47eeKmx"></rect>
+  <text x="2847.73" y="2114.83" width="445.44" text-anchor="middle" font-size="15.47px" font-scale="1.2" fill="#172b4d" id="text-2b6irOdOjURuIjTN6shdy-0" belongs-to="2b6irOdOjURuIjTN6shdy">
+    <tspan font-size="15.47px">observaciones: TEXT</tspan>
+  </text>
+</svg>

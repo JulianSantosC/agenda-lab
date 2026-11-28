@@ -1,0 +1,55 @@
+# AgendaLab
+
+AgendaLab es la plataforma web propuesta para gestionar solicitudes, reservas y asistencia a actividades de laboratorio de la Facultad de Ingeniería de la Universidad Nacional de Colombia. El laboratorio piloto identificado en el reporte RITE es el Laboratorio Integrado de Ingeniería Industrial.
+
+## Entorno local
+
+Se requiere Node.js 22.12 o posterior de la rama 22, o Node.js 24, además de npm 10 o superior y Docker con Compose. Ejecuta los comandos desde la raíz del repositorio.
+
+```powershell
+npm ci
+Copy-Item .env.example .env
+```
+
+Asigna una contraseña de desarrollo a `POSTGRES_PASSWORD` en `.env`. Docker Compose inicia PostgreSQL en el puerto `5432` de la máquina local.
+
+```powershell
+docker compose up -d --wait
+```
+
+Inicia cada proceso en una terminal separada.
+
+| Proceso | Comando | Comprobación |
+| --- | --- | --- |
+| Web | `npm run dev:web` | [Inicio](http://127.0.0.1:3000) |
+| API | `npm run dev:api` | [Salud](http://127.0.0.1:3001/salud), [conexión a PostgreSQL](http://127.0.0.1:3001/salud/listo) y [OpenAPI](http://127.0.0.1:3001/openapi.json) |
+| Worker | `npm run dev:worker` | La terminal registra la disponibilidad de PostgreSQL al arrancar y cuando cambia. |
+
+Detén los procesos con `Ctrl+C`. `docker compose down` detiene PostgreSQL y conserva su volumen. Para ejecutar la compilación, usa `npm run build` y luego `npm run start:web`, `npm run start:api` y `npm run start:worker` en terminales separadas.
+
+```powershell
+npm test
+npm exec -- playwright install chromium
+npm run test:e2e
+```
+
+La [estructura y el registro de verificación](docs/esqueleto.md) describen las decisiones y los puntos pendientes.
+
+## Documentación
+
+| Consulta | Punto de entrada |
+| --- | --- |
+| Objetivos, actores y alcance | [Producto](docs/producto.md) |
+| Reservas, avales, listas de espera y asistencia | [Reglas de operación](docs/operacion.md) |
+| Software, datos, permisos y API | [Arquitectura](docs/arquitectura.md) |
+| Requisitos no funcionales, casos de prueba y evidencia del prototipo | [Validación](docs/validacion.md) |
+| Diferencias y decisiones abiertas | [Discrepancias de SISINFO](docs/discrepancias.md) |
+| Páginas, pizarras y adjuntos de Confluence | [Índice de fuentes](docs/sisinfo/README.md) |
+| Trabajo con agentes de IA | [AGENTS.md](AGENTS.md) · [Harness](docs/harness-agentes.md) |
+
+```powershell
+node tools/sisinfo.mjs verificar
+node tools/sisinfo.mjs buscar HU-15 RNF-04 CP-14
+```
+
+Los comandos requieren Node.js y consultan la copia local. Las pruebas de producto tienen su propio estado en la [matriz de casos](docs/sisinfo/matriz-casos-prueba.md).

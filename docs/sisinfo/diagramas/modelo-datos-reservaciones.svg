@@ -1,0 +1,833 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="50000" height="50000" viewBox="-24940 -24990.5 50000 50000">
+  <g id="9UNX5xMwDKtVD31UV1DQU" x="60" y="22" width="320" height="288" data-type="table" data-rows="6" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-0-col-0" x="60" y="22" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <rect width="160" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-0-col-1" x="140" y="22" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="220" y="34" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-0-col-1" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">USUARIO</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-0-col-2" x="300" y="22" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <rect width="80" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-0" x="60" y="62" fill="#e9f2ff" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="72" y="74" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-0" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-1" x="140" y="62" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="152" y="74" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-1" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_usuario</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-2" x="300" y="62" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="312" y="74" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-2" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-0" x="60" y="102" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <rect width="160" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-1" x="140" y="102" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="152" y="114" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-1" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-1">
+      <tspan font-size="15.47px">nombre</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-2" x="300" y="102" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="312" y="114" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-2" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-2-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-0" x="60" y="158" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <rect width="160" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-1" x="140" y="158" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="152" y="170" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-1" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-1">
+      <tspan font-size="15.47px">correo</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-2" x="300" y="158" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="312" y="170" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-2" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-3-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-0" x="60" y="214" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <rect width="160" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-1" x="140" y="214" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="152" y="226" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-1" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-1">
+      <tspan font-size="15.47px">telefono</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-2" x="300" y="214" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="312" y="226" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-2" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-4-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-0" x="60" y="270" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <rect width="160" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-1" x="140" y="270" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="152" y="282" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-1" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-1">
+      <tspan font-size="15.47px">rol</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-2" x="300" y="270" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="9UNX5xMwDKtVD31UV1DQU"></rect>
+    <text x="312" y="282" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-2" data-type="text" belongs-to="cell-9UNX5xMwDKtVD31UV1DQU-row-5-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+  </g>
+  <g id="ch2KTrIFWZQJBaV-dPima" x="60" y="340" width="320" height="272" data-type="table" data-rows="6" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-0-col-0" x="60" y="340" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <rect width="160" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-0-col-1" x="140" y="340" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="220" y="352" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-0-col-1" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">LABORATORIO</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-0-col-2" x="300" y="340" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-1-col-0" x="60" y="380" fill="#dffcf0" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="72" y="392" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-1-col-0" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-1-col-1" x="140" y="380" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="152" y="392" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-1-col-1" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-1-col-2" x="300" y="380" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="312" y="392" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-1-col-2" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-ch2KTrIFWZQJBaV-dPima-row-2-col-0" x="60" y="420" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <rect width="160" height="56" id="cell-ch2KTrIFWZQJBaV-dPima-row-2-col-1" x="140" y="420" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="152" y="432" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-2-col-1" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-2-col-1">
+      <tspan font-size="15.47px">nombre</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-ch2KTrIFWZQJBaV-dPima-row-2-col-2" x="300" y="420" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="312" y="432" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-2-col-2" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-2-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-ch2KTrIFWZQJBaV-dPima-row-3-col-0" x="60" y="476" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <rect width="160" height="56" id="cell-ch2KTrIFWZQJBaV-dPima-row-3-col-1" x="140" y="476" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="152" y="488" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-3-col-1" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-3-col-1">
+      <tspan font-size="15.47px">ubicacion</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-ch2KTrIFWZQJBaV-dPima-row-3-col-2" x="300" y="476" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="312" y="488" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-3-col-2" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-3-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-4-col-0" x="60" y="532" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <rect width="160" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-4-col-1" x="140" y="532" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="152" y="544" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-4-col-1" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-4-col-1">
+      <tspan font-size="15.47px">capacidad</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-4-col-2" x="300" y="532" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="312" y="544" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-4-col-2" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-4-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-5-col-0" x="60" y="572" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <rect width="160" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-5-col-1" x="140" y="572" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="152" y="584" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-5-col-1" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-5-col-1">
+      <tspan font-size="15.47px">estado</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-ch2KTrIFWZQJBaV-dPima-row-5-col-2" x="300" y="572" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="ch2KTrIFWZQJBaV-dPima"></rect>
+    <text x="312" y="584" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-ch2KTrIFWZQJBaV-dPima-row-5-col-2" data-type="text" belongs-to="cell-ch2KTrIFWZQJBaV-dPima-row-5-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+  </g>
+  <g id="EsgZF9KSidTL78YTmtz9o" x="60" y="654" width="320" height="240" data-type="table" data-rows="6" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-0-col-0" x="60" y="654" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <rect width="160" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-0-col-1" x="140" y="654" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="220" y="666" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-0-col-1" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">FRANJA</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-0-col-2" x="300" y="654" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-1-col-0" x="60" y="694" fill="#fff5eb" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="72" y="706" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-1-col-0" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-1-col-1" x="140" y="694" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="152" y="706" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-1-col-1" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_franja</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-1-col-2" x="300" y="694" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="312" y="706" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-1-col-2" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-2-col-0" x="60" y="734" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <rect width="160" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-2-col-1" x="140" y="734" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="152" y="746" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-2-col-1" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-2-col-1">
+      <tspan font-size="15.47px">fecha</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-2-col-2" x="300" y="734" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="312" y="746" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-2-col-2" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-2-col-2">
+      <tspan font-size="15.47px">DATE</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-3-col-0" x="60" y="774" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <rect width="160" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-3-col-1" x="140" y="774" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="152" y="786" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-3-col-1" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-3-col-1">
+      <tspan font-size="15.47px">hora_inicio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-3-col-2" x="300" y="774" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="312" y="786" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-3-col-2" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-3-col-2">
+      <tspan font-size="15.47px">TIME</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-4-col-0" x="60" y="814" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <rect width="160" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-4-col-1" x="140" y="814" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="152" y="826" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-4-col-1" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-4-col-1">
+      <tspan font-size="15.47px">hora_fin</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-4-col-2" x="300" y="814" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="312" y="826" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-4-col-2" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-4-col-2">
+      <tspan font-size="15.47px">TIME</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-5-col-0" x="60" y="854" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <rect width="160" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-5-col-1" x="140" y="854" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="152" y="866" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-5-col-1" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-5-col-1">
+      <tspan font-size="15.47px">estado</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-EsgZF9KSidTL78YTmtz9o-row-5-col-2" x="300" y="854" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="EsgZF9KSidTL78YTmtz9o"></rect>
+    <text x="312" y="866" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-EsgZF9KSidTL78YTmtz9o-row-5-col-2" data-type="text" belongs-to="cell-EsgZF9KSidTL78YTmtz9o-row-5-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+  </g>
+  <g id="gDz98rv0kqT-CEBXg1DPN" x="60" y="956" width="320" height="416" data-type="table" data-rows="10" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-0-col-0" x="60" y="956" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-0-col-1" x="140" y="956" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="220" y="968" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-0-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">ACTIVIDAD</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-0-col-2" x="300" y="956" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-0" x="60" y="996" fill="#ffedeb" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="72" y="1008" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-0" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-1" x="140" y="996" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1008" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_actividad</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-2" x="300" y="996" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1008" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-0" x="60" y="1036" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="56" id="cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-1" x="140" y="1036" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1048" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-1">
+      <tspan font-size="15.47px">nombre</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-2" x="300" y="1036" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1048" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-2-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-0" x="60" y="1092" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-1" x="140" y="1092" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1104" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-1">
+      <tspan font-size="15.47px">descripcion</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-2" x="300" y="1092" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1104" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-3-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-0" x="60" y="1132" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-1" x="140" y="1132" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1144" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-1">
+      <tspan font-size="15.47px">part_minimo</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-2" x="300" y="1132" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1144" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-4-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-0" x="60" y="1172" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-1" x="140" y="1172" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1184" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-1">
+      <tspan font-size="15.47px">part_maximo</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-2" x="300" y="1172" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1184" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-5-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-0" x="60" y="1212" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-1" x="140" y="1212" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1224" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-1">
+      <tspan font-size="15.47px">req_hardware</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-2" x="300" y="1212" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1224" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-6-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-0" x="60" y="1252" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-1" x="140" y="1252" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1264" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-1">
+      <tspan font-size="15.47px">req_software</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-2" x="300" y="1252" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1264" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-7-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-0" x="60" y="1292" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-1" x="140" y="1292" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1304" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-1">
+      <tspan font-size="15.47px">impl_requeridos</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-2" x="300" y="1292" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1304" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-8-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-0" x="60" y="1332" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <rect width="160" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-1" x="140" y="1332" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="152" y="1344" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-1" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-1">
+      <tspan font-size="15.47px">impl_proporcionados</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-2" x="300" y="1332" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="gDz98rv0kqT-CEBXg1DPN"></rect>
+    <text x="312" y="1344" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-2" data-type="text" belongs-to="cell-gDz98rv0kqT-CEBXg1DPN-row-9-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+  </g>
+  <g id="-36h8aSnxikqVFjExUtpS" x="600" y="22" width="340" height="432" data-type="table" data-rows="10" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-0-col-0" x="600" y="22" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-0-col-1" x="680" y="22" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="770" y="34" width="156" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-0-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">RESERVA</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-0-col-2" x="860" y="22" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-1-col-0" x="600" y="62" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="612" y="74" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-1-col-0" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-1-col-1" x="680" y="62" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="74" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-1-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_reserva</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-1-col-2" x="860" y="62" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="74" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-1-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-2-col-0" x="600" y="102" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="612" y="114" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-2-col-0" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-2-col-1" x="680" y="102" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="114" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-2-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-2-col-1">
+      <tspan font-size="15.47px">id_estudiante</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-2-col-2" x="860" y="102" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="114" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-2-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-3-col-0" x="600" y="142" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="612" y="154" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-3-col-0" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-3-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-3-col-1" x="680" y="142" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="154" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-3-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-3-col-1">
+      <tspan font-size="15.47px">id_docente_monitor</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-3-col-2" x="860" y="142" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="154" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-3-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-3-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-4-col-0" x="600" y="182" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="612" y="194" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-4-col-0" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-4-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-4-col-1" x="680" y="182" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="194" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-4-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-4-col-1">
+      <tspan font-size="15.47px">id_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-4-col-2" x="860" y="182" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="194" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-4-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-4-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-5-col-0" x="600" y="222" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="612" y="234" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-5-col-0" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-5-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-5-col-1" x="680" y="222" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="234" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-5-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-5-col-1">
+      <tspan font-size="15.47px">id_franja</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-5-col-2" x="860" y="222" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="234" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-5-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-5-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-6-col-0" x="600" y="262" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="612" y="274" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-6-col-0" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-6-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-6-col-1" x="680" y="262" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="274" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-6-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-6-col-1">
+      <tspan font-size="15.47px">id_actividad</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-6-col-2" x="860" y="262" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="274" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-6-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-6-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell--36h8aSnxikqVFjExUtpS-row-7-col-0" x="600" y="302" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <rect width="180" height="56" id="cell--36h8aSnxikqVFjExUtpS-row-7-col-1" x="680" y="302" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="314" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-7-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-7-col-1">
+      <tspan font-size="15.47px">codigo_qr</tspan>
+    </text>
+    <rect width="80" height="56" id="cell--36h8aSnxikqVFjExUtpS-row-7-col-2" x="860" y="302" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="314" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-7-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-7-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-8-col-0" x="600" y="358" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <rect width="180" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-8-col-1" x="680" y="358" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="370" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-8-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-8-col-1">
+      <tspan font-size="15.47px">estado</tspan>
+    </text>
+    <rect width="80" height="40" id="cell--36h8aSnxikqVFjExUtpS-row-8-col-2" x="860" y="358" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="370" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-8-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-8-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+    <rect width="80" height="56" id="cell--36h8aSnxikqVFjExUtpS-row-9-col-0" x="600" y="398" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <rect width="180" height="56" id="cell--36h8aSnxikqVFjExUtpS-row-9-col-1" x="680" y="398" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="692" y="410" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-9-col-1" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-9-col-1">
+      <tspan font-size="15.47px">fecha_creacion</tspan>
+    </text>
+    <rect width="80" height="56" id="cell--36h8aSnxikqVFjExUtpS-row-9-col-2" x="860" y="398" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="-36h8aSnxikqVFjExUtpS"></rect>
+    <text x="872" y="410" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell--36h8aSnxikqVFjExUtpS-row-9-col-2" data-type="text" belongs-to="cell--36h8aSnxikqVFjExUtpS-row-9-col-2">
+      <tspan font-size="15.47px">DATETIME</tspan>
+    </text>
+  </g>
+  <g id="poc1O6SppTW2-vOczDjsL" x="600" y="484" width="340" height="376" data-type="table" data-rows="9" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-0-col-0" x="600" y="484" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-0-col-1" x="680" y="484" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="770" y="496" width="156" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-0-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">SOLICITUD</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-0-col-2" x="860" y="484" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-1-col-0" x="600" y="524" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="612" y="536" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-1-col-0" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-1-col-1" x="680" y="524" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="536" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-1-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_solicitud</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-1-col-2" x="860" y="524" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="536" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-1-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-2-col-0" x="600" y="564" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="612" y="576" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-2-col-0" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-2-col-1" x="680" y="564" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="576" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-2-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-2-col-1">
+      <tspan font-size="15.47px">id_estudiante</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-2-col-2" x="860" y="564" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="576" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-2-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-3-col-0" x="600" y="604" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="612" y="616" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-3-col-0" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-3-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-3-col-1" x="680" y="604" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="616" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-3-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-3-col-1">
+      <tspan font-size="15.47px">id_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-3-col-2" x="860" y="604" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="616" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-3-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-3-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-4-col-0" x="600" y="644" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="612" y="656" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-4-col-0" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-4-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-4-col-1" x="680" y="644" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="656" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-4-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-4-col-1">
+      <tspan font-size="15.47px">id_franja</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-4-col-2" x="860" y="644" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="656" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-4-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-4-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-5-col-0" x="600" y="684" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="612" y="696" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-5-col-0" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-5-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-5-col-1" x="680" y="684" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="696" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-5-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-5-col-1">
+      <tspan font-size="15.47px">id_actividad</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-5-col-2" x="860" y="684" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="696" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-5-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-5-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-6-col-0" x="600" y="724" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-6-col-1" x="680" y="724" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="736" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-6-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-6-col-1">
+      <tspan font-size="15.47px">estado</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-6-col-2" x="860" y="724" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="736" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-6-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-6-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-poc1O6SppTW2-vOczDjsL-row-7-col-0" x="600" y="764" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <rect width="180" height="56" id="cell-poc1O6SppTW2-vOczDjsL-row-7-col-1" x="680" y="764" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="776" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-7-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-7-col-1">
+      <tspan font-size="15.47px">fecha_solicitud</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-poc1O6SppTW2-vOczDjsL-row-7-col-2" x="860" y="764" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="776" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-7-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-7-col-2">
+      <tspan font-size="15.47px">DATETIME</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-8-col-0" x="600" y="820" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <rect width="180" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-8-col-1" x="680" y="820" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="692" y="832" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-8-col-1" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-8-col-1">
+      <tspan font-size="15.47px">observaciones</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-poc1O6SppTW2-vOczDjsL-row-8-col-2" x="860" y="820" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="poc1O6SppTW2-vOczDjsL"></rect>
+    <text x="872" y="832" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-poc1O6SppTW2-vOczDjsL-row-8-col-2" data-type="text" belongs-to="cell-poc1O6SppTW2-vOczDjsL-row-8-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+  </g>
+  <g id="sKH52WVoHZpZWmAGPfDHl" x="600" y="890" width="340" height="312" data-type="table" data-rows="7" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="56" id="cell-sKH52WVoHZpZWmAGPfDHl-row-0-col-0" x="600" y="890" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <rect width="180" height="56" id="cell-sKH52WVoHZpZWmAGPfDHl-row-0-col-1" x="680" y="890" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="770" y="902" width="156" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-0-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">VALIDACION_SOLICITUD</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-sKH52WVoHZpZWmAGPfDHl-row-0-col-2" x="860" y="890" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-0" x="600" y="946" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="612" y="958" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-0" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-1" x="680" y="946" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="692" y="958" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_validacion</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-2" x="860" y="946" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="872" y="958" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-2" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-0" x="600" y="986" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="612" y="998" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-0" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-1" x="680" y="986" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="692" y="998" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-1">
+      <tspan font-size="15.47px">id_solicitud</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-2" x="860" y="986" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="872" y="998" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-2" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-0" x="600" y="1026" fill="#f3f0ff" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="612" y="1038" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-0" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="180" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-1" x="680" y="1026" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="692" y="1038" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-1">
+      <tspan font-size="15.47px">id_docente_monitor</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-2" x="860" y="1026" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="872" y="1038" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-2" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-3-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-0" x="600" y="1066" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <rect width="180" height="56" id="cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-1" x="680" y="1066" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="692" y="1078" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-1">
+      <tspan font-size="15.47px">fecha_validacion</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-2" x="860" y="1066" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="872" y="1078" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-2" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-4-col-2">
+      <tspan font-size="15.47px">DATETIME</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-0" x="600" y="1122" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <rect width="180" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-1" x="680" y="1122" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="692" y="1134" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-1">
+      <tspan font-size="15.47px">resultado</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-2" x="860" y="1122" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="872" y="1134" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-2" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-5-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-0" x="600" y="1162" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <rect width="180" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-1" x="680" y="1162" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="692" y="1174" width="156" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-1" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-1">
+      <tspan font-size="15.47px">comentario</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-2" x="860" y="1162" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="sKH52WVoHZpZWmAGPfDHl"></rect>
+    <text x="872" y="1174" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-2" data-type="text" belongs-to="cell-sKH52WVoHZpZWmAGPfDHl-row-6-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+  </g>
+  <g id="vUeMUySApJciFne_v662w" x="1400" y="26" width="320" height="312" data-type="table" data-rows="7" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-0-col-0" x="1400" y="26" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <rect width="160" height="40" id="cell-vUeMUySApJciFne_v662w-row-0-col-1" x="1480" y="26" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1560" y="38" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-0-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">NOTIFICACION</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-0-col-2" x="1640" y="26" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-1-col-0" x="1400" y="66" fill="#ffecf8" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1412" y="78" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-1-col-0" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-vUeMUySApJciFne_v662w-row-1-col-1" x="1480" y="66" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1492" y="78" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-1-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_notificacion</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-1-col-2" x="1640" y="66" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1652" y="78" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-1-col-2" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-2-col-0" x="1400" y="106" fill="#ffecf8" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1412" y="118" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-2-col-0" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-vUeMUySApJciFne_v662w-row-2-col-1" x="1480" y="106" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1492" y="118" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-2-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-2-col-1">
+      <tspan font-size="15.47px">id_usuario</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-2-col-2" x="1640" y="106" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1652" y="118" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-2-col-2" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-3-col-0" x="1400" y="146" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <rect width="160" height="40" id="cell-vUeMUySApJciFne_v662w-row-3-col-1" x="1480" y="146" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1492" y="158" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-3-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-3-col-1">
+      <tspan font-size="15.47px">mensaje</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-3-col-2" x="1640" y="146" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1652" y="158" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-3-col-2" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-3-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-4-col-0" x="1400" y="186" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <rect width="160" height="40" id="cell-vUeMUySApJciFne_v662w-row-4-col-1" x="1480" y="186" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1492" y="198" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-4-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-4-col-1">
+      <tspan font-size="15.47px">tipo</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-vUeMUySApJciFne_v662w-row-4-col-2" x="1640" y="186" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1652" y="198" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-4-col-2" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-4-col-2">
+      <tspan font-size="15.47px">ENUM</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-vUeMUySApJciFne_v662w-row-5-col-0" x="1400" y="226" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <rect width="160" height="56" id="cell-vUeMUySApJciFne_v662w-row-5-col-1" x="1480" y="226" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1492" y="238" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-5-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-5-col-1">
+      <tspan font-size="15.47px">fecha_envio</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-vUeMUySApJciFne_v662w-row-5-col-2" x="1640" y="226" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1652" y="238" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-5-col-2" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-5-col-2">
+      <tspan font-size="15.47px">DATETIME</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-vUeMUySApJciFne_v662w-row-6-col-0" x="1400" y="282" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <rect width="160" height="56" id="cell-vUeMUySApJciFne_v662w-row-6-col-1" x="1480" y="282" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1492" y="294" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-6-col-1" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-6-col-1">
+      <tspan font-size="15.47px">leida</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-vUeMUySApJciFne_v662w-row-6-col-2" x="1640" y="282" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="vUeMUySApJciFne_v662w"></rect>
+    <text x="1652" y="294" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-vUeMUySApJciFne_v662w-row-6-col-2" data-type="text" belongs-to="cell-vUeMUySApJciFne_v662w-row-6-col-2">
+      <tspan font-size="15.47px">BOOLEAN</tspan>
+    </text>
+  </g>
+  <g id="fC-5E4K-ES5ilSwlmlvUp" x="1400" y="380" width="320" height="272" data-type="table" data-rows="6" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-0-col-0" x="1400" y="380" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <rect width="160" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-0-col-1" x="1480" y="380" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1560" y="392" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-0-col-1" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">LOGS</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-0-col-2" x="1640" y="380" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-0" x="1400" y="420" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1412" y="432" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-0" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-1" x="1480" y="420" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1492" y="432" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-1" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_log</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-2" x="1640" y="420" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1652" y="432" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-2" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-0" x="1400" y="460" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1412" y="472" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-0" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-1" x="1480" y="460" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1492" y="472" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-1" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-1">
+      <tspan font-size="15.47px">id_admin_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-2" x="1640" y="460" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1652" y="472" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-2" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-0" x="1400" y="500" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <rect width="160" height="56" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-1" x="1480" y="500" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1492" y="512" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-1" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-1">
+      <tspan font-size="15.47px">accion</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-2" x="1640" y="500" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1652" y="512" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-2" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-3-col-2">
+      <tspan font-size="15.47px">VARCHAR</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-0" x="1400" y="556" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <rect width="160" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-1" x="1480" y="556" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1492" y="568" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-1" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-1">
+      <tspan font-size="15.47px">detalle</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-2" x="1640" y="556" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1652" y="568" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-2" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-4-col-2">
+      <tspan font-size="15.47px">TEXT</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-0" x="1400" y="596" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <rect width="160" height="56" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-1" x="1480" y="596" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1492" y="608" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-1" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-1">
+      <tspan font-size="15.47px">fecha_hora</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-2" x="1640" y="596" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="fC-5E4K-ES5ilSwlmlvUp"></rect>
+    <text x="1652" y="608" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-2" data-type="text" belongs-to="cell-fC-5E4K-ES5ilSwlmlvUp-row-5-col-2">
+      <tspan font-size="15.47px">DATETIME</tspan>
+    </text>
+  </g>
+  <g id="_0svay405zmsozL_YExtZ" x="1400" y="680" width="320" height="216" data-type="table" data-rows="5" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="56" id="cell-_0svay405zmsozL_YExtZ-row-0-col-0" x="1400" y="680" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <rect width="160" height="56" id="cell-_0svay405zmsozL_YExtZ-row-0-col-1" x="1480" y="680" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1560" y="692" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-0-col-1" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">GESTION_LABORATORIO</tspan>
+    </text>
+    <rect width="80" height="56" id="cell-_0svay405zmsozL_YExtZ-row-0-col-2" x="1640" y="680" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-1-col-0" x="1400" y="736" fill="#dffcf0" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1412" y="748" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-1-col-0" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-_0svay405zmsozL_YExtZ-row-1-col-1" x="1480" y="736" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1492" y="748" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-1-col-1" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_gestion</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-1-col-2" x="1640" y="736" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1652" y="748" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-1-col-2" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-2-col-0" x="1400" y="776" fill="#dffcf0" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1412" y="788" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-2-col-0" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-_0svay405zmsozL_YExtZ-row-2-col-1" x="1480" y="776" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1492" y="788" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-2-col-1" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-2-col-1">
+      <tspan font-size="15.47px">id_admin_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-2-col-2" x="1640" y="776" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1652" y="788" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-2-col-2" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-3-col-0" x="1400" y="816" fill="#dffcf0" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1412" y="828" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-3-col-0" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-3-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-_0svay405zmsozL_YExtZ-row-3-col-1" x="1480" y="816" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1492" y="828" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-3-col-1" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-3-col-1">
+      <tspan font-size="15.47px">id_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-3-col-2" x="1640" y="816" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1652" y="828" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-3-col-2" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-3-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-4-col-0" x="1400" y="856" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <rect width="160" height="40" id="cell-_0svay405zmsozL_YExtZ-row-4-col-1" x="1480" y="856" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1492" y="868" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-4-col-1" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-4-col-1">
+      <tspan font-size="15.47px">fecha_asignacion</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-_0svay405zmsozL_YExtZ-row-4-col-2" x="1640" y="856" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="_0svay405zmsozL_YExtZ"></rect>
+    <text x="1652" y="868" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-_0svay405zmsozL_YExtZ-row-4-col-2" data-type="text" belongs-to="cell-_0svay405zmsozL_YExtZ-row-4-col-2">
+      <tspan font-size="15.47px">DATE</tspan>
+    </text>
+  </g>
+  <g id="uDUm_RE78rZkDiDQqbmGZ" x="1400" y="960" width="320" height="240" data-type="table" data-rows="6" data-columns="3" data-header-row="true" data-header-column="false">
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-0-col-0" x="1400" y="960" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <rect width="160" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-0-col-1" x="1480" y="960" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1560" y="972" width="136" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-0-col-1" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-0-col-1">
+      <tspan font-weight="bold" font-size="15.47px">LISTA_ESPERA</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-0-col-2" x="1640" y="960" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-0" x="1400" y="1000" fill="#e3fafc" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1412" y="1012" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-0" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-0">
+      <tspan font-weight="bold" font-size="15.47px">PK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-1" x="1480" y="1000" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1492" y="1012" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-1" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-1">
+      <tspan font-weight="bold" font-size="15.47px">id_lista_espera</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-2" x="1640" y="1000" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1652" y="1012" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-2" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-1-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-0" x="1400" y="1040" fill="#e3fafc" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1412" y="1052" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-0" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-1" x="1480" y="1040" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1492" y="1052" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-1" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-1">
+      <tspan font-size="15.47px">id_estudiante</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-2" x="1640" y="1040" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1652" y="1052" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-2" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-2-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-0" x="1400" y="1080" fill="#e3fafc" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1412" y="1092" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-0" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-1" x="1480" y="1080" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1492" y="1092" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-1" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-1">
+      <tspan font-size="15.47px">id_laboratorio</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-2" x="1640" y="1080" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1652" y="1092" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-2" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-3-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-0" x="1400" y="1120" fill="#e3fafc" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1412" y="1132" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-0" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-1" x="1480" y="1120" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1492" y="1132" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-1" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-1">
+      <tspan font-size="15.47px">id_franja</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-2" x="1640" y="1120" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1652" y="1132" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-2" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-4-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-0" x="1400" y="1160" fill="#e3fafc" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1412" y="1172" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-0" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-0">
+      <tspan font-weight="bold" font-size="15.47px">FK</tspan>
+    </text>
+    <rect width="160" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-1" x="1480" y="1160" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1492" y="1172" width="136" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-1" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-1">
+      <tspan font-size="15.47px">id_actividad</tspan>
+    </text>
+    <rect width="80" height="40" id="cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-2" x="1640" y="1160" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="uDUm_RE78rZkDiDQqbmGZ"></rect>
+    <text x="1652" y="1172" width="56" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-2" data-type="text" belongs-to="cell-uDUm_RE78rZkDiDQqbmGZ-row-5-col-2">
+      <tspan font-size="15.47px">INT</tspan>
+    </text>
+  </g>
+  <polyline points="600,141 490,141 490,111 380,111" fill="none" stroke-width="8" stroke="#758195" id="eAs4a8eeNULe0PqvVu-hR" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <defs>
+    <marker markerWidth="28.799999999999997" markerHeight="28.799999999999997" refX="0" refY="14.399999999999999" viewBox="0 0 28.799999999999997 28.799999999999997" orient="auto-start-reverse" id="arrowhead-29-rgb_117__129__149_" markerUnits="userSpaceOnUse">
+      <polygon points="28.799999999999997,14.399999999999999 0,0 0,28.799999999999997" fill="#758195"></polygon>
+    </marker>
+  </defs>
+  <circle r="2.5" cx="550" cy="141" fill="#ffffff" stroke="#758195" id="path-waypoint-MODLrD2Y_vwmEyAMMT32Y-K4se12UlpHVPtiBGpmozC"></circle>
+  <polyline points="600,171 550,171 550,141 550,111 380,111" fill="none" stroke-width="8" stroke="#758195" id="MODLrD2Y_vwmEyAMMT32Y" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="560" cy="296" fill="#ffffff" stroke="#758195" id="path-waypoint-b1OkhTvWoK9nS416RDHj8-NM5MdeLiyOkzx3yE3eQrJ"></circle>
+  <polyline points="600,201 560,201 560,296 560,391 380,391" fill="none" stroke-width="8" stroke="#758195" id="b1OkhTvWoK9nS416RDHj8" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="555" cy="461" fill="#ffffff" stroke="#758195" id="path-waypoint-My4co-KXcKJo8th4-jbTg-eQg4JZnloDya_OzKZWv5S"></circle>
+  <polyline points="600,231 555,231 555,461 555,691 380,691" fill="none" stroke-width="8" stroke="#758195" id="My4co-KXcKJo8th4-jbTg" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="545" cy="626" fill="#ffffff" stroke="#758195" id="path-waypoint-V3Mi2ldf4xydOZ42t0jtD-hwnvNxTcXKGrvMc9uSwgC"></circle>
+  <polyline points="600,261 545,261 545,626 545,991 380,991" fill="none" stroke-width="8" stroke="#758195" id="V3Mi2ldf4xydOZ42t0jtD" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="535" cy="336" fill="#ffffff" stroke="#758195" id="path-waypoint-_e5HjWqjYjIyc3d2DVQBO-UoFTwF-rXfoGix9UpvA_E"></circle>
+  <polyline points="600,561 535,561 535,336 535,111 380,111" fill="none" stroke-width="8" stroke="#758195" id="_e5HjWqjYjIyc3d2DVQBO" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="530" cy="491" fill="#ffffff" stroke="#758195" id="path-waypoint-KC8qFh5hMF0A7N5iaOdWp-VZtgkTrEGQnr8TJ-V4ofK"></circle>
+  <polyline points="600,591 530,591 530,491 530,391 380,391" fill="none" stroke-width="8" stroke="#758195" id="KC8qFh5hMF0A7N5iaOdWp" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="525" cy="656" fill="#ffffff" stroke="#758195" id="path-waypoint-BMQ_GxYA-gVVfgIXRBpF1-ZTuA2J6En3qhZ8zg3MMk9"></circle>
+  <polyline points="600,621 525,621 525,656 525,691 380,691" fill="none" stroke-width="8" stroke="#758195" id="BMQ_GxYA-gVVfgIXRBpF1" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="520" cy="821" fill="#ffffff" stroke="#758195" id="path-waypoint-BZ3fd-3TlQFHFUzsowA1u-RgXV9ahETdc75d08HKnr2"></circle>
+  <polyline points="600,651 520,651 520,821 520,991 380,991" fill="none" stroke-width="8" stroke="#758195" id="BZ3fd-3TlQFHFUzsowA1u" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="580" cy="746" fill="#ffffff" stroke="#758195" id="path-waypoint-9nyQVK_NfS2IYPlR71rTr-LQmtPhoh4bsPADqYouVxc"></circle>
+  <polyline points="600,961 580,961 580,746 580,531 860,531" fill="none" stroke-width="8" stroke="#758195" id="9nyQVK_NfS2IYPlR71rTr" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="510" cy="551" fill="#ffffff" stroke="#758195" id="path-waypoint-EQnPQoWSXTCk1TsVEMmoC-VuKGU8jfptQ3IQUFvTxUf"></circle>
+  <polyline points="600,991 510,991 510,551 510,111 380,111" fill="none" stroke-width="8" stroke="#758195" id="EQnPQoWSXTCk1TsVEMmoC" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1380" cy="90.5" fill="#ffffff" stroke="#758195" id="path-waypoint-NGhJWm0j3EA_lbMxwCWv6-TmJNKHRyjIgRB7jx1H9zt"></circle>
+  <circle r="2.5" cx="800" cy="40" fill="#ffffff" stroke="#758195" id="path-waypoint-NGhJWm0j3EA_lbMxwCWv6-8whVQmRoL7wujoyVsiPvA"></circle>
+  <polyline points="1400,141 1380,141 1380,90.5 1380,40 1380,40 800,40 220,40 220,96" fill="none" stroke-width="8" stroke="#758195" id="NGhJWm0j3EA_lbMxwCWv6" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1370" cy="245.5" fill="#ffffff" stroke="#758195" id="path-waypoint-UWHbm-wLPUrvlVRhvfwHK-M3JfRccozFgiHInToHbhm"></circle>
+  <circle r="2.5" cx="790" cy="30" fill="#ffffff" stroke="#758195" id="path-waypoint-UWHbm-wLPUrvlVRhvfwHK-l1iN3YMyc27-vnfQbk8D2"></circle>
+  <polyline points="1400,461 1370,461 1370,245.5 1370,30 1370,30 790,30 210,30 210,96" fill="none" stroke-width="8" stroke="#758195" id="UWHbm-wLPUrvlVRhvfwHK" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1360" cy="390.5" fill="#ffffff" stroke="#758195" id="path-waypoint-YWcZKkbA2prEWfoguRv2Q-LF7BHRYQIWTR5jtSfcF1Q"></circle>
+  <circle r="2.5" cx="780" cy="20" fill="#ffffff" stroke="#758195" id="path-waypoint-YWcZKkbA2prEWfoguRv2Q-c-J-S_uchr0Agz9GAFE-u"></circle>
+  <polyline points="1400,761 1360,761 1360,390.5 1360,20 1360,20 780,20 200,20 200,96" fill="none" stroke-width="8" stroke="#758195" id="YWcZKkbA2prEWfoguRv2Q" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1350" cy="575.5" fill="#ffffff" stroke="#758195" id="path-waypoint-KeP_7YCvdkyLhKwn9OYOE-RTwwmv0L96qLmB9ONMQXE"></circle>
+  <circle r="2.5" cx="785" cy="360" fill="#ffffff" stroke="#758195" id="path-waypoint-KeP_7YCvdkyLhKwn9OYOE-K7wtfvJMD1stwbmLCd5tM"></circle>
+  <polyline points="1400,791 1350,791 1350,575.5 1350,360 1350,360 785,360 220,360 220,391" fill="none" stroke-width="8" stroke="#758195" id="KeP_7YCvdkyLhKwn9OYOE" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1340" cy="525.5" fill="#ffffff" stroke="#758195" id="path-waypoint-40j70aPqkiwudj_E5Wsfb-yG3FPeOWSs7K0u9MwDaJf"></circle>
+  <circle r="2.5" cx="765" cy="10" fill="#ffffff" stroke="#758195" id="path-waypoint-40j70aPqkiwudj_E5Wsfb-mGmwlFQ9fdjj5fHjWGGmo"></circle>
+  <polyline points="1400,1041 1340,1041 1340,525.5 1340,10 1340,10 765,10 190,10 190,96" fill="none" stroke-width="8" stroke="#758195" id="40j70aPqkiwudj_E5Wsfb" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1330" cy="710.5" fill="#ffffff" stroke="#758195" id="path-waypoint-OvrNr24yMljegF4tbWgDL-o6rMxzoKBoEbTflfHPkWK"></circle>
+  <circle r="2.5" cx="780" cy="350" fill="#ffffff" stroke="#758195" id="path-waypoint-OvrNr24yMljegF4tbWgDL-nOerfs9op5oiymtrjRla4"></circle>
+  <polyline points="1400,1071 1330,1071 1330,710.5 1330,350 1330,350 780,350 230,350 230,391" fill="none" stroke-width="8" stroke="#758195" id="OvrNr24yMljegF4tbWgDL" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1320" cy="985.5" fill="#ffffff" stroke="#758195" id="path-waypoint-yJy2WvdXhK8Fy1eayZ3tN-cVM5eWRFzs5VB017FkNt9"></circle>
+  <circle r="2.5" cx="910" cy="870" fill="#ffffff" stroke="#758195" id="path-waypoint-yJy2WvdXhK8Fy1eayZ3tN-6FHubGiMGmsgZbCVC-OUd"></circle>
+  <polyline points="1400,1101 1320,1101 1320,985.5 1320,870 1320,870 910,870 500,870 500,691" fill="none" stroke-width="8" stroke="#758195" id="yJy2WvdXhK8Fy1eayZ3tN" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+  <circle r="2.5" cx="1310" cy="1005.5" fill="#ffffff" stroke="#758195" id="path-waypoint-ykJC6d1mC0_8n95hkqzKI-dSYBhrIypVByw31BG2nNk"></circle>
+  <circle r="2.5" cx="905" cy="880" fill="#ffffff" stroke="#758195" id="path-waypoint-ykJC6d1mC0_8n95hkqzKI-3-5Dq_3hzDMMNhTefCyur"></circle>
+  <polyline points="1400,1131 1310,1131 1310,1005.5 1310,880 1310,880 905,880 500,880 500,991" fill="none" stroke-width="8" stroke="#758195" id="ykJC6d1mC0_8n95hkqzKI" data-type="path" marker-end="url(#arrowhead-29-rgb_117__129__149_)"></polyline>
+</svg>

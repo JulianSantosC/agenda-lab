@@ -1,0 +1,606 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="50000" height="50000" viewBox="-28053.95 -28301.489999999998 50000 50000">
+  <rect width="144" height="0" id="GZH26c_3tS183_0MqdMcu" data-type="sticky" fill="#ffffff" x="-1087.57" y="-396.55" font-scale="1.94"></rect>
+  <text x="-1015.57" y="-396.55" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-GZH26c_3tS183_0MqdMcu-0" belongs-to="GZH26c_3tS183_0MqdMcu">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="fa4yRTT5CDXnpF0axqm4e" data-type="sticky" fill="#ffffff" x="-2362.14" y="104.38" font-scale="1.94"></rect>
+  <text x="-2290.14" y="104.38" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-fa4yRTT5CDXnpF0axqm4e-0" belongs-to="fa4yRTT5CDXnpF0axqm4e">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="144" height="0" id="xCGWchDvlnudST0wp9uWu" data-type="sticky" fill="#ffffff" x="-912.72" y="-315.63" font-scale="1.94"></rect>
+  <text x="-840.72" y="-315.63" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-xCGWchDvlnudST0wp9uWu-0" belongs-to="xCGWchDvlnudST0wp9uWu">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="wTTZd_emRAgEvOj3Z9HAC" data-type="sticky" fill="#ffffff" x="-912.72" y="556.63" font-scale="1.94"></rect>
+  <text x="-840.72" y="556.63" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-wTTZd_emRAgEvOj3Z9HAC-0" belongs-to="wTTZd_emRAgEvOj3Z9HAC">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="npDEk1KJRSX1DXxvKhgWz" data-type="sticky" fill="#ffffff" x="3226.12" y="698.02" font-scale="1.94"></rect>
+  <text x="3298.12" y="698.02" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-npDEk1KJRSX1DXxvKhgWz-0" belongs-to="npDEk1KJRSX1DXxvKhgWz">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="144" height="0" id="mgd71F81_C-S3fVUKx9Sw" data-type="sticky" fill="#ffffff" x="-654.88" y="608.65" font-scale="1.94"></rect>
+  <text x="-582.88" y="608.65" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-mgd71F81_C-S3fVUKx9Sw-0" belongs-to="mgd71F81_C-S3fVUKx9Sw">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="I60IDWmYfPmkNslVjULEe" data-type="sticky" fill="#ffffff" x="112.88" y="-300.71" font-scale="1.94"></rect>
+  <text x="184.88" y="-300.71" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-I60IDWmYfPmkNslVjULEe-0" belongs-to="I60IDWmYfPmkNslVjULEe">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="PBJ-DYeZEyqZV_JAz8azA" data-type="sticky" fill="#ffffff" x="-34.44" y="-637.62" font-scale="1.94"></rect>
+  <text x="37.56" y="-637.62" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-PBJ-DYeZEyqZV_JAz8azA-0" belongs-to="PBJ-DYeZEyqZV_JAz8azA">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="4918XVDIEQ_EDUGpkuxxX" data-type="sticky" fill="#ffffff" x="1364.92" y="-510.7" font-scale="1.94"></rect>
+  <text x="1436.92" y="-510.7" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-4918XVDIEQ_EDUGpkuxxX-0" belongs-to="4918XVDIEQ_EDUGpkuxxX">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="144" height="0" id="pyV5bOqR6EcnxxK-0BQOY" data-type="sticky" fill="#ffffff" x="3496.76" y="554.02" font-scale="1.94"></rect>
+  <text x="3568.76" y="554.02" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-pyV5bOqR6EcnxxK-0BQOY-0" belongs-to="pyV5bOqR6EcnxxK-0BQOY">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="zs4dv3dLUgMXhiqaH5256" data-type="sticky" fill="#ffffff" x="3506.92" y="-458.73" font-scale="1.94"></rect>
+  <text x="3578.92" y="-458.73" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-zs4dv3dLUgMXhiqaH5256-0" belongs-to="zs4dv3dLUgMXhiqaH5256">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="144" height="0" id="UH-016MS3Fo1q7dNvjkE2" data-type="sticky" fill="#ffffff" x="3248.2" y="-593.15" font-scale="1.94"></rect>
+  <text x="3320.2" y="-593.15" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-UH-016MS3Fo1q7dNvjkE2-0" belongs-to="UH-016MS3Fo1q7dNvjkE2">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="EQqh-aEPEN_e1qCbFOhrz" data-type="sticky" fill="#ffffff" x="1789.51" y="-593.15" font-scale="1.94"></rect>
+  <text x="1861.51" y="-593.15" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-EQqh-aEPEN_e1qCbFOhrz-0" belongs-to="EQqh-aEPEN_e1qCbFOhrz">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="144" height="0" id="vxzpk-4Bke9cgEzzr9zC7" data-type="sticky" fill="#ffffff" x="1505.07" y="-674.39" font-scale="1.94"></rect>
+  <text x="1577.07" y="-674.39" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-vxzpk-4Bke9cgEzzr9zC7-0" belongs-to="vxzpk-4Bke9cgEzzr9zC7">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="PdB8GmOfAld-pjHEVmsju" data-type="sticky" fill="#ffffff" x="-1518.67" y="-1076.82" font-scale="1.94"></rect>
+  <text x="-1446.67" y="-1076.82" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-PdB8GmOfAld-pjHEVmsju-0" belongs-to="PdB8GmOfAld-pjHEVmsju">
+    <tspan font-size="15.47px">N:1</tspan>
+  </text>
+  <rect width="144" height="0" id="GirqXDYHMhK5St-vPl-tl" data-type="sticky" fill="#ffffff" x="-2140.94" y="-990.34" font-scale="1.94"></rect>
+  <text x="-2068.94" y="-990.34" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-GirqXDYHMhK5St-vPl-tl-0" belongs-to="GirqXDYHMhK5St-vPl-tl">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="144" height="0" id="WnGZMlK4AElaz78JNluAu" data-type="sticky" fill="#ffffff" x="-728.56" y="-1002.54" font-scale="1.94"></rect>
+  <text x="-656.56" y="-1002.54" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-WnGZMlK4AElaz78JNluAu-0" belongs-to="WnGZMlK4AElaz78JNluAu">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="CQiMLoic1kyX_D24-mt6Q" data-type="sticky" fill="#ffffff" x="1537.14" y="-1466.63" font-scale="1.94"></rect>
+  <text x="1609.14" y="-1466.63" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-CQiMLoic1kyX_D24-mt6Q-0" belongs-to="CQiMLoic1kyX_D24-mt6Q">
+    <tspan font-size="15.47px">0:N</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="-383.66" y="-585.51" stroke="#292a2e" stroke-width="0.5" id="vBwYsJAoMVVm2h_kfvXdU" data-type="rectangle"></rect>
+  <text x="-233.58" y="-531.74" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-vBwYsJAoMVVm2h_kfvXdU-0" belongs-to="vBwYsJAoMVVm2h_kfvXdU">
+    <tspan font-weight="bold" font-size="15.47px">Docente/Monitor</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="-584.56" y="-974.64" stroke="#292a2e" stroke-width="0.5" id="zdjNy3GtKvtulI54k-9Ih" data-type="rectangle"></rect>
+  <text x="-434.48" y="-920.87" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-zdjNy3GtKvtulI54k-9Ih-0" belongs-to="zdjNy3GtKvtulI54k-9Ih">
+    <tspan font-weight="bold" font-size="15.47px">Usuario</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="-955.04" y="-430.75" stroke="#292a2e" stroke-width="0.5" id="elsqo5pH7vOss4SLCBQmL" data-type="rectangle"></rect>
+  <text x="-804.96" y="-376.97" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-elsqo5pH7vOss4SLCBQmL-0" belongs-to="elsqo5pH7vOss4SLCBQmL">
+    <tspan font-weight="bold" font-size="15.47px">Administrador del laboratorio</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="-187.28" y="-261.6" stroke="#292a2e" stroke-width="0.5" id="WLFDR6xLx7R2sVN58XSra" data-type="rectangle"></rect>
+  <text x="-37.2" y="-207.83" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-WLFDR6xLx7R2sVN58XSra-0" belongs-to="WLFDR6xLx7R2sVN58XSra">
+    <tspan font-weight="bold" font-size="15.47px">Estudiante</tspan>
+  </text>
+  <polygon points="-434.48,-777.15 -357.15,-674.03 -511.81,-674.03" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="8Sc0ldIes_DhGblCLjFRM" data-type="triangle"></polygon>
+  <text x="-434.48" y="-725.59" width="123.73" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-8Sc0ldIes_DhGblCLjFRM-0" belongs-to="8Sc0ldIes_DhGblCLjFRM">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <polyline points="-473.15,-725.59 -664.86,-725.59 -664.86,-584.09 -856.57,-584.09" fill="none" stroke-width="2" stroke="#758195" id="I9GdMUNEj10CKAvJKeIEw" data-type="connector" x1="-473.15" y1="-725.59" x2="-856.57" y2="-584.09" begins-at="8Sc0ldIes_DhGblCLjFRM" ends-at="elsqo5pH7vOss4SLCBQmL" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <defs>
+    <marker markerWidth="6" markerHeight="6" refX="0" refY="3" viewBox="0 0 6 6" orient="auto-start-reverse" id="arrowhead-6-rgb_117__129__149_" markerUnits="userSpaceOnUse">
+      <polygon points="6,3 0,0 0,6" fill="#758195"></polygon>
+    </marker>
+    <marker markerWidth="6" markerHeight="6" refX="0" refY="3" viewBox="0 0 6 6" orient="auto-start-reverse" id="arrowhead-6-rgb_23__43__77_" markerUnits="userSpaceOnUse">
+      <polygon points="6,3 0,0 0,6" fill="#172b4d"></polygon>
+    </marker>
+    <marker markerWidth="28.799999999999997" markerHeight="28.799999999999997" refX="0" refY="14.399999999999999" viewBox="0 0 28.799999999999997 28.799999999999997" orient="auto-start-reverse" id="arrowhead-29-rgb_23__43__77_" markerUnits="userSpaceOnUse">
+      <polygon points="28.799999999999997,14.399999999999999 0,0 0,28.799999999999997" fill="#172b4d"></polygon>
+    </marker>
+  </defs>
+  <polyline points="-395.81,-725.59 -204.1,-725.59 -204.1,-584.09 -12.39,-584.09" fill="none" stroke-width="2" stroke="#758195" id="po-KvQWXxWnmsVBrXajPd" data-type="connector" x1="-395.81" y1="-725.59" x2="-12.39" y2="-584.09" begins-at="8Sc0ldIes_DhGblCLjFRM" ends-at="WLFDR6xLx7R2sVN58XSra" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="-434.48,-674.03 -434.48,-629.06 -434.48,-629.06 -434.48,-584.09" fill="none" stroke-width="2" stroke="#758195" id="j0xVMCLJCDflmgV5o6wN5" data-type="connector" x1="-434.48" y1="-674.03" x2="-434.48" y2="-584.09" begins-at="8Sc0ldIes_DhGblCLjFRM" ends-at="vBwYsJAoMVVm2h_kfvXdU" start-anchor="top" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="-434.48,-867.09 -434.48,-822.12 -434.48,-822.12 -434.48,-777.15" fill="none" stroke-width="2" stroke="#758195" id="1IeX6nnQ3GiVRaoCXWIb6" data-type="connector" x1="-434.48" y1="-867.09" x2="-434.48" y2="-777.15" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="8Sc0ldIes_DhGblCLjFRM" start-anchor="bottom" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-1261.62" cy="864.83" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="LA3pocEPKVY5uInklMt_r" data-type="ellipse"></ellipse>
+  <text x="-1261.62" y="864.83" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-LA3pocEPKVY5uInklMt_r-0" belongs-to="LA3pocEPKVY5uInklMt_r">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="3362.56" y="643.96" stroke="#292a2e" stroke-width="0.5" id="T9BNoiK4MH754glbGqKIp" data-type="rectangle"></rect>
+  <text x="3512.64" y="697.73" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-T9BNoiK4MH754glbGqKIp-0" belongs-to="T9BNoiK4MH754glbGqKIp">
+    <tspan font-weight="bold" font-size="15.47px">Actividad</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="-955.04" y="643.96" stroke="#292a2e" stroke-width="0.5" id="DwXd-yDjW0JsNfnepY3Ec" data-type="rectangle"></rect>
+  <text x="-804.96" y="697.73" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-DwXd-yDjW0JsNfnepY3Ec-0" belongs-to="DwXd-yDjW0JsNfnepY3Ec">
+    <tspan font-weight="bold" font-size="15.47px">Laboratorio</tspan>
+  </text>
+  <polyline points="-806.96,754.73 -1034.29,754.73 -1034.29,824.37 -1261.62,824.37" fill="none" stroke-width="2" stroke="#172b4d" id="H_GSer9ap9olMqTyc0GcG" data-type="connector" x1="-806.96" y1="754.73" x2="-1261.62" y2="824.37" begins-at="DwXd-yDjW0JsNfnepY3Ec" ends-at="LA3pocEPKVY5uInklMt_r" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-1002.69" cy="443.29" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="M-mwCOgs9gQEwmZ3yzoZA" data-type="ellipse"></ellipse>
+  <text x="-1002.69" y="443.29" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-M-mwCOgs9gQEwmZ3yzoZA-0" belongs-to="M-mwCOgs9gQEwmZ3yzoZA">
+    <tspan font-size="15.47px">Nombre</tspan>
+  </text>
+  <line x1="-1046.95" y1="453.7" x2="-958.44" y2="453.7" stroke-dasharray="12" stroke-width="2" stroke="#172b4d" id="Sh6c2rol4Tb-H6ycyd5n_" data-type="path"></line>
+  <ellipse rx="110.6" ry="40.46" cx="-1261.62" cy="540.8" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="f1Ys4EUGCYI8CmTSTyJGf" data-type="ellipse"></ellipse>
+  <text x="-1261.62" y="540.8" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-f1Ys4EUGCYI8CmTSTyJGf-0" belongs-to="f1Ys4EUGCYI8CmTSTyJGf">
+    <tspan font-size="15.47px">Descripción</tspan>
+  </text>
+  <polyline points="-957.04,700.96 -1109.33,700.96 -1109.33,581.26 -1261.62,581.26" fill="none" stroke-width="2" stroke="#172b4d" id="g-ZbNK3joCwYBLVikK3MO" data-type="connector" x1="-957.04" y1="700.96" x2="-1261.62" y2="581.26" begins-at="DwXd-yDjW0JsNfnepY3Ec" ends-at="f1Ys4EUGCYI8CmTSTyJGf" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-647.67" cy="443.29" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="yhL3InaaWGk_AJym0ra3N" data-type="ellipse"></ellipse>
+  <text x="-647.67" y="443.29" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-yhL3InaaWGk_AJym0ra3N-0" belongs-to="yhL3InaaWGk_AJym0ra3N">
+    <tspan font-size="15.47px">Aforo máximo</tspan>
+  </text>
+  <polyline points="-806.96,647.19 -806.96,565.47 -647.67,565.47 -647.67,483.75" fill="none" stroke-width="2" stroke="#172b4d" id="U9PT4pSPKdqQb7ospl9Xm" data-type="connector" x1="-806.96" y1="647.19" x2="-647.67" y2="483.75" begins-at="DwXd-yDjW0JsNfnepY3Ec" ends-at="yhL3InaaWGk_AJym0ra3N" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-426.47" cy="540.8" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="vhHs1WOcsq9C0qPtuDnUK" data-type="ellipse"></ellipse>
+  <text x="-426.47" y="540.8" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-vhHs1WOcsq9C0qPtuDnUK-0" belongs-to="vhHs1WOcsq9C0qPtuDnUK">
+    <tspan font-size="15.47px">Ubicación</tspan>
+  </text>
+  <polyline points="-656.88,700.96 -541.68,700.96 -541.68,581.26 -426.47,581.26" fill="none" stroke-width="2" stroke="#172b4d" id="ke508h7vuym1wJB_MvYsS" data-type="connector" x1="-656.88" y1="700.96" x2="-426.47" y2="581.26" begins-at="DwXd-yDjW0JsNfnepY3Ec" ends-at="vhHs1WOcsq9C0qPtuDnUK" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1121.03" cy="-843.71" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="P6A9nOaSfk1VzPuCFm-Ft" data-type="ellipse"></ellipse>
+  <text x="1121.03" y="-843.71" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-P6A9nOaSfk1VzPuCFm-Ft-0" belongs-to="P6A9nOaSfk1VzPuCFm-Ft">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="1254.03" cy="-624.55" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="hibr-cenyEkLVF2vfrLgT" data-type="ellipse"></ellipse>
+  <text x="1254.03" y="-624.55" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-hibr-cenyEkLVF2vfrLgT-0" belongs-to="hibr-cenyEkLVF2vfrLgT">
+    <tspan font-size="15.47px">Id_usuario</tspan>
+  </text>
+  <polygon points="-1446.67,-971.99 -1338.91,-919.54 -1446.67,-867.09 -1554.44,-919.54" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="7XJ_9pRVVPS6BI5x7J8XL" data-type="diamond"></polygon>
+  <text x="-1446.67" y="-919.54" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-7XJ_9pRVVPS6BI5x7J8XL-0" belongs-to="7XJ_9pRVVPS6BI5x7J8XL">
+    <tspan font-size="15.47px">Recibe</tspan>
+  </text>
+  <polyline points="-1372.21,-901.66 -978.39,-901.66 -978.39,-920.87 -584.56,-920.87" fill="none" stroke-width="8" stroke="#172b4d" id="rhrVheU4iLTHakWGwxn7Y" data-type="connector" x1="-1372.21" y1="-901.66" x2="-584.56" y2="-920.87" begins-at="7XJ_9pRVVPS6BI5x7J8XL" ends-at="zdjNy3GtKvtulI54k-9Ih" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="1498.77" y="-584.09" stroke="#292a2e" stroke-width="0.5" id="9ekMTn_OXiGTjwf4SdsJ9" data-type="rectangle"></rect>
+  <text x="1648.85" y="-530.31" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-9ekMTn_OXiGTjwf4SdsJ9-0" belongs-to="9ekMTn_OXiGTjwf4SdsJ9">
+    <tspan font-weight="bold" font-size="15.47px">Reserva</tspan>
+  </text>
+  <polyline points="1648.85,-584.09 1405.75,-584.09 1405.75,-769.03 1162.65,-769.03" fill="none" stroke-width="2" stroke="#172b4d" id="ERkbWymcnH9IhP9b4Z9Ok" data-type="connector" x1="1648.85" y1="-584.09" x2="1162.65" y2="-769.03" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="P6A9nOaSfk1VzPuCFm-Ft" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <polyline points="1498.77,-530.31 1433.22,-530.31 1433.22,-622.18 1367.67,-622.18" fill="none" stroke-width="2" stroke="#758195" id="TIqvjcXJ3xXBlHUhshB9g" data-type="connector" x1="1498.77" y1="-530.31" x2="1367.67" y2="-622.18" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="hibr-cenyEkLVF2vfrLgT" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <line x1="2222.39" y1="-395.31" x2="2310.9" y2="-395.31" stroke-dasharray="12" stroke-width="2" stroke="#172b4d" id="1E48EqBdtFFA2Q5-P0sqE" data-type="path"></line>
+  <ellipse rx="110.6" ry="40.46" cx="2266.64" cy="-405.72" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="va3JfV2VxVizcakzA9gOC" data-type="ellipse"></ellipse>
+  <text x="2266.64" y="-405.72" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-va3JfV2VxVizcakzA9gOC-0" belongs-to="va3JfV2VxVizcakzA9gOC">
+    <tspan font-size="15.47px">Código QR</tspan>
+  </text>
+  <line x1="2222.39" y1="-395.31" x2="2310.9" y2="-395.31" stroke-dasharray="12" stroke-width="2" stroke="#172b4d" id="SYMaGISX96F4I8BACRumY" data-type="path"></line>
+  <ellipse rx="110.6" ry="40.46" cx="1978.65" cy="-924.63" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="3-P0yTHb8rRWlhs-TWtqO" data-type="ellipse"></ellipse>
+  <text x="1978.65" y="-924.63" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-3-P0yTHb8rRWlhs-TWtqO-0" belongs-to="3-P0yTHb8rRWlhs-TWtqO">
+    <tspan font-size="15.47px">Estado</tspan>
+  </text>
+  <polyline points="1648.85,-584.09 1648.85,-697.38 1794.51,-697.38 1794.51,-810.67" fill="none" stroke-width="2" stroke="#758195" id="a9uVE7-o1UW60kEKpXMUp" data-type="connector" x1="1648.85" y1="-584.09" x2="1794.51" y2="-810.67" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="3-P0yTHb8rRWlhs-TWtqO" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="2266.64" cy="-874.42" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="Gi64zInyOufcy-4QWb7PI" data-type="ellipse"></ellipse>
+  <text x="2266.64" y="-874.42" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-Gi64zInyOufcy-4QWb7PI-0" belongs-to="Gi64zInyOufcy-4QWb7PI">
+    <tspan font-size="15.47px">Hora de inicio</tspan>
+  </text>
+  <polyline points="1648.85,-584.09 1832.28,-584.09 1832.28,-777.15 2015.7,-777.15" fill="none" stroke-width="2" stroke="#758195" id="3bzO1oKoZ0402XETLvZb9" data-type="connector" x1="1648.85" y1="-584.09" x2="2015.7" y2="-777.15" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="Gi64zInyOufcy-4QWb7PI" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="969.8" cy="-689.56" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="2qaaNbu2Wqlx48HrfkZXC" data-type="ellipse"></ellipse>
+  <text x="969.8" y="-689.56" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-2qaaNbu2Wqlx48HrfkZXC-0" belongs-to="2qaaNbu2Wqlx48HrfkZXC">
+    <tspan font-size="15.47px">Cantidad_ asistentes_registrados</tspan>
+  </text>
+  <polyline points="1498.77,-530.31 1305.29,-530.31 1305.29,-585.51 1111.81,-585.51" fill="none" stroke-width="2" stroke="#758195" id="TZswaWhSETT1Xld00sMyx" data-type="connector" x1="1498.77" y1="-530.31" x2="1111.81" y2="-585.51" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="2qaaNbu2Wqlx48HrfkZXC" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="4043.43" cy="630.18" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="K04pU_3unLvM2OnSP85Hg" data-type="ellipse"></ellipse>
+  <text x="4043.43" y="630.18" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-K04pU_3unLvM2OnSP85Hg-0" belongs-to="K04pU_3unLvM2OnSP85Hg">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <polyline points="3717.6,697.73 3880.52,697.73 3880.52,670.64 4043.43,670.64" fill="none" stroke-width="2" stroke="#758195" id="fZsevhz5ysf0KbaIQKVPh" data-type="connector" x1="3717.6" y1="697.73" x2="4043.43" y2="670.64" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="K04pU_3unLvM2OnSP85Hg" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="3362.56" y="-584.09" stroke="#292a2e" stroke-width="0.5" id="DmeTPMDcTvqsZXf1GdOVr" data-type="rectangle" allow-overlap="true"></rect>
+  <text x="3512.64" y="-530.31" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-DmeTPMDcTvqsZXf1GdOVr-0" belongs-to="DmeTPMDcTvqsZXf1GdOVr">
+    <tspan font-weight="bold" font-size="15.47px">Franja</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="1303.74" cy="-955.34" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="sm9NnQAhO88RsDv3k6RvA" data-type="ellipse"></ellipse>
+  <text x="1303.74" y="-955.34" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-sm9NnQAhO88RsDv3k6RvA-0" belongs-to="sm9NnQAhO88RsDv3k6RvA">
+    <tspan font-size="15.47px">Tipo</tspan>
+  </text>
+  <polyline points="1648.85,-584.09 1648.85,-748.98 1445.75,-748.98 1445.75,-913.88" fill="none" stroke-width="2" stroke="#758195" id="ZpAxhixY2GBDJQ_c7xR-3" data-type="connector" x1="1648.85" y1="-584.09" x2="1445.75" y2="-913.88" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="sm9NnQAhO88RsDv3k6RvA" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3240.17" cy="-657.23" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="3_9x_MMmQncuhHGZrmuPw" data-type="ellipse"></ellipse>
+  <text x="3240.17" y="-657.23" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-3_9x_MMmQncuhHGZrmuPw-0" belongs-to="3_9x_MMmQncuhHGZrmuPw">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <polyline points="3350.76,-539.13 3295.47,-539.13 3295.47,-616.77 3240.17,-616.77" fill="none" stroke-width="2" stroke="#758195" id="m3mkrkzb9_-XYeS218xxJ" data-type="connector" x1="3350.76" y1="-539.13" x2="3240.17" y2="-616.77" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="3_9x_MMmQncuhHGZrmuPw" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3358.8" cy="-762.79" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="epdOMGpDVCFhGAdXw4zql" data-type="ellipse"></ellipse>
+  <text x="3358.8" y="-762.79" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-epdOMGpDVCFhGAdXw4zql-0" belongs-to="epdOMGpDVCFhGAdXw4zql">
+    <tspan font-size="15.47px">Hora de inicio</tspan>
+  </text>
+  <polyline points="3500.84,-592.9 3429.82,-592.9 3429.82,-722.33 3358.8,-722.33" fill="none" stroke-width="2" stroke="#758195" id="hhRY3DLJn68yJkNPco3fm" data-type="connector" x1="3500.84" y1="-592.9" x2="3358.8" y2="-722.33" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="epdOMGpDVCFhGAdXw4zql" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1254.03" cy="-267.84" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="A-5kH616boXDy2gMI_YWW" data-type="ellipse"></ellipse>
+  <text x="1254.03" y="-267.84" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-A-5kH616boXDy2gMI_YWW-0" belongs-to="A-5kH616boXDy2gMI_YWW">
+    <tspan font-size="15.47px">Plazo para  cancelar</tspan>
+  </text>
+  <polyline points="1648.85,-476.54 1451.44,-476.54 1451.44,-313.16 1254.03,-313.16" fill="none" stroke-width="2" stroke="#758195" id="l34MzL9fm-oRsuIqAjRjX" data-type="connector" x1="1648.85" y1="-476.54" x2="1254.03" y2="-313.16" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="A-5kH616boXDy2gMI_YWW" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1475.51" cy="-113.94" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="i5-qN9NA1UVwHS1q_FzWO" data-type="ellipse"></ellipse>
+  <text x="1475.51" y="-113.94" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-i5-qN9NA1UVwHS1q_FzWO-0" belongs-to="i5-qN9NA1UVwHS1q_FzWO">
+    <tspan font-size="15.47px">Plazo para reprogramar</tspan>
+  </text>
+  <polyline points="1648.85,-476.54 1648.85,-317.9 1475.51,-317.9 1475.51,-159.26" fill="none" stroke-width="2" stroke="#758195" id="iJ5xkfko0uVZaaX9bgnxM" data-type="connector" x1="1648.85" y1="-476.54" x2="1475.51" y2="-159.26" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="i5-qN9NA1UVwHS1q_FzWO" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1944.2" cy="-353.62" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="hrwuhB2FDXUYeZik_RAir" data-type="ellipse"></ellipse>
+  <text x="1944.2" y="-353.62" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-hrwuhB2FDXUYeZik_RAir-0" belongs-to="hrwuhB2FDXUYeZik_RAir">
+    <tspan font-size="15.47px">Id_laboratorio</tspan>
+  </text>
+  <polyline points="1648.85,-476.54 1796.53,-476.54 1796.53,-394.08 1944.2,-394.08" fill="none" stroke-width="2" stroke="#758195" id="EMQwkgDXU97uKrXQPWCKU" data-type="connector" x1="1648.85" y1="-476.54" x2="1944.2" y2="-394.08" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="hrwuhB2FDXUYeZik_RAir" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3926" cy="508.48" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="caydiwEt8HzuDsWBSS1w6" data-type="ellipse"></ellipse>
+  <text x="3926" y="508.48" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-caydiwEt8HzuDsWBSS1w6-0" belongs-to="caydiwEt8HzuDsWBSS1w6">
+    <tspan font-size="15.47px">Estado</tspan>
+  </text>
+  <polyline points="3717.6,697.73 3821.8,697.73 3821.8,548.94 3926,548.94" fill="none" stroke-width="2" stroke="#758195" id="mMp8ODF-ebFTm2pnaiBEA" data-type="connector" x1="3717.6" y1="697.73" x2="3926" y2="548.94" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="caydiwEt8HzuDsWBSS1w6" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3761.52" cy="-624.51" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="EMRw5Xcahq_8OqoWZkRVH" data-type="ellipse"></ellipse>
+  <text x="3761.52" y="-624.51" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-EMRw5Xcahq_8OqoWZkRVH-0" belongs-to="EMRw5Xcahq_8OqoWZkRVH">
+    <tspan font-size="15.47px">Esta_Activa</tspan>
+  </text>
+  <polyline points="3650.92,-539.13 3706.22,-539.13 3706.22,-584.05 3761.52,-584.05" fill="none" stroke-width="2" stroke="#758195" id="xTkelTCC0m5AvvLvrQWSx" data-type="connector" x1="3650.92" y1="-539.13" x2="3761.52" y2="-584.05" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="EMRw5Xcahq_8OqoWZkRVH" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polygon points="2755.31,-581.44 2863.07,-528.99 2755.31,-476.54 2647.55,-528.99" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="bg_8WgEt4ev_9YpD0Rm6U" data-type="diamond"></polygon>
+  <text x="2755.31" y="-528.99" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-bg_8WgEt4ev_9YpD0Rm6U-0" belongs-to="bg_8WgEt4ev_9YpD0Rm6U">
+    <tspan font-size="15.47px">Tiene</tspan>
+  </text>
+  <polyline points="2863.07,-528.99 3106.92,-528.99 3106.92,-539.13 3350.76,-539.13" fill="none" stroke-width="8" stroke="#172b4d" id="1boYGp2X-URQnhKnUcKzl" data-type="connector" x1="2863.07" y1="-528.99" x2="3350.76" y2="-539.13" begins-at="bg_8WgEt4ev_9YpD0Rm6U" ends-at="DmeTPMDcTvqsZXf1GdOVr" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="2655.39,-512.28 2227.16,-512.28 2227.16,-530.31 1798.93,-530.31" fill="none" stroke-width="8" stroke="#172b4d" id="znqAgqcZBiDyIPcARrHsc" data-type="connector" x1="2655.39" y1="-512.28" x2="1798.93" y2="-530.31" begins-at="bg_8WgEt4ev_9YpD0Rm6U" ends-at="9ekMTn_OXiGTjwf4SdsJ9" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3137.6" cy="-394.85" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="1u85O22NBwlcaYYXBHzlx" data-type="ellipse"></ellipse>
+  <text x="3137.6" y="-394.85" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-1u85O22NBwlcaYYXBHzlx-0" belongs-to="1u85O22NBwlcaYYXBHzlx">
+    <tspan font-size="15.47px">Días</tspan>
+  </text>
+  <polyline points="3350.76,-539.13 3244.18,-539.13 3244.18,-508.15 3137.6,-508.15" fill="none" stroke-width="2" stroke="#758195" id="aqEHiZ25ciZSF-cAo8iZK" data-type="connector" x1="3350.76" y1="-539.13" x2="3137.6" y2="-508.15" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="1u85O22NBwlcaYYXBHzlx" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3263.58" cy="-245.15" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="nWYKpnFvokE97Tzi_vh40" data-type="ellipse"></ellipse>
+  <text x="3263.58" y="-245.15" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-nWYKpnFvokE97Tzi_vh40-0" belongs-to="nWYKpnFvokE97Tzi_vh40">
+    <tspan font-size="15.47px">Cupos</tspan>
+  </text>
+  <polyline points="3500.84,-485.35 3382.21,-485.35 3382.21,-285.61 3263.58,-285.61" fill="none" stroke-width="2" stroke="#758195" id="o7XdLlabROsWFDLbGGQ5Z" data-type="connector" x1="3500.84" y1="-485.35" x2="3263.58" y2="-285.61" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="nWYKpnFvokE97Tzi_vh40" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3761.52" cy="-382.57" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="u19mjQKfxAkJb1deVkWwC" data-type="ellipse"></ellipse>
+  <text x="3761.52" y="-382.57" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-u19mjQKfxAkJb1deVkWwC-0" belongs-to="u19mjQKfxAkJb1deVkWwC">
+    <tspan font-size="15.47px">Id_actividad</tspan>
+  </text>
+  <polyline points="3650.92,-539.13 3650.92,-481.08 3761.52,-481.08 3761.52,-423.03" fill="none" stroke-width="2" stroke="#758195" id="CpY8YcBuuAwFQ8z_Hc2LJ" data-type="connector" x1="3650.92" y1="-539.13" x2="3761.52" y2="-423.03" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="u19mjQKfxAkJb1deVkWwC" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3808.82" cy="-774.53" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" stroke-dasharray="4" id="FsnEQ5WXKb0yduzWSRAH8" data-type="ellipse"></ellipse>
+  <text x="3808.82" y="-774.53" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-FsnEQ5WXKb0yduzWSRAH8-0" belongs-to="FsnEQ5WXKb0yduzWSRAH8">
+    <tspan font-size="15.47px">Hora de finalización</tspan>
+  </text>
+  <polyline points="3500.84,-592.9 3599.54,-592.9 3599.54,-762.79 3698.23,-762.79" fill="none" stroke-width="2" stroke="#758195" id="B8c1SjJMzBqs2Jgy1D9qb" data-type="connector" x1="3500.84" y1="-592.9" x2="3698.23" y2="-762.79" begins-at="DmeTPMDcTvqsZXf1GdOVr" ends-at="FsnEQ5WXKb0yduzWSRAH8" start-anchor="top" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="2032.38" cy="-657.23" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="XXQszm9dC37y7t7p_KFBD" data-type="ellipse"></ellipse>
+  <text x="2032.38" y="-657.23" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-XXQszm9dC37y7t7p_KFBD-0" belongs-to="XXQszm9dC37y7t7p_KFBD">
+    <tspan font-size="15.47px">Id_franja</tspan>
+  </text>
+  <polyline points="1798.93,-530.31 1871.57,-530.31 1871.57,-574.97 1944.2,-574.97" fill="none" stroke-width="2" stroke="#758195" id="jGDdeeZsNW1Tp-w1KhIkM" data-type="connector" x1="1798.93" y1="-530.31" x2="1944.2" y2="-574.97" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="XXQszm9dC37y7t7p_KFBD" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3972.55" cy="886.72" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="lYxsknrkep04yYVkRxBXe" data-type="ellipse"></ellipse>
+  <text x="3972.55" y="886.72" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-lYxsknrkep04yYVkRxBXe-0" belongs-to="lYxsknrkep04yYVkRxBXe">
+    <tspan font-size="15.47px">Duración (minutos)</tspan>
+  </text>
+  <polyline points="3717.6,697.73 3845.08,697.73 3845.08,841.4 3972.55,841.4" fill="none" stroke-width="2" stroke="#758195" id="lJTRyFO2LVImiYKtgoTXQ" data-type="connector" x1="3717.6" y1="697.73" x2="3972.55" y2="841.4" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="lYxsknrkep04yYVkRxBXe" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="2800.92" cy="362.02" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="XJcPKaQggRPOS0vLNGA9l" data-type="ellipse"></ellipse>
+  <text x="2800.92" y="362.02" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-XJcPKaQggRPOS0vLNGA9l-0" belongs-to="XJcPKaQggRPOS0vLNGA9l">
+    <tspan font-size="15.47px">Mínimo</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="2943.14" cy="488.78" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="ynlgXFWmw5EB3EnUk5KJ1" data-type="ellipse"></ellipse>
+  <text x="2943.14" y="488.78" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-ynlgXFWmw5EB3EnUk5KJ1-0" belongs-to="ynlgXFWmw5EB3EnUk5KJ1">
+    <tspan font-size="15.47px">Participantes</tspan>
+  </text>
+  <polyline points="3417.44,697.73 3180.29,697.73 3180.29,529.24 2943.14,529.24" fill="none" stroke-width="2" stroke="#758195" id="ysIlHIkaa-8K8vPqpQf4S" data-type="connector" x1="3417.44" y1="697.73" x2="2943.14" y2="529.24" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="ynlgXFWmw5EB3EnUk5KJ1" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="2943.14,448.32 2872.03,448.32 2872.03,402.48 2800.92,402.48" fill="none" stroke-width="2" stroke="#758195" id="XKtgW5XOi6Fm6eVfJGyyS" data-type="connector" x1="2943.14" y1="448.32" x2="2800.92" y2="402.48" begins-at="ynlgXFWmw5EB3EnUk5KJ1" ends-at="XJcPKaQggRPOS0vLNGA9l" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3056.79" cy="375.24" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="92C9gt6Ygurf9q0TRMJAF" data-type="ellipse"></ellipse>
+  <text x="3056.79" y="375.24" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-92C9gt6Ygurf9q0TRMJAF-0" belongs-to="92C9gt6Ygurf9q0TRMJAF">
+    <tspan font-size="15.47px">Máximo</tspan>
+  </text>
+  <polyline points="2943.14,448.32 2999.96,448.32 2999.96,415.7 3056.79,415.7" fill="none" stroke-width="2" stroke="#758195" id="g5JgSm8LuZH8QdfZhvi9E" data-type="connector" x1="2943.14" y1="448.32" x2="3056.79" y2="415.7" begins-at="ynlgXFWmw5EB3EnUk5KJ1" ends-at="92C9gt6Ygurf9q0TRMJAF" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3777.26" cy="308.35" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="xESgQV0tfz30X67QD46a1" data-type="ellipse"></ellipse>
+  <text x="3777.26" y="308.35" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-xESgQV0tfz30X67QD46a1-0" belongs-to="xESgQV0tfz30X67QD46a1">
+    <tspan font-size="15.47px">Descripción</tspan>
+  </text>
+  <polyline points="3567.52,643.96 3567.52,496.38 3777.26,496.38 3777.26,348.81" fill="none" stroke-width="2" stroke="#758195" id="FUpPE8wr1NcnwWaMjHzRw" data-type="connector" x1="3567.52" y1="643.96" x2="3777.26" y2="348.81" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="xESgQV0tfz30X67QD46a1" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <line x1="3167.24" y1="280.2" x2="3255.76" y2="280.2" stroke-dasharray="12" stroke-width="2" stroke="#172b4d" id="ShmpXZ6XkQapFcjmykdGz" data-type="path"></line>
+  <ellipse rx="110.6" ry="40.46" cx="3211.5" cy="269.79" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="E-Z_RZueLrPVUwg8hfUgQ" data-type="ellipse"></ellipse>
+  <text x="3211.5" y="269.79" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-E-Z_RZueLrPVUwg8hfUgQ-0" belongs-to="E-Z_RZueLrPVUwg8hfUgQ">
+    <tspan font-size="15.47px">Nombre</tspan>
+  </text>
+  <line x1="3167.24" y1="280.2" x2="3255.76" y2="280.2" stroke-dasharray="12" stroke-width="2" stroke="#172b4d" id="gU0NwEkfI0KU2xT7Gyun1" data-type="path"></line>
+  <ellipse rx="110.6" ry="40.46" cx="3667.14" cy="978.1" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="fJTJvg9V5jQDe33vMgcrq" data-type="ellipse"></ellipse>
+  <text x="3667.14" y="978.1" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-fJTJvg9V5jQDe33vMgcrq-0" belongs-to="fJTJvg9V5jQDe33vMgcrq">
+    <tspan font-size="15.47px">Requisitos</tspan>
+  </text>
+  <polyline points="3567.52,751.5 3567.52,844.57 3667.14,844.57 3667.14,937.64" fill="none" stroke-width="2" stroke="#758195" id="Lm7p8JX2IlUI8KfndZq2J" data-type="connector" x1="3567.52" y1="751.5" x2="3667.14" y2="937.64" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="fJTJvg9V5jQDe33vMgcrq" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3336.71" cy="1052.75" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="hgdUa8GQ0kiBfeTPLpSex" data-type="ellipse"></ellipse>
+  <text x="3336.71" y="1052.75" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-hgdUa8GQ0kiBfeTPLpSex-0" belongs-to="hgdUa8GQ0kiBfeTPLpSex">
+    <tspan font-size="15.47px">guiada</tspan>
+  </text>
+  <polyline points="3667.14,1018.56 3501.93,1018.56 3501.93,1012.29 3336.71,1012.29" fill="none" stroke-width="2" stroke="#758195" id="Tsc2NPb4uSKXZJiShl8kt" data-type="connector" x1="3667.14" y1="1018.56" x2="3336.71" y2="1012.29" begins-at="fJTJvg9V5jQDe33vMgcrq" ends-at="hgdUa8GQ0kiBfeTPLpSex" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3955.87" cy="1133.67" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="-HSkt6mlxEevE3YX-B63Q" data-type="ellipse"></ellipse>
+  <text x="3955.87" y="1133.67" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text--HSkt6mlxEevE3YX-B63Q-0" belongs-to="-HSkt6mlxEevE3YX-B63Q">
+    <tspan font-size="15.47px">Capacitacion</tspan>
+  </text>
+  <polyline points="3667.14,1018.56 3811.51,1018.56 3811.51,1093.21 3955.87,1093.21" fill="none" stroke-width="2" stroke="#758195" id="ivpXKNAt9axawY8x4dn5g" data-type="connector" x1="3667.14" y1="1018.56" x2="3955.87" y2="1093.21" begins-at="fJTJvg9V5jQDe33vMgcrq" ends-at="-HSkt6mlxEevE3YX-B63Q" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3751.36" cy="1273.64" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="gElcs7eVGt7JZbP2JNpOp" data-type="ellipse"></ellipse>
+  <text x="3751.36" y="1273.64" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-gElcs7eVGt7JZbP2JNpOp-0" belongs-to="gElcs7eVGt7JZbP2JNpOp">
+    <tspan font-size="15.47px">Aval_docente</tspan>
+  </text>
+  <polyline points="3667.14,1018.56 3667.14,1125.87 3751.36,1125.87 3751.36,1233.18" fill="none" stroke-width="2" stroke="#758195" id="vp1NUJPLYNFTVTgnutq9m" data-type="connector" x1="3667.14" y1="1018.56" x2="3751.36" y2="1233.18" begins-at="fJTJvg9V5jQDe33vMgcrq" ends-at="gElcs7eVGt7JZbP2JNpOp" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3400.63" cy="1245.28" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="VYDO4SOA-p6t1j1Bf1Rrb" data-type="ellipse"></ellipse>
+  <text x="3400.63" y="1245.28" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-VYDO4SOA-p6t1j1Bf1Rrb-0" belongs-to="VYDO4SOA-p6t1j1Bf1Rrb">
+    <tspan font-size="15.47px">Aprobacion_admin</tspan>
+  </text>
+  <polyline points="3667.14,1018.56 3533.89,1018.56 3533.89,1199.96 3400.63,1199.96" fill="none" stroke-width="2" stroke="#758195" id="nawtNXyLsBOYfoOvqA9xz" data-type="connector" x1="3667.14" y1="1018.56" x2="3400.63" y2="1199.96" begins-at="fJTJvg9V5jQDe33vMgcrq" ends-at="VYDO4SOA-p6t1j1Bf1Rrb" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3549.75" cy="1376.14" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="l9Nzaba-MdKgAMpYlZz2O" data-type="ellipse"></ellipse>
+  <text x="3549.75" y="1376.14" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-l9Nzaba-MdKgAMpYlZz2O-0" belongs-to="l9Nzaba-MdKgAMpYlZz2O">
+    <tspan font-size="15.47px">Docente_aval</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="3056.79" cy="1107.75" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="D5BBeV7d6y1HRiDVTH8SL" data-type="ellipse"></ellipse>
+  <text x="3056.79" y="1107.75" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-D5BBeV7d6y1HRiDVTH8SL-0" belongs-to="D5BBeV7d6y1HRiDVTH8SL">
+    <tspan font-size="15.47px">Implementos_proporcionados</tspan>
+  </text>
+  <polyline points="3567.52,751.5 3367.45,751.5 3367.45,909.82 3167.38,909.82" fill="none" stroke-width="2" stroke="#758195" id="36KK2B0EnGVVu8_4tZaEm" data-type="connector" x1="3567.52" y1="751.5" x2="3167.38" y2="909.82" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="D5BBeV7d6y1HRiDVTH8SL" start-anchor="bottom" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="2973.67" cy="868.82" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="aq40pOciER_kfQTmHRa-u" data-type="ellipse"></ellipse>
+  <text x="2973.67" y="868.82" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-aq40pOciER_kfQTmHRa-u-0" belongs-to="aq40pOciER_kfQTmHRa-u">
+    <tspan font-size="15.47px">Implementos_requeridos</tspan>
+  </text>
+  <polyline points="3417.44,697.73 3292.41,697.73 3292.41,735.12 3167.38,735.12" fill="none" stroke-width="2" stroke="#758195" id="et_sQyEs8ozc7jH8ULKg5" data-type="connector" x1="3417.44" y1="697.73" x2="3167.38" y2="735.12" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="aq40pOciER_kfQTmHRa-u" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="3358.8" cy="418.58" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="f6sUCEb3uPB1XX5gmCn5T" data-type="ellipse"></ellipse>
+  <text x="3358.8" y="418.58" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-f6sUCEb3uPB1XX5gmCn5T-0" belongs-to="f6sUCEb3uPB1XX5gmCn5T">
+    <tspan font-size="15.47px">Nota_adicional</tspan>
+  </text>
+  <polyline points="3567.52,643.96 3484.28,643.96 3484.28,487.39 3401.03,487.39" fill="none" stroke-width="2" stroke="#758195" id="kGw0DelxHnTQlKL-_tgd0" data-type="connector" x1="3567.52" y1="643.96" x2="3401.03" y2="487.39" begins-at="T9BNoiK4MH754glbGqKIp" ends-at="f6sUCEb3uPB1XX5gmCn5T" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polygon points="617.08,-585.51 724.84,-533.07 617.08,-480.62 509.32,-533.07" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="n_mczRsnQwj9XJpN7pSv6" data-type="diamond"></polygon>
+  <text x="617.08" y="-533.07" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-n_mczRsnQwj9XJpN7pSv6-0" belongs-to="n_mczRsnQwj9XJpN7pSv6">
+    <tspan font-size="15.47px">Hace</tspan>
+  </text>
+  <line x1="483.57" y1="-533.07" x2="1498.77" y2="-530.31" stroke-width="8" stroke="#172b4d" id="ByfYFHgS45IC2szOj3rDC" data-type="connector" begins-at="n_mczRsnQwj9XJpN7pSv6" ends-at="9ekMTn_OXiGTjwf4SdsJ9" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="straight" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></line>
+  <line x1="467.85" y1="-525.77" x2="-83.5" y2="-531.74" stroke-width="8" stroke="#172b4d" id="n3A_vCkozoaGGjlzKQQa3" data-type="connector" begins-at="n_mczRsnQwj9XJpN7pSv6" ends-at="vBwYsJAoMVVm2h_kfvXdU" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="straight" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></line>
+  <polyline points="509.32,-533.07 311.1,-533.07 311.1,-207.83 112.88,-207.83" fill="none" stroke-width="8" stroke="#172b4d" id="v7xSxQKCHRcm01efWMfzZ" data-type="connector" x1="509.32" y1="-533.07" x2="112.88" y2="-207.83" begins-at="n_mczRsnQwj9XJpN7pSv6" ends-at="WLFDR6xLx7R2sVN58XSra" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polygon points="1391.01,643.96 1498.77,696.4 1391.01,748.85 1283.25,696.4" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="uIHHTlgpstL6LFJyY4sau" data-type="diamond"></polygon>
+  <text x="1391.01" y="696.4" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-uIHHTlgpstL6LFJyY4sau-0" belongs-to="uIHHTlgpstL6LFJyY4sau">
+    <tspan font-size="15.47px">Tiene</tspan>
+  </text>
+  <polyline points="1890.71,699.05 2626.63,699.05 2626.63,697.73 3362.56,697.73" fill="none" stroke-width="8" stroke="#172b4d" id="buO7VecBn4AZes8CsCrhQ" data-type="connector" x1="1890.71" y1="699.05" x2="3362.56" y2="697.73" begins-at="uIHHTlgpstL6LFJyY4sau" ends-at="T9BNoiK4MH754glbGqKIp" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="1675.19,699.05 510.15,699.05 510.15,545.03 -654.88,545.03" fill="none" stroke-width="8" stroke="#172b4d" id="lvPdddXBuHLeby1udS3Td" data-type="connector" x1="1675.19" y1="699.05" x2="-654.88" y2="545.03" begins-at="uIHHTlgpstL6LFJyY4sau" ends-at="DwXd-yDjW0JsNfnepY3Ec" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polygon points="1648.85,-1189.74 1756.61,-1137.29 1648.85,-1084.85 1541.09,-1137.29" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="IdSfQhQ3ZPhSMUzfPDGqG" data-type="diamond"></polygon>
+  <text x="1648.85" y="-1137.29" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-IdSfQhQ3ZPhSMUzfPDGqG-0" belongs-to="IdSfQhQ3ZPhSMUzfPDGqG">
+    <tspan font-size="15.47px">Vincula</tspan>
+  </text>
+  <polyline points="1657.92,-1077.84 1657.92,-830.96 1648.85,-830.96 1648.85,-584.09" fill="none" stroke-width="8" stroke="#172b4d" id="kY6Tbn4qpBw6r9yIQYR8v" data-type="connector" x1="1657.92" y1="-1077.84" x2="1648.85" y2="-584.09" begins-at="IdSfQhQ3ZPhSMUzfPDGqG" ends-at="9ekMTn_OXiGTjwf4SdsJ9" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1570.54" cy="-1924.96" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="alObErX0i6KlgKd0akGwJ" data-type="ellipse"></ellipse>
+  <text x="1570.54" y="-1924.96" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-alObErX0i6KlgKd0akGwJ-0" belongs-to="alObErX0i6KlgKd0akGwJ">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="1394.47" cy="-1822.81" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="rwW9csXferYHvhcVlKApv" data-type="ellipse"></ellipse>
+  <text x="1394.47" y="-1822.81" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-rwW9csXferYHvhcVlKApv-0" belongs-to="rwW9csXferYHvhcVlKApv">
+    <tspan font-size="15.47px">Id_reserva</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="1791.73" cy="-1794.34" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="jxh1ePRxipv-tiXfAs4Sa" data-type="ellipse"></ellipse>
+  <text x="1791.73" y="-1794.34" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-jxh1ePRxipv-tiXfAs4Sa-0" belongs-to="jxh1ePRxipv-tiXfAs4Sa">
+    <tspan font-size="15.47px">Id_destinatario</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="2012.93" cy="-1682.2" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="7_2Hp8QBN2ITQljG66D9J" data-type="ellipse"></ellipse>
+  <text x="2012.93" y="-1682.2" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-7_2Hp8QBN2ITQljG66D9J-0" belongs-to="7_2Hp8QBN2ITQljG66D9J">
+    <tspan font-size="15.47px">Tipo</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="2012.93" cy="-1534.48" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="lIky3PRjbNZHJCkUHDXd3" data-type="ellipse"></ellipse>
+  <text x="2012.93" y="-1534.48" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-lIky3PRjbNZHJCkUHDXd3-0" belongs-to="lIky3PRjbNZHJCkUHDXd3">
+    <tspan font-size="15.47px">Estado</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="994.65" cy="-379.55" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="AypQhWgR8HNP8tpUIXXCb" data-type="ellipse"></ellipse>
+  <text x="994.65" y="-379.55" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-AypQhWgR8HNP8tpUIXXCb-0" belongs-to="AypQhWgR8HNP8tpUIXXCb">
+    <tspan font-size="15.47px">Cantidad_ asistentes_presentados</tspan>
+  </text>
+  <polyline points="1498.77,-530.31 1246.71,-530.31 1246.71,-430.75 994.65,-430.75" fill="none" stroke-width="2" stroke="#758195" id="Yy2ztJv9TkPgJuWROzEVB" data-type="connector" x1="1498.77" y1="-530.31" x2="994.65" y2="-430.75" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="AypQhWgR8HNP8tpUIXXCb" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1394.47" cy="-1422.59" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="jm2J3NytqnsXLNhF98qde" data-type="ellipse"></ellipse>
+  <text x="1394.47" y="-1422.59" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-jm2J3NytqnsXLNhF98qde-0" belongs-to="jm2J3NytqnsXLNhF98qde">
+    <tspan font-size="15.47px">Nota del estudiante</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="1811.19" cy="-222.87" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="FrafNoWo80Jq8Ua5Oiyci" data-type="ellipse"></ellipse>
+  <text x="1811.19" y="-222.87" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-FrafNoWo80Jq8Ua5Oiyci-0" belongs-to="FrafNoWo80Jq8Ua5Oiyci">
+    <tspan font-size="15.47px">intentos_validación</tspan>
+  </text>
+  <polyline points="1648.85,-476.54 1648.85,-372.37 1811.19,-372.37 1811.19,-268.2" fill="none" stroke-width="2" stroke="#758195" id="h_argsAjKOxkTamVupShl" data-type="connector" x1="1648.85" y1="-476.54" x2="1811.19" y2="-268.2" begins-at="9ekMTn_OXiGTjwf4SdsJ9" ends-at="FrafNoWo80Jq8Ua5Oiyci" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="-2433.38" y="-971.99" stroke="#292a2e" stroke-width="0.5" id="l8JBNPCKFzciU1CBEPvc4" data-type="rectangle"></rect>
+  <text x="-2283.3" y="-918.22" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-l8JBNPCKFzciU1CBEPvc4-0" belongs-to="l8JBNPCKFzciU1CBEPvc4">
+    <tspan font-weight="bold" font-size="15.47px">Notificación</tspan>
+  </text>
+  <polyline points="-1587.74,-901.66 -2133.22,-901.66" fill="none" stroke-width="8" stroke="#172b4d" id="8xoOZLGTpDUBmOPDfKOfO" data-type="connector" x1="-1587.74" y1="-901.66" x2="-2133.22" y2="-901.66" begins-at="7XJ_9pRVVPS6BI5x7J8XL" ends-at="l8JBNPCKFzciU1CBEPvc4" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <rect width="300.16" height="107.55" fill="#e9f2fe" x="-2025.56" y="1956.27" stroke="#292a2e" stroke-width="0.5" id="whQTm5PpUyvfJFuSmBHVS" data-type="rectangle"></rect>
+  <text x="-1875.48" y="2010.04" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-whQTm5PpUyvfJFuSmBHVS-0" belongs-to="whQTm5PpUyvfJFuSmBHVS">
+    <tspan font-weight="bold" font-size="15.47px">Lista de espera</tspan>
+  </text>
+  <rect width="300.16" height="107.55" fill="#e9f2fe" x="-2638.21" y="127.16" stroke="#292a2e" stroke-width="0.5" id="IjcJCPhHPgSzvdFhDlBiw" data-type="rectangle"></rect>
+  <text x="-2488.13" y="180.94" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-IjcJCPhHPgSzvdFhDlBiw-0" belongs-to="IjcJCPhHPgSzvdFhDlBiw">
+    <tspan font-weight="bold" font-size="15.47px">Logs</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="-2871.77" cy="401.06" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="g8IE3BA5RDd3_jjgC34sG" data-type="ellipse"></ellipse>
+  <text x="-2871.77" y="401.06" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-g8IE3BA5RDd3_jjgC34sG-0" belongs-to="g8IE3BA5RDd3_jjgC34sG">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <polyline points="-2638.21,180.94 -2754.99,180.94 -2754.99,360.6 -2871.77,360.6" fill="none" stroke-width="2" stroke="#758195" id="lsWyDw_R57YuHYLVF-MH7" data-type="connector" x1="-2638.21" y1="180.94" x2="-2871.77" y2="360.6" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="g8IE3BA5RDd3_jjgC34sG" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2280.69" cy="-239.48" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="XtGQPXJIcqfbw1hvuACeL" data-type="ellipse"></ellipse>
+  <text x="-2280.69" y="-239.48" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-XtGQPXJIcqfbw1hvuACeL-0" belongs-to="XtGQPXJIcqfbw1hvuACeL">
+    <tspan font-size="15.47px">id_usuario</tspan>
+  </text>
+  <polyline points="-2488.13,127.16 -2488.13,-8.19 -2227.45,-8.19 -2227.45,-143.54" fill="none" stroke-width="2" stroke="#758195" id="wtHp8LHjtwSoVCf5oeeb8" data-type="connector" x1="-2488.13" y1="127.16" x2="-2227.45" y2="-143.54" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="XtGQPXJIcqfbw1hvuACeL" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2148.09" cy="-103.08" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="hirSPkizQjK9hCL67En5E" data-type="ellipse"></ellipse>
+  <text x="-2148.09" y="-103.08" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-hirSPkizQjK9hCL67En5E-0" belongs-to="hirSPkizQjK9hCL67En5E">
+    <tspan font-size="15.47px">Fecha y hora</tspan>
+  </text>
+  <polyline points="-2338.05,180.94 -2198.77,180.94 -2198.77,34.51 -2059.5,34.51" fill="none" stroke-width="2" stroke="#758195" id="XyPvnNGPKLcGmVy8Sve7f" data-type="connector" x1="-2338.05" y1="180.94" x2="-2059.5" y2="34.51" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="hirSPkizQjK9hCL67En5E" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2118.92" cy="401.06" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="bqs7_nrPI2sXhbroKmfzW" data-type="ellipse"></ellipse>
+  <text x="-2118.92" y="401.06" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-bqs7_nrPI2sXhbroKmfzW-0" belongs-to="bqs7_nrPI2sXhbroKmfzW">
+    <tspan font-size="15.47px">Resultado</tspan>
+  </text>
+  <polyline points="-2338.05,180.94 -2228.48,180.94 -2228.48,360.6 -2118.92,360.6" fill="none" stroke-width="2" stroke="#758195" id="sHCQpwxmIMyFaZxMRliSF" data-type="connector" x1="-2338.05" y1="180.94" x2="-2118.92" y2="360.6" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="bqs7_nrPI2sXhbroKmfzW" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2650.58" cy="-221.14" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="LEZ9k_oE50scqvTHYQ7k4" data-type="ellipse"></ellipse>
+  <text x="-2650.58" y="-221.14" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-LEZ9k_oE50scqvTHYQ7k4-0" belongs-to="LEZ9k_oE50scqvTHYQ7k4">
+    <tspan font-size="15.47px">ip_origen</tspan>
+  </text>
+  <polyline points="-2488.13,127.16 -2488.13,-26.76 -2650.58,-26.76 -2650.58,-180.68" fill="none" stroke-width="2" stroke="#758195" id="HhJAnjpqxXhDhyv3TDdd-" data-type="connector" x1="-2488.13" y1="127.16" x2="-2650.58" y2="-180.68" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="LEZ9k_oE50scqvTHYQ7k4" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2845.33" cy="-103.08" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="kS5C1a9D_NI_JqdbM8GTS" data-type="ellipse"></ellipse>
+  <text x="-2845.33" y="-103.08" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-kS5C1a9D_NI_JqdbM8GTS-0" belongs-to="kS5C1a9D_NI_JqdbM8GTS">
+    <tspan font-size="15.47px">Accion</tspan>
+  </text>
+  <polyline points="-2488.13,127.16 -2666.73,127.16 -2666.73,-62.62 -2845.33,-62.62" fill="none" stroke-width="2" stroke="#758195" id="oL5Pg53Q3i-ql0I6tjXBD" data-type="connector" x1="-2488.13" y1="127.16" x2="-2845.33" y2="-62.62" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="kS5C1a9D_NI_JqdbM8GTS" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2943.36" cy="49.16" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="oIo1fYADan05iZKu2d6wb" data-type="ellipse"></ellipse>
+  <text x="-2943.36" y="49.16" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-oIo1fYADan05iZKu2d6wb-0" belongs-to="oIo1fYADan05iZKu2d6wb">
+    <tspan font-size="15.47px">Entidad_afectada</tspan>
+  </text>
+  <polyline points="-2638.21,180.94 -2790.78,180.94 -2790.78,117.97 -2943.36,117.97" fill="none" stroke-width="2" stroke="#758195" id="cvOFn90beXRWvYWtBHuxJ" data-type="connector" x1="-2638.21" y1="180.94" x2="-2943.36" y2="117.97" begins-at="IjcJCPhHPgSzvdFhDlBiw" ends-at="oIo1fYADan05iZKu2d6wb" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="1850.94" cy="-1422.59" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="3ZJWSpBq_l5dMGf2DQVF0" data-type="ellipse"></ellipse>
+  <text x="1850.94" y="-1422.59" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-3ZJWSpBq_l5dMGf2DQVF0-0" belongs-to="3ZJWSpBq_l5dMGf2DQVF0">
+    <tspan font-size="15.47px">Nota_destinatario</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="-1065.64" cy="-805.73" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="Pn-z1WXadMqU6D9U5HSix" data-type="ellipse"></ellipse>
+  <text x="-1065.64" y="-805.73" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-Pn-z1WXadMqU6D9U5HSix-0" belongs-to="Pn-z1WXadMqU6D9U5HSix">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <polyline points="-584.56,-920.87 -750.45,-920.87 -750.45,-885.93 -916.35,-885.93" fill="none" stroke-width="2" stroke="#758195" id="yo6_SpjsqqAdBcSM8yfbX" data-type="connector" x1="-584.56" y1="-920.87" x2="-916.35" y2="-885.93" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="Pn-z1WXadMqU6D9U5HSix" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-505.33" cy="-1258.56" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="bqm3Wa3jW6ZQ7qzaVTh6S" data-type="ellipse"></ellipse>
+  <text x="-505.33" y="-1258.56" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-bqm3Wa3jW6ZQ7qzaVTh6S-0" belongs-to="bqm3Wa3jW6ZQ7qzaVTh6S">
+    <tspan font-size="15.47px">Nota_incumplimiento</tspan>
+  </text>
+  <polyline points="-434.48,-974.64 -434.48,-1082.19 -505.33,-1082.19 -505.33,-1189.74" fill="none" stroke-width="2" stroke="#758195" id="K_swhPbSUN_ca7tw_35bC" data-type="connector" x1="-434.48" y1="-974.64" x2="-505.33" y2="-1189.74" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="bqm3Wa3jW6ZQ7qzaVTh6S" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-76.69" cy="-1226.07" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="ZhN731m3VGQOWjoHHXTHh" data-type="ellipse"></ellipse>
+  <text x="-76.69" y="-1226.07" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-ZhN731m3VGQOWjoHHXTHh-0" belongs-to="ZhN731m3VGQOWjoHHXTHh">
+    <tspan font-size="15.47px">Nombre_completo</tspan>
+  </text>
+  <polyline points="-434.48,-974.64 -255.58,-974.64 -255.58,-1157.26 -76.69,-1157.26" fill="none" stroke-width="2" stroke="#758195" id="47MPt2j5HKlcW71lq_CW8" data-type="connector" x1="-434.48" y1="-974.64" x2="-76.69" y2="-1157.26" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="ZhN731m3VGQOWjoHHXTHh" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-1015.57" cy="-1063.75" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="72fmIGK_vnwkktbfo9fAX" data-type="ellipse"></ellipse>
+  <text x="-1015.57" y="-1063.75" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-72fmIGK_vnwkktbfo9fAX-0" belongs-to="72fmIGK_vnwkktbfo9fAX">
+    <tspan font-size="15.47px">Id_google</tspan>
+  </text>
+  <polyline points="-434.48,-974.64 -675.41,-974.64 -675.41,-1019.64 -916.35,-1019.64" fill="none" stroke-width="2" stroke="#758195" id="0XQjm4jhmJXw5wTgGWxFx" data-type="connector" x1="-434.48" y1="-974.64" x2="-916.35" y2="-1019.64" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="72fmIGK_vnwkktbfo9fAX" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-273.07" cy="-1340.22" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="IliUIiYcRPPOn29Q4FSvG" data-type="ellipse"></ellipse>
+  <text x="-273.07" y="-1340.22" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-IliUIiYcRPPOn29Q4FSvG-0" belongs-to="IliUIiYcRPPOn29Q4FSvG">
+    <tspan font-size="15.47px">Correo_institucional</tspan>
+  </text>
+  <ellipse rx="110.6" ry="40.46" cx="-739.49" cy="-1198.37" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="MrbbuQPrGm0vDu1_ftbCq" data-type="ellipse"></ellipse>
+  <text x="-739.49" y="-1198.37" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-MrbbuQPrGm0vDu1_ftbCq-0" belongs-to="MrbbuQPrGm0vDu1_ftbCq">
+    <tspan font-size="15.47px">Esta_activo</tspan>
+  </text>
+  <polyline points="-273.07,-1271.4 -506.28,-1271.4 -506.28,-1157.91 -739.49,-1157.91" fill="none" stroke-width="2" stroke="#758195" id="p650R64n5VROxwNgCZp7E" data-type="connector" x1="-273.07" y1="-1271.4" x2="-739.49" y2="-1157.91" begins-at="IliUIiYcRPPOn29Q4FSvG" ends-at="MrbbuQPrGm0vDu1_ftbCq" start-anchor="bottom" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-145.03" cy="-845.47" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="x4PaYBd4T-m6aeSO8Jqdf" data-type="ellipse"></ellipse>
+  <text x="-145.03" y="-845.47" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-x4PaYBd4T-m6aeSO8Jqdf-0" belongs-to="x4PaYBd4T-m6aeSO8Jqdf">
+    <tspan font-size="15.47px">Url_foto</tspan>
+  </text>
+  <polyline points="-284.4,-920.87 -214.72,-920.87 -214.72,-885.93 -145.03,-885.93" fill="none" stroke-width="2" stroke="#758195" id="k5k27emL079n0bbVz3h9K" data-type="connector" x1="-284.4" y1="-920.87" x2="-145.03" y2="-885.93" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="x4PaYBd4T-m6aeSO8Jqdf" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-426.47" cy="903.42" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="SPr6wi1BYUwGOVdPMBb33" data-type="ellipse"></ellipse>
+  <text x="-426.47" y="903.42" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-SPr6wi1BYUwGOVdPMBb33-0" belongs-to="SPr6wi1BYUwGOVdPMBb33">
+    <tspan font-size="15.47px">Límite_diario_usuario</tspan>
+  </text>
+  <polyline points="-806.96,754.73 -616.72,754.73 -616.72,858.1 -426.47,858.1" fill="none" stroke-width="2" stroke="#758195" id="AMxVE2xjdOA_EgflMYZUH" data-type="connector" x1="-806.96" y1="754.73" x2="-426.47" y2="858.1" begins-at="DwXd-yDjW0JsNfnepY3Ec" ends-at="SPr6wi1BYUwGOVdPMBb33" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-802.13" cy="-781.22" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="i4QBa3IPhCccoeyonb4wi" data-type="ellipse"></ellipse>
+  <text x="-802.13" y="-781.22" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-i4QBa3IPhCccoeyonb4wi-0" belongs-to="i4QBa3IPhCccoeyonb4wi">
+    <tspan font-size="15.47px">Ultimo_login</tspan>
+  </text>
+  <polyline points="-584.56,-920.87 -639.86,-920.87 -639.86,-842.55 -695.16,-842.55" fill="none" stroke-width="2" stroke="#758195" id="VC53KlvxZ1WEI4EWGuLRG" data-type="connector" x1="-584.56" y1="-920.87" x2="-695.16" y2="-842.55" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="i4QBa3IPhCccoeyonb4wi" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="76.16" cy="-1060.1" fill="#e9f2fe" stroke="#292a2e" stroke-width="0.5" id="dBhcY90d-qlvPwbK7jLKQ" data-type="ellipse"></ellipse>
+  <text x="76.16" y="-1060.1" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-dBhcY90d-qlvPwbK7jLKQ-0" belongs-to="dBhcY90d-qlvPwbK7jLKQ">
+    <tspan font-size="15.47px">public_id</tspan>
+  </text>
+  <polyline points="-434.48,-974.64 -179.16,-974.64 -179.16,-1019.64 76.16,-1019.64" fill="none" stroke-width="2" stroke="#758195" id="1HpNPNBY8LpMH4M3jrPP9" data-type="connector" x1="-434.48" y1="-974.64" x2="76.16" y2="-1019.64" begins-at="zdjNy3GtKvtulI54k-9Ih" ends-at="dBhcY90d-qlvPwbK7jLKQ" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2566.16" cy="-1084.23" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="zXA9SCKtgpT07Bdwc0U3j" data-type="ellipse"></ellipse>
+  <text x="-2566.16" y="-1084.23" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-zXA9SCKtgpT07Bdwc0U3j-0" belongs-to="zXA9SCKtgpT07Bdwc0U3j">
+    <tspan text-decoration="underline" font-size="15.47px">Identificador</tspan>
+  </text>
+  <polyline points="-2433.38,-901.66 -2433.38,-972.71 -2566.16,-972.71 -2566.16,-1043.77" fill="none" stroke-width="2" stroke="#758195" id="CLe2C8yowEsiHVGlILevq" data-type="connector" x1="-2433.38" y1="-901.66" x2="-2566.16" y2="-1043.77" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="zXA9SCKtgpT07Bdwc0U3j" start-anchor="left" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2433.76" cy="-1198.37" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="vr8dF3kxzeaYavdeuj6SS" data-type="ellipse"></ellipse>
+  <text x="-2433.76" y="-1198.37" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-vr8dF3kxzeaYavdeuj6SS-0" belongs-to="vr8dF3kxzeaYavdeuj6SS">
+    <tspan font-size="15.47px">Mensaje</tspan>
+  </text>
+  <polyline points="-2283.3,-955.43 -2283.3,-1056.67 -2433.76,-1056.67 -2433.76,-1157.91" fill="none" stroke-width="2" stroke="#758195" id="iulhSoFoLI_CG-6PRKFvv" data-type="connector" x1="-2283.3" y1="-955.43" x2="-2433.76" y2="-1157.91" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="vr8dF3kxzeaYavdeuj6SS" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2022.63" cy="-1198.37" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="_ZckRPyloI_8LakNTxvnq" data-type="ellipse"></ellipse>
+  <text x="-2022.63" y="-1198.37" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-_ZckRPyloI_8LakNTxvnq-0" belongs-to="_ZckRPyloI_8LakNTxvnq">
+    <tspan font-size="15.47px">Fecha</tspan>
+  </text>
+  <polyline points="-2283.3,-955.43 -2152.97,-955.43 -2152.97,-1157.91 -2022.63,-1157.91" fill="none" stroke-width="2" stroke="#758195" id="z1k7FF3s39umJV9CEVmbH" data-type="connector" x1="-2283.3" y1="-955.43" x2="-2022.63" y2="-1157.91" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="_ZckRPyloI_8LakNTxvnq" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-1886.35" cy="-1058.19" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="0-KTfxaympL66IRzuLK_M" data-type="ellipse"></ellipse>
+  <text x="-1886.35" y="-1058.19" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-0-KTfxaympL66IRzuLK_M-0" belongs-to="0-KTfxaympL66IRzuLK_M">
+    <tspan font-size="15.47px">Esta_leida</tspan>
+  </text>
+  <polyline points="-2133.22,-901.66 -2009.79,-901.66 -2009.79,-1017.73 -1886.35,-1017.73" fill="none" stroke-width="2" stroke="#758195" id="ClEzvBGiKz0FtsozxUdQe" data-type="connector" x1="-2133.22" y1="-901.66" x2="-1886.35" y2="-1017.73" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="0-KTfxaympL66IRzuLK_M" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2613.66" cy="-772.54" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="Vy-QIvkuhSq8RzrdxNWH1" data-type="ellipse"></ellipse>
+  <text x="-2613.66" y="-772.54" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-Vy-QIvkuhSq8RzrdxNWH1-0" belongs-to="Vy-QIvkuhSq8RzrdxNWH1">
+    <tspan font-size="15.47px">Tipo</tspan>
+  </text>
+  <polyline points="-2433.38,-901.66 -2523.52,-901.66 -2523.52,-813 -2613.66,-813" fill="none" stroke-width="2" stroke="#758195" id="ynIisnxUDn3HuaoKDqJ09" data-type="connector" x1="-2433.38" y1="-901.66" x2="-2613.66" y2="-813" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="Vy-QIvkuhSq8RzrdxNWH1" start-anchor="left" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2107.54" cy="-621.71" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="Cu6yip1ZBNSjGzG94-yY2" data-type="ellipse"></ellipse>
+  <text x="-2107.54" y="-621.71" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-Cu6yip1ZBNSjGzG94-yY2-0" belongs-to="Cu6yip1ZBNSjGzG94-yY2">
+    <tspan font-size="15.47px">Id_usuario</tspan>
+  </text>
+  <polyline points="-2283.3,-847.88 -2283.3,-755.03 -2107.54,-755.03 -2107.54,-662.17" fill="none" stroke-width="2" stroke="#758195" id="o7Nd-3eLsjDt5OD-O5y8i" data-type="connector" x1="-2283.3" y1="-847.88" x2="-2107.54" y2="-662.17" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="Cu6yip1ZBNSjGzG94-yY2" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-1926.9" cy="-745.4" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="1rm-diQQvx2OF8Uu7gA8Q" data-type="ellipse"></ellipse>
+  <text x="-1926.9" y="-745.4" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-1rm-diQQvx2OF8Uu7gA8Q-0" belongs-to="1rm-diQQvx2OF8Uu7gA8Q">
+    <tspan font-size="15.47px">Id_reserva</tspan>
+  </text>
+  <polyline points="-2133.22,-901.66 -2030.06,-901.66 -2030.06,-785.86 -1926.9,-785.86" fill="none" stroke-width="2" stroke="#758195" id="pQwAaJqoL_I38IsaudkPN" data-type="connector" x1="-2133.22" y1="-901.66" x2="-1926.9" y2="-785.86" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="1rm-diQQvx2OF8Uu7gA8Q" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <ellipse rx="110.6" ry="40.46" cx="-2543.98" cy="-584.57" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="3aP25gy6463KMFGFUqXY9" data-type="ellipse"></ellipse>
+  <text x="-2543.98" y="-584.57" width="176.95" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-3aP25gy6463KMFGFUqXY9-0" belongs-to="3aP25gy6463KMFGFUqXY9">
+    <tspan font-size="15.47px">Id_solicitud</tspan>
+  </text>
+  <polyline points="-2283.3,-847.88 -2413.64,-847.88 -2413.64,-625.03 -2543.98,-625.03" fill="none" stroke-width="2" stroke="#758195" id="NB8eDVl-qZWId5CwkkgFP" data-type="connector" x1="-2283.3" y1="-847.88" x2="-2543.98" y2="-625.03" begins-at="l8JBNPCKFzciU1CBEPvc4" ends-at="3aP25gy6463KMFGFUqXY9" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <rect width="2832.38" height="809.1" fill="#fef7c8" x="-513.41" y="-3301.49" stroke="#292a2e" stroke-width="0.5" id="dtSXvJN3vRUcpPMjynYYf" data-type="rectangle"></rect>
+  <text x="902.78" y="-2896.94" width="2265.9" text-anchor="middle" font-size="15.47px" font-scale="5.82" fill="#172b4d" id="text-dtSXvJN3vRUcpPMjynYYf-0" belongs-to="dtSXvJN3vRUcpPMjynYYf">
+    <tspan font-size="15.47px">Uso de la IA en este documento:</tspan>
+    <tspan font-size="15.47px">La IA se utilizó, en el desarrollo de este modelo, únicamente para aclarar dudas sobre algunas relaciones y atributos específicos de entidades específicas.</tspan>
+  </text>
+  <polygon points="3512.64,-45.12 3620.4,7.33 3512.64,59.78 3404.88,7.33" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="pdCoMQ8PO-3bLWOlvHME-" data-type="diamond"></polygon>
+  <text x="3512.64" y="7.33" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-pdCoMQ8PO-3bLWOlvHME--0" belongs-to="pdCoMQ8PO-3bLWOlvHME-">
+    <tspan font-size="15.47px">Asocia</tspan>
+  </text>
+  <polyline points="3512.64,-45.12 3512.64,-260.83 3500.84,-260.83 3500.84,-476.54" fill="none" stroke-width="8" stroke="#172b4d" id="qO_7qSfXOb-pBv24iUVPb" data-type="connector" x1="3512.64" y1="-45.12" x2="3500.84" y2="-476.54" begins-at="pdCoMQ8PO-3bLWOlvHME-" ends-at="DmeTPMDcTvqsZXf1GdOVr" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="3512.64,59.78 3512.64,351.87 3567.52,351.87 3567.52,643.96" fill="none" stroke-width="8" stroke="#172b4d" id="LwG8wRQbJcYBwXMIyH0a6" data-type="connector" x1="3512.64" y1="59.78" x2="3567.52" y2="643.96" begins-at="pdCoMQ8PO-3bLWOlvHME-" ends-at="T9BNoiK4MH754glbGqKIp" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="-1055.52,-1049.93 -975.62,-1049.93" fill="none" stroke-dasharray="12" stroke-width="2" stroke="#172b4d" id="H0WBMBigGlpJdoTuJdt4l" data-type="path"></polyline>
+  <rect width="320.44" height="123.36" fill="#ffffff" x="1488.63" y="-1658.4" stroke="#292a2e" stroke-width="0.5" id="2qY8VMO7V-WQ2WQT8o0n6" data-type="rectangle"></rect>
+  <text x="1648.85" y="-1596.72" width="256.36" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-2qY8VMO7V-WQ2WQT8o0n6-0" belongs-to="2qY8VMO7V-WQ2WQT8o0n6"></text>
+  <rect width="300.16" height="107.55" fill="#ffffff" x="1498.77" y="-1650.49" stroke="#292a2e" stroke-width="0.5" id="Dh3c2TIx2xPR3QsvuS5AL" data-type="rectangle"></rect>
+  <text x="1648.85" y="-1596.72" width="240.13" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-Dh3c2TIx2xPR3QsvuS5AL-0" belongs-to="Dh3c2TIx2xPR3QsvuS5AL">
+    <tspan font-weight="bold" font-size="15.47px">Solicitud</tspan>
+  </text>
+  <polyline points="1655.15,-1650.86 1524.81,-1650.86 1524.81,-1782.35 1394.47,-1782.35" fill="none" stroke-width="2" stroke="#758195" id="sSmEvZmuWdGRrKTz7LWaa" data-type="connector" x1="1655.15" y1="-1650.86" x2="1394.47" y2="-1782.35" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="rwW9csXferYHvhcVlKApv" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1655.15,-1650.86 1723.44,-1650.86 1723.44,-1725.52 1791.73,-1725.52" fill="none" stroke-width="2" stroke="#758195" id="oEf8HD9Didrh5Ja8tut4-" data-type="connector" x1="1655.15" y1="-1650.86" x2="1791.73" y2="-1725.52" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="jxh1ePRxipv-tiXfAs4Sa" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1805.23,-1597.08 1909.08,-1597.08 1909.08,-1641.74 2012.93,-1641.74" fill="none" stroke-width="2" stroke="#758195" id="WX_TwNkNvbiDUvXh-_LI_" data-type="connector" x1="1805.23" y1="-1597.08" x2="2012.93" y2="-1641.74" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="7_2Hp8QBN2ITQljG66D9J" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1805.23,-1597.08 1909.08,-1597.08 1909.08,-1574.94 2012.93,-1574.94" fill="none" stroke-width="2" stroke="#758195" id="aH-OMSDF5WTe3ucv7okaQ" data-type="connector" x1="1805.23" y1="-1597.08" x2="2012.93" y2="-1574.94" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="lIky3PRjbNZHJCkUHDXd3" start-anchor="right" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1655.15,-1543.31 1753.04,-1543.31 1753.04,-1467.92 1850.94,-1467.92" fill="none" stroke-width="2" stroke="#758195" id="D6STWrCysevJ6puKh1KNg" data-type="connector" x1="1655.15" y1="-1543.31" x2="1850.94" y2="-1467.92" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="3ZJWSpBq_l5dMGf2DQVF0" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1655.15,-1543.31 1524.81,-1543.31 1524.81,-1467.92 1394.47,-1467.92" fill="none" stroke-width="2" stroke="#758195" id="CAp7lXTqjdWf1Duw3B4SX" data-type="connector" x1="1655.15" y1="-1543.31" x2="1394.47" y2="-1467.92" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="jm2J3NytqnsXLNhF98qde" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1655.15,-1650.86 1655.15,-1767.68 1570.54,-1767.68 1570.54,-1884.5" fill="none" stroke-width="2" stroke="#758195" id="mmql-hHF_sbPR2jgby7mI" data-type="connector" x1="1655.15" y1="-1650.86" x2="1570.54" y2="-1884.5" begins-at="Dh3c2TIx2xPR3QsvuS5AL" ends-at="alObErX0i6KlgKd0akGwJ" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_117__129__149_)"></polyline>
+  <polyline points="1648.85,-1189.74 1648.85,-1365.53 1657.92,-1365.53 1657.92,-1541.31" fill="none" stroke-width="8" stroke="#172b4d" id="H3tOGkL4oyUdHykTFzTuW" data-type="connector" x1="1648.85" y1="-1189.74" x2="1657.92" y2="-1541.31" begins-at="IdSfQhQ3ZPhSMUzfPDGqG" ends-at="Dh3c2TIx2xPR3QsvuS5AL" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polygon points="873.54,-1639.93 981.3,-1587.49 873.54,-1535.04 765.78,-1587.49" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="kXOhaYOhSuK8110YzwhgB" data-type="diamond"></polygon>
+  <text x="873.54" y="-1587.49" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-kXOhaYOhSuK8110YzwhgB-0" belongs-to="kXOhaYOhSuK8110YzwhgB">
+    <tspan font-size="15.47px">Valida</tspan>
+  </text>
+  <polyline points="643.68,-1323.85 62.33,-1323.85 62.33,-376.97 -519.03,-376.97" fill="none" stroke-width="8" stroke="#172b4d" id="VaNFglRYoPWVMIauWUuJh" data-type="connector" x1="643.68" y1="-1323.85" x2="-519.03" y2="-376.97" begins-at="kXOhaYOhSuK8110YzwhgB" ends-at="elsqo5pH7vOss4SLCBQmL" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="643.68,-1323.85 643.68,-927.79 -83.5,-927.79 -83.5,-531.74" fill="none" stroke-width="8" stroke="#172b4d" id="uFCWvPVntIn_3-DjoZwzI" data-type="connector" x1="643.68" y1="-1323.85" x2="-83.5" y2="-531.74" begins-at="kXOhaYOhSuK8110YzwhgB" ends-at="vBwYsJAoMVVm2h_kfvXdU" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polygon points="-804.96,13.33 -697.2,65.78 -804.96,118.23 -912.72,65.78" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="kCghAex3AwPzfBO0kWf0F" data-type="diamond"></polygon>
+  <text x="-804.96" y="65.78" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-kCghAex3AwPzfBO0kWf0F-0" belongs-to="kCghAex3AwPzfBO0kWf0F">
+    <tspan font-size="15.47px">Gestiona</tspan>
+  </text>
+  <polyline points="-804.96,118.23 -804.96,304.74 -804.96,304.74 -804.96,491.25" fill="none" stroke-width="8" stroke="#172b4d" id="cPYeTYTLGWxxIFVWplgw4" data-type="connector" x1="-804.96" y1="118.23" x2="-804.96" y2="491.25" begins-at="kCghAex3AwPzfBO0kWf0F" ends-at="DwXd-yDjW0JsNfnepY3Ec" start-anchor="bottom" start-proportion="0.5" end-anchor="top" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="-816.06,11.33 -816.06,-155.94 -794.38,-155.94 -794.38,-323.2" fill="none" stroke-width="8" stroke="#172b4d" id="NvK4-rlIFZM2LBX10W0pz" data-type="connector" x1="-816.06" y1="11.33" x2="-794.38" y2="-323.2" begins-at="kCghAex3AwPzfBO0kWf0F" ends-at="elsqo5pH7vOss4SLCBQmL" start-anchor="top" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <rect width="1782.9" height="831.91" fill="#e9f2fe" x="-2632.98" y="-2713.45" stroke="#292a2e" stroke-width="0.5" id="M0_F0_0GQGmXgUHO4juXt" data-type="rectangle"></rect>
+  <text x="-1741.54" y="-2297.49" width="1426.32" text-anchor="middle" font-size="15.47px" font-scale="5.17" fill="#172b4d" id="text-M0_F0_0GQGmXgUHO4juXt-0" belongs-to="M0_F0_0GQGmXgUHO4juXt">
+    <tspan font-size="15.47px">NOTA: lo que está en azul, está fuera del prototipo pero se colocó en este modelo para los siguientes desarrollos</tspan>
+  </text>
+  <polygon points="-1519.23,-428.1 -1411.46,-375.65 -1519.23,-323.2 -1626.99,-375.65" fill="#ffffff" stroke="#292a2e" stroke-width="0.5" id="bXlYLGgVFJFDS30XGqho6" data-type="diamond"></polygon>
+  <text x="-1519.23" y="-375.65" width="172.42" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-bXlYLGgVFJFDS30XGqho6-0" belongs-to="bXlYLGgVFJFDS30XGqho6">
+    <tspan font-size="15.47px">Accede</tspan>
+  </text>
+  <polyline points="-1411.46,-375.65 -1183.25,-375.65 -1183.25,-376.97 -955.04,-376.97" fill="none" stroke-width="8" stroke="#172b4d" id="4L--olJkArq-6EN8GxuuT" data-type="connector" x1="-1411.46" y1="-375.65" x2="-955.04" y2="-376.97" begins-at="bXlYLGgVFJFDS30XGqho6" ends-at="elsqo5pH7vOss4SLCBQmL" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <polyline points="-1626.99,-375.65 -1982.52,-375.65 -1982.52,180.94 -2338.05,180.94" fill="none" stroke-width="8" stroke="#172b4d" id="AYvx2oGf53INBlxmvctg0" data-type="connector" x1="-1626.99" y1="-375.65" x2="-2338.05" y2="180.94" begins-at="bXlYLGgVFJFDS30XGqho6" ends-at="IjcJCPhHPgSzvdFhDlBiw" start-anchor="left" start-proportion="0.5" end-anchor="right" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-29-rgb_23__43__77_)"></polyline>
+  <rect width="144" height="0" id="atSFl4TBdgsJ347IGU1CL" data-type="sticky" fill="#ffffff" x="-1591.23" y="-558.13" font-scale="1.94"></rect>
+  <text x="-1519.23" y="-558.13" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-atSFl4TBdgsJ347IGU1CL-0" belongs-to="atSFl4TBdgsJ347IGU1CL">
+    <tspan font-size="15.47px">N:1</tspan>
+  </text>
+  <rect width="144" height="0" id="PWUX8mcI-VU1SX7bzRcwf" data-type="sticky" fill="#ffffff" x="-1074.69" y="21.16" font-scale="1.94"></rect>
+  <text x="-1002.69" y="21.16" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-PWUX8mcI-VU1SX7bzRcwf-0" belongs-to="PWUX8mcI-VU1SX7bzRcwf">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+  <rect width="144" height="0" id="LsGiog37PA9FfDvwdd24S" data-type="sticky" fill="#ffffff" x="545.08" y="-451.83" font-scale="1.94"></rect>
+  <text x="617.08" y="-451.83" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-LsGiog37PA9FfDvwdd24S-0" belongs-to="LsGiog37PA9FfDvwdd24S">
+    <tspan font-size="15.47px">1:N</tspan>
+  </text>
+  <rect width="144" height="0" id="CA1-HdnJMuvkUukKdb7Qs" data-type="sticky" fill="#ffffff" x="1393.14" y="-1181.91" font-scale="1.94"></rect>
+  <text x="1465.14" y="-1181.91" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-CA1-HdnJMuvkUukKdb7Qs-0" belongs-to="CA1-HdnJMuvkUukKdb7Qs">
+    <tspan font-size="15.47px">N:1</tspan>
+  </text>
+  <rect width="144" height="0" id="lsvkZURw1IZi8jtgSN5jH" data-type="sticky" fill="#ffffff" x="2683.31" y="-701.84" font-scale="1.94"></rect>
+  <text x="2755.31" y="-701.84" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-lsvkZURw1IZi8jtgSN5jH-0" belongs-to="lsvkZURw1IZi8jtgSN5jH">
+    <tspan font-size="15.47px">N:1</tspan>
+  </text>
+  <rect width="144" height="0" id="PClWSAv_iqy4V5Zqr0Zfh" data-type="sticky" fill="#ffffff" x="3640.76" y="-37.28" font-scale="1.94"></rect>
+  <text x="3712.76" y="-37.28" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-PClWSAv_iqy4V5Zqr0Zfh-0" belongs-to="PClWSAv_iqy4V5Zqr0Zfh">
+    <tspan font-size="15.47px">N:1</tspan>
+  </text>
+  <rect width="144" height="0" id="o0udGKvxW8V5LjtGdZIaW" data-type="sticky" fill="#ffffff" x="1319.01" y="521.06" font-scale="1.94"></rect>
+  <text x="1391.01" y="521.06" width="66.82" text-anchor="middle" font-size="15.47px" font-scale="1.94" fill="#172b4d" id="text-o0udGKvxW8V5LjtGdZIaW-0" belongs-to="o0udGKvxW8V5LjtGdZIaW">
+    <tspan font-size="15.47px">1:1</tspan>
+  </text>
+</svg>

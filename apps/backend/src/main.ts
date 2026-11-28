@@ -1,0 +1,31 @@
+import "reflect-metadata";
+import { ValidationPipe } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { ApiModule } from "./api.module";
+import { readPort } from "./configuracion";
+
+async function bootstrap() {
+  const port = readPort("API_PORT", 3001);
+  const app = await NestFactory.create(ApiModule);
+  app.enableShutdownHooks();
+  app.useGlobalPipes(new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }));
+
+  const options = new DocumentBuilder()
+    .setTitle("AgendaLab API")
+    .setVersion("0.1.0")
+    .build();
+  SwaggerModule.setup("docs", app, () => SwaggerModule.createDocument(app, options), {
+    ui: false,
+    raw: ["json"],
+    jsonDocumentUrl: "/openapi.json",
+  });
+
+  await app.listen(port, "127.0.0.1");
+}
+
+void bootstrap();

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="50000" height="50000" viewBox="-25123.15 -25105.13 50000 50000">
+  <rect width="1120" height="826.1" fill="#f0f1f2" x="330" y="216.95" id="uVfVeonGbiMgPw7aV2LF5" data-type="section" data-title="Backend NestJS · Monolito modular"></rect>
+  <text x="347.5" y="525" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="iiJowKYQV0EKlvk4nyxYV" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">API REST</tspan>
+  </text>
+  <text x="370" y="287.05" width="817.01" text-anchor="start" font-size="15.47px" font-scale="1.23" fill="#172b4d" id="rrFVnFloXUFv9glv5Ss3u" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">Identidad · Actividades · Agenda · Reservas · Revisiones · Espera</tspan>
+    <tspan font-size="15.47px"> Asistencia · Notificaciones · Reportes · Privacidad · Auditoría</tspan>
+  </text>
+  <text x="370" y="964.03" width="817.01" text-anchor="start" font-size="15.47px" font-scale="1.23" fill="#172b4d" id="Y2X7MESFdQ3Gv2XdMtZdh" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">API y worker comparten código y se ejecutan como procesos separados.</tspan>
+  </text>
+  <text x="370" y="243.05" width="776.96" text-anchor="start" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="yk7O09BcXf94pqNcT9P_5" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">Módulos funcionales con límites y responsabilidades propias</tspan>
+  </text>
+  <rect width="220" height="160" fill="#cfe1fd" x="419.01" y="722" stroke="#1558bc" stroke-width="0.5" id="Cyf5GjaOth5pmoLKkMC7C" data-type="shape" data-shape="process" belongs-to="uVfVeonGbiMgPw7aV2LF5"></rect>
+  <text x="529.01" y="802" width="176" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-Cyf5GjaOth5pmoLKkMC7C-0" belongs-to="Cyf5GjaOth5pmoLKkMC7C">
+    <tspan font-size="18px">Worker NestJS</tspan>
+    <tspan font-size="15.47px" dy="1">Vencimientos y tareas Proceso separado de la API</tspan>
+  </text>
+  <rect width="220" height="160" fill="#cfe1fd" x="420" y="482.03" stroke="#1558bc" stroke-width="0.5" id="lxk9ahEDNvF24TpGpgbbI" data-type="shape" data-shape="process" belongs-to="uVfVeonGbiMgPw7aV2LF5"></rect>
+  <text x="530" y="562.03" width="176" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-lxk9ahEDNvF24TpGpgbbI-0" belongs-to="lxk9ahEDNvF24TpGpgbbI">
+    <tspan font-size="18px">Transporte </tspan>
+    <tspan font-size="15.47px" dy="1">Controladores y DTO Recibe y responde Valida el formato</tspan>
+  </text>
+  <text x="428" y="380.06" text-anchor="start" font-size="15.47px" fill="#172b4d" id="iD7NtF8Ea7dFs0ipoj7rI" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">autenticación institucional</tspan>
+  </text>
+  <text x="683.47" y="525" text-anchor="start" font-size="15.47px" fill="#172b4d" id="KtObpusXjJ2bFgGC5YeEZ" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">invoca</tspan>
+  </text>
+  <text x="703.49" y="743.49" text-anchor="start" font-size="15.47px" fill="#172b4d" id="rY6pvr0wR6Ir_-w2u8Lfm" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">reutiliza servicios</tspan>
+  </text>
+  <rect width="220" height="160" fill="#cfe1fd" x="790" y="482.03" stroke="#1558bc" stroke-width="0.5" id="MebQ_8l4YBWT9G-FG79Lo" data-type="shape" data-shape="process" belongs-to="uVfVeonGbiMgPw7aV2LF5"></rect>
+  <text x="900" y="562.03" width="176" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-MebQ_8l4YBWT9G-FG79Lo-0" belongs-to="MebQ_8l4YBWT9G-FG79Lo">
+    <tspan font-size="18px">Negocio </tspan>
+    <tspan font-size="15.47px" dy="1">Servicios y reglas Coordina operaciones y transacciones</tspan>
+  </text>
+  <text x="790.62" y="844" text-anchor="start" font-size="15.47px" fill="#172b4d" id="EZsbuBGe_PLyjurQTF5zd" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">reclama trabajos pendientes</tspan>
+  </text>
+  <text x="1056.21" y="525" text-anchor="start" font-size="15.47px" fill="#172b4d" id="9W_TrXTxtecalB1MQvW7x" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">utiliza</tspan>
+  </text>
+  <rect width="220" height="160" fill="#cfe1fd" x="1160" y="482.03" stroke="#1558bc" stroke-width="0.5" id="_iBlIYOaW1FCcMODoEf-y" data-type="shape" data-shape="process" belongs-to="uVfVeonGbiMgPw7aV2LF5"></rect>
+  <text x="1270" y="562.03" width="176" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-_iBlIYOaW1FCcMODoEf-y-0" belongs-to="_iBlIYOaW1FCcMODoEf-y">
+    <tspan font-weight="bold" font-size="18px">Persistencia</tspan>
+    <tspan font-size="18px"> </tspan>
+    <tspan font-size="15.47px" dy="1">Repositorios </tspan>
+    <tspan font-size="15.47px" dy="1">Kysely + node-postgres Consultas y escrituras</tspan>
+  </text>
+  <rect width="220" height="160" fill="#cfe1fd" x="1160" y="760.03" stroke="#1558bc" stroke-width="0.5" id="4vxIZOO3mTuvZieo6ka1s" data-type="shape" data-shape="process" belongs-to="uVfVeonGbiMgPw7aV2LF5"></rect>
+  <text x="1270" y="840.03" width="176" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-4vxIZOO3mTuvZieo6ka1s-0" belongs-to="4vxIZOO3mTuvZieo6ka1s">
+    <tspan font-size="18px">Repositorio de tareas</tspan>
+    <tspan font-size="15.47px" dy="1">Consulta y actualiza el outbox</tspan>
+  </text>
+  <text x="1183.71" y="397.13" text-anchor="start" font-size="15.47px" fill="#172b4d" id="J24VyT2Aec-wO9E2eQZCw" data-type="text" belongs-to="uVfVeonGbiMgPw7aV2LF5">
+    <tspan font-size="15.47px">notificaciones</tspan>
+  </text>
+  <polyline points="660,630 760,630" fill="none" stroke-width="2" stroke="#172b4d" id="M5E4dPwN8tZ0-768H64Kv" data-type="connector" x1="660" y1="630" x2="760" y2="630" begins-at="lxk9ahEDNvF24TpGpgbbI" ends-at="MebQ_8l4YBWT9G-FG79Lo" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <defs>
+    <marker markerWidth="6" markerHeight="6" refX="0" refY="3" viewBox="0 0 6 6" orient="auto-start-reverse" id="arrowhead-6-rgb_23__43__77_" markerUnits="userSpaceOnUse">
+      <polygon points="6,3 0,0 0,6" fill="#172b4d"></polygon>
+    </marker>
+  </defs>
+  <polyline points="1040,630 1140,630" fill="none" stroke-width="2" stroke="#172b4d" id="t9oUrAsvMenSE-GGHXL0v" data-type="connector" x1="1040" y1="630" x2="1140" y2="630" begins-at="MebQ_8l4YBWT9G-FG79Lo" ends-at="_iBlIYOaW1FCcMODoEf-y" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <polyline points="639.01,783.79 769.5,783.79 769.5,642.03 900,642.03" fill="none" stroke-width="2" stroke="#172b4d" id="jSF26rSKqD4pWavrem-xE" data-type="connector" x1="639.01" y1="783.79" x2="900" y2="642.03" begins-at="Cyf5GjaOth5pmoLKkMC7C" ends-at="MebQ_8l4YBWT9G-FG79Lo" start-anchor="right" start-proportion="0.3861701965332031" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <polyline points="639.01,840.03 1160,840.03" fill="none" stroke-width="2" stroke="#172b4d" id="yvdhP3HDQDwaswkt4-LHY" data-type="connector" x1="639.01" y1="840.03" x2="1160" y2="840.03" begins-at="Cyf5GjaOth5pmoLKkMC7C" ends-at="4vxIZOO3mTuvZieo6ka1s" start-anchor="right" start-proportion="0.7376426696777344" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <rect width="250" height="150" fill="#cfe1fd" x="25" y="487.03" stroke="#1558bc" stroke-width="0.5" id="jqRj-pHEKKczgyv7qh7i2" data-type="rectangle"></rect>
+  <text x="150" y="562.03" width="200" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-jqRj-pHEKKczgyv7qh7i2-0" belongs-to="jqRj-pHEKKczgyv7qh7i2">
+    <tspan font-size="18px">Interfaz web </tspan>
+    <tspan font-size="15.47px" dy="1">Next.js / React Calendario y formularios</tspan>
+  </text>
+  <polyline points="290,600 400,600" fill="none" stroke-width="2" stroke="#172b4d" id="V_5uTE-uFbbPrrRGURcud" data-type="connector" x1="290" y1="600" x2="400" y2="600" begins-at="jqRj-pHEKKczgyv7qh7i2" ends-at="lxk9ahEDNvF24TpGpgbbI" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <text x="-123.15" y="-105.13" width="253.7" text-anchor="start" font-size="15.47px" font-scale="2.46" fill="#172b4d" id="cgo-tzNxkSS-QSitmuLw6" data-type="text">
+    <tspan font-size="15.47px">AgendaLab</tspan>
+  </text>
+  <text x="-123.15" y="-37.41" width="1057.83" text-anchor="start" font-size="15.47px" font-scale="1.62" fill="#172b4d" id="architecture-subtitle" data-type="text">
+    <tspan font-size="15.47px">Monolito modular con capas de dominio, transporte y persistencia</tspan>
+  </text>
+  <rect width="220" height="160" fill="#cfe1fd" x="55" y="56.95" stroke="#1558bc" stroke-width="0.5" id="1-Lbt3XsMD2hPwtXvuAAX" data-type="shape" data-shape="process"></rect>
+  <text x="165" y="136.95" width="176" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-1-Lbt3XsMD2hPwtXvuAAX-0" belongs-to="1-Lbt3XsMD2hPwtXvuAAX">
+    <tspan font-size="18px">Google </tspan>
+    <tspan font-size="15.47px" dy="1">OpenID Connect / OAuth 2.0</tspan>
+  </text>
+  <polyline points="851.06,482.03 508.03,482.03 508.03,216.95 165,216.95" fill="none" stroke-width="2" stroke="#172b4d" id="w-GYZR44uXHKuG9YjbM_2" data-type="connector" x1="851.06" y1="482.03" x2="165" y2="216.95" begins-at="MebQ_8l4YBWT9G-FG79Lo" ends-at="1-Lbt3XsMD2hPwtXvuAAX" start-anchor="top" start-proportion="0.2775509920987216" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <rect width="300" height="110" fill="#cfe1fd" x="1616.85" y="175" stroke="#1558bc" stroke-width="0.5" id="vwkXKr7479FKvRMygBaj0" data-type="rectangle"></rect>
+  <text x="1766.85" y="230" width="240" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-vwkXKr7479FKvRMygBaj0-0" belongs-to="vwkXKr7479FKvRMygBaj0">
+    <tspan font-size="18px">Servicio de correo </tspan>
+    <tspan font-size="15.47px" dy="1">Envío de notificaciones</tspan>
+  </text>
+  <polyline points="938.9,482.03 1277.87,482.03 1277.87,230 1616.85,230" fill="none" stroke-width="2" stroke="#172b4d" id="yjhb38HK42Lud0U3P8Tnh" data-type="connector" x1="938.9" y1="482.03" x2="1616.85" y2="230" begins-at="MebQ_8l4YBWT9G-FG79Lo" ends-at="vwkXKr7479FKvRMygBaj0" start-anchor="top" start-proportion="0.676815518465909" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <text x="-123.15" y="1087.05" width="600" text-anchor="start" font-size="15.47px" fill="#172b4d" id="Zqf9tbMK2s3DRrsfb6-AU" data-type="text">
+    <tspan font-size="23px">Lectura del diagrama</tspan>
+  </text>
+  <text x="-123.15" y="1132.1" width="1427.54" text-anchor="start" font-size="15.47px" font-scale="1.23" fill="#172b4d" id="MDkIoxY1RSRsPJOOQfhxL" data-type="text">
+    <tspan font-size="15.47px">La API recibe peticiones HTTP. El worker ejecuta tareas programadas y trabajos del outbox. Ambos invocan servicios de </tspan>
+    <tspan font-weight="bold" font-size="15.47px">dominio</tspan>
+    <tspan font-size="15.47px">; los repositorios acceden a PostgreSQL.</tspan>
+  </text>
+  <text x="1475.41" y="525" text-anchor="start" font-size="15.47px" fill="#172b4d" id="M8ta_kVRpIznaQU0Zo-Ph" data-type="text">
+    <tspan font-size="15.47px">SQL</tspan>
+  </text>
+  <text x="1475.41" y="844" text-anchor="start" font-size="15.47px" fill="#172b4d" id="zzgrd4LJYumSvokFdYnKi" data-type="text">
+    <tspan font-size="15.47px">consulta / actualiza</tspan>
+  </text>
+  <rect width="160" height="160" fill="#cfe1fd" x="1694.53" y="482.03" stroke="#1558bc" stroke-width="0.5" id="DfAuOkuQhLDK4o_hEu2u-" data-type="shape" data-shape="database"></rect>
+  <text x="1774.53" y="562.03" width="128" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-DfAuOkuQhLDK4o_hEu2u--0" belongs-to="DfAuOkuQhLDK4o_hEu2u-">
+    <tspan font-size="18px">PostgreSQL </tspan>
+    <tspan font-size="15.47px" dy="1">Datos por laboratorio y transactional outbox</tspan>
+  </text>
+  <polyline points="1380,840.03 1686.96,840.03 1686.96,920.03 1993.93,920.03" fill="none" stroke-width="2" stroke="#172b4d" id="1JXUr3iRgz6UNBnR_IfOI" data-type="connector" x1="1380" y1="840.03" x2="1993.93" y2="920.03" begins-at="4vxIZOO3mTuvZieo6ka1s" ends-at="DfAuOkuQhLDK4o_hEu2u-" start-anchor="right" start-proportion="0.5" end-anchor="bottom" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+  <polyline points="1380,562.03 1615.81,562.03 1615.81,825.36 1851.61,825.36" fill="none" stroke-width="2" stroke="#172b4d" id="DIYl2aRDOrobcfJEj_fCe" data-type="connector" x1="1380" y1="562.03" x2="1851.61" y2="825.36" begins-at="_iBlIYOaW1FCcMODoEf-y" ends-at="DfAuOkuQhLDK4o_hEu2u-" start-anchor="right" start-proportion="0.5" end-anchor="left" end-proportion="0.5" line-type="angled" marker-end="url(#arrowhead-6-rgb_23__43__77_)"></polyline>
+</svg>

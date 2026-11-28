@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="50000" height="50000" viewBox="-27577.78 -26546.67 50000 50000">
+  <rect width="5155.56" height="3608.89" fill="#f0f1f2" x="-2577.78" y="-1546.67" id="ubJIsCtVy915ow0GB7Lnj" data-type="section" data-title=""></rect>
+  <rect width="902.22" height="721.78" fill="#e9f2fe" x="-2513.33" y="-1314.67" id="0WbNgUIlVKBrHBip3yQzd" data-type="section" data-title="1. Entidad Fuerte" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <rect width="644.44" height="206.22" fill="#cfe1fd" x="-2384.44" y="-1160" stroke="#1558bc" stroke-width="0.5" id="qGSxSzeSS9skFmd7Q_C1m" data-type="rectangle" belongs-to="0WbNgUIlVKBrHBip3yQzd"></rect>
+  <text x="-2062.22" y="-1056.89" width="515.56" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-qGSxSzeSS9skFmd7Q_C1m-0" belongs-to="qGSxSzeSS9skFmd7Q_C1m">
+    <tspan font-weight="bold" font-size="15.47px">ENTIDAD</tspan>
+  </text>
+  <text x="-2062.22" y="-943.78" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="xQmnV0sLaLR-n2LdG0vg5" data-type="text" belongs-to="0WbNgUIlVKBrHBip3yQzd">
+    <tspan font-size="15.47px">Rectángulo simple.</tspan>
+    <tspan font-size="15.47px" dy="1">Representa una entidad fuerte</tspan>
+    <tspan font-size="15.47px" dy="1">(independiente).</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#fff5db" x="-2513.33" y="-541.33" id="VvfyLx5Www6jjxy2SwToe" data-type="section" data-title="2. Entidad Débil" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <rect width="644.44" height="206.22" fill="#fce4a6" x="-2384.44" y="-386.67" stroke="#7f5f01" stroke-width="0.5" id="98WwAOYQGlLqesfAdzXHK" data-type="rectangle" belongs-to="VvfyLx5Www6jjxy2SwToe"></rect>
+  <text x="-2062.22" y="-283.56" width="515.56" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-98WwAOYQGlLqesfAdzXHK-0" belongs-to="98WwAOYQGlLqesfAdzXHK">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <rect width="592.89" height="154.67" fill="#fce4a6" x="-2358.67" y="-360.89" stroke="#7f5f01" stroke-width="0.5" id="Qf33ZKxVCsFapg0xzjwol" data-type="rectangle" belongs-to="VvfyLx5Www6jjxy2SwToe"></rect>
+  <text x="-2062.22" y="-283.56" width="474.31" text-anchor="middle" font-size="15.47px" font-scale="1.83" fill="#172b4d" id="text-Qf33ZKxVCsFapg0xzjwol-0" belongs-to="Qf33ZKxVCsFapg0xzjwol">
+    <tspan font-weight="bold" font-size="15.47px">ENTIDAD DÉBIL</tspan>
+  </text>
+  <text x="-2062.22" y="-170.44" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="ueCVlFqwfpYZZdPQ0MjVH" data-type="text" belongs-to="VvfyLx5Www6jjxy2SwToe">
+    <tspan font-size="15.47px">Doble rectángulo.</tspan>
+    <tspan font-size="15.47px" dy="1">Depende de otra entidad</tspan>
+    <tspan font-size="15.47px" dy="1">para existir.</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#dcfff1" x="-2513.33" y="232" id="f4Je7tpYNDgVxxxVOWG9s" data-type="section" data-title="3. Relación" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <polygon points="-2062.22,358.04 -1804.44,512.71 -2062.22,667.38 -2320,512.71" fill="#baf3db" stroke="#216e4e" stroke-width="0.5" id="NkKKj8TGU44CyMycgbXB4" data-type="diamond" belongs-to="f4Je7tpYNDgVxxxVOWG9s"></polygon>
+  <text x="-2062.22" y="512.71" width="412.44" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-NkKKj8TGU44CyMycgbXB4-0" belongs-to="NkKKj8TGU44CyMycgbXB4">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <text x="-2062.22" y="757.33" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="rk3Oe7d3y4rX1KLmyCmVH" data-type="text" belongs-to="f4Je7tpYNDgVxxxVOWG9s">
+    <tspan font-size="15.47px">Rombo (diamante).</tspan>
+    <tspan font-size="15.47px" dy="1">Conecta dos o más entidades.</tspan>
+  </text>
+  <text x="-2062.22" y="503.04" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#216e4e" id="EFddNEQ0FVNbYO6Clrscv" data-type="text" belongs-to="f4Je7tpYNDgVxxxVOWG9s">
+    <tspan font-weight="bold" font-size="18px">RELACIÓN</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#ffffff" x="-2513.33" y="1005.33" stroke="#7d818a" stroke-width="0.5" id="McuqlznvaAKTMkVSOrYHw" data-type="section" data-title="4. Relación Débil" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <polygon points="-2062.22,1134.22 -1778.67,1288.89 -2062.22,1443.56 -2345.78,1288.89" fill="#fce4a6" stroke="#9e4c00" stroke-width="0.5" id="8-eKDmZylsZqK7ns2riYh" data-type="diamond" belongs-to="McuqlznvaAKTMkVSOrYHw"></polygon>
+  <text x="-2062.22" y="1288.89" width="453.69" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-8-eKDmZylsZqK7ns2riYh-0" belongs-to="8-eKDmZylsZqK7ns2riYh">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <polygon points="-2062.22,1166.44 -1810.89,1288.89 -2062.22,1411.33 -2313.56,1288.89" fill="#fce4a6" stroke="#9e4c00" stroke-width="0.5" id="csurUyRd1UmiHemBti1kT" data-type="diamond" belongs-to="McuqlznvaAKTMkVSOrYHw"></polygon>
+  <text x="-2062.22" y="1288.89" width="402.13" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-csurUyRd1UmiHemBti1kT-0" belongs-to="csurUyRd1UmiHemBti1kT">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <text x="-2062.22" y="1478.93" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="i9gcGC-wk5yN04ifLf9c_" data-type="text" belongs-to="McuqlznvaAKTMkVSOrYHw">
+    <tspan font-size="15.47px">Doble rombo.</tspan>
+    <tspan font-size="15.47px" dy="1">Relación de una entidad débil</tspan>
+    <tspan font-size="15.47px" dy="1">con su entidad propietaria.</tspan>
+  </text>
+  <text x="-2062.22" y="1276.38" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#974f0c" id="Qt6Eaw9tqB1d83hGZRIhh" data-type="text" belongs-to="McuqlznvaAKTMkVSOrYHw">
+    <tspan font-weight="bold" font-size="16px">REL. DÉBIL</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#f8eefe" x="-1482.22" y="-1314.67" id="Vb76HNstHIYYBK6wDD8Vl" data-type="section" data-title="5. Atributo Simple" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <ellipse rx="232" ry="90.22" cx="-1031.11" cy="-1082.67" fill="#eed7fc" stroke="#803fa5" stroke-width="0.5" id="4DYlwVCveQPzt_g2-pSoI" data-type="ellipse" belongs-to="Vb76HNstHIYYBK6wDD8Vl"></ellipse>
+  <text x="-1031.11" y="-1082.67" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-4DYlwVCveQPzt_g2-pSoI-0" belongs-to="4DYlwVCveQPzt_g2-pSoI">
+    <tspan font-size="15.47px">atributo</tspan>
+  </text>
+  <text x="-1031.11" y="-934.44" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="zMUP9MzZibn2Lq4s31wrk" data-type="text" belongs-to="Vb76HNstHIYYBK6wDD8Vl">
+    <tspan font-size="15.47px">Óvalo simple.</tspan>
+    <tspan font-size="15.47px" dy="1">Propiedad de una entidad</tspan>
+    <tspan font-size="15.47px" dy="1">o relación.</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#ffecf8" x="-1482.22" y="-541.33" id="TNYatOXaL9zQgBBqN0nYJ" data-type="section" data-title="6. Atributo Clave (PK)" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <ellipse rx="232" ry="90.22" cx="-1031.11" cy="-321.33" fill="#fdd0ec" stroke="#943d73" stroke-width="0.5" id="3r-_fW8Rs-9pRfH1X9-LD" data-type="ellipse" belongs-to="TNYatOXaL9zQgBBqN0nYJ"></ellipse>
+  <text x="-1031.11" y="-321.33" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-3r-_fW8Rs-9pRfH1X9-LD-0" belongs-to="3r-_fW8Rs-9pRfH1X9-LD">
+    <tspan text-decoration="underline" font-size="15.47px">clave_pk</tspan>
+  </text>
+  <text x="-1031.11" y="-195.24" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="W4W611w7sgxC7CJaFai8H" data-type="text" belongs-to="TNYatOXaL9zQgBBqN0nYJ">
+    <tspan font-size="15.47px">Óvalo con texto subrayado.</tspan>
+    <tspan font-size="15.47px" dy="1">Identifica unívocamente</tspan>
+    <tspan font-size="15.47px" dy="1">cada instancia.</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#efffd6" x="-1482.22" y="232" id="5OXXZh7obMzjyhLsVe7k3" data-type="section" data-title="7. Clave Parcial (Entidad Débil)" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <ellipse rx="232" ry="90.22" cx="-1031.11" cy="464" fill="#d3f1a7" stroke="#4c6b1f" stroke-width="0.5" id="clave-parcial-ellipse" data-type="ellipse" belongs-to="5OXXZh7obMzjyhLsVe7k3"></ellipse>
+  <text x="-1031.11" y="464" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-clave-parcial-ellipse-0" belongs-to="clave-parcial-ellipse">
+    <tspan font-size="15.47px">clave_parcial</tspan>
+  </text>
+  <text x="-1031.11" y="566.31" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="EaHrkeyvZU5qf0AVplZon" data-type="text" belongs-to="5OXXZh7obMzjyhLsVe7k3">
+    <tspan font-size="15.47px">Óvalo con subrayado punteado.</tspan>
+    <tspan font-size="15.47px" dy="1">Clave de entidad débil,</tspan>
+    <tspan font-size="15.47px" dy="1">combinada con clave foránea.</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#e7f9ff" x="-1482.22" y="1005.33" id="SbS--Kow-TpMSgq8FYx8s" data-type="section" data-title="8. Atributo Multivaluado" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <ellipse rx="232" ry="90.22" cx="-1031.11" cy="1221.69" fill="#c6edfb" stroke="#206a83" stroke-width="0.5" id="2k9F_esjwgPUqS6HlfGdS" data-type="ellipse" belongs-to="SbS--Kow-TpMSgq8FYx8s"></ellipse>
+  <text x="-1031.11" y="1221.69" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-2k9F_esjwgPUqS6HlfGdS-0" belongs-to="2k9F_esjwgPUqS6HlfGdS">
+    <tspan font-size="15.47px">multivaluado</tspan>
+  </text>
+  <ellipse rx="203.64" ry="64.44" cx="-1031.11" cy="1221.69" fill="#c6edfb" stroke="#206a83" stroke-width="0.5" id="xvuGuQmlraA33OoKZu4-n" data-type="ellipse" belongs-to="SbS--Kow-TpMSgq8FYx8s"></ellipse>
+  <text x="-1031.11" y="1221.69" width="325.83" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-xvuGuQmlraA33OoKZu4-n-0" belongs-to="xvuGuQmlraA33OoKZu4-n">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <text x="-1031.11" y="1342.49" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="ArAmzsawNEVPcDqdqJYn-" data-type="text" belongs-to="SbS--Kow-TpMSgq8FYx8s">
+    <tspan font-size="15.47px">Doble óvalo.</tspan>
+    <tspan font-size="15.47px" dy="1">Puede tener múltiples valores</tspan>
+    <tspan font-size="15.47px" dy="1">(ej: teléfonos, correos).</tspan>
+  </text>
+  <rect width="930.67" height="721.78" fill="#f8eefe" x="565.78" y="-1314.67" id="Hr-caDZy62prM2HPDBJAR" data-type="section" data-title="13. Entidad Asociativa" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <rect width="696" height="257.78" fill="#eed7fc" x="683.11" y="-1185.78" stroke="#803fa5" stroke-width="0.5" id="MwpARwyQi28z3bShNmdOE" data-type="rectangle" belongs-to="Hr-caDZy62prM2HPDBJAR"></rect>
+  <text x="1031.11" y="-1056.89" width="556.8" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-MwpARwyQi28z3bShNmdOE-0" belongs-to="MwpARwyQi28z3bShNmdOE">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <polygon points="1031.11,-1121.33 1185.78,-1056.89 1031.11,-992.44 876.44,-1056.89" fill="#e3bdfa" stroke="#803fa5" stroke-width="0.5" id="9E2ooaJpjD83Wgiu8aOm2" data-type="diamond" belongs-to="Hr-caDZy62prM2HPDBJAR"></polygon>
+  <text x="1031.11" y="-1056.89" width="247.47" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-9E2ooaJpjD83Wgiu8aOm2-0" belongs-to="9E2ooaJpjD83Wgiu8aOm2">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <text x="1031.11" y="-914.09" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="ltn07wEihSel7wXfguANV" data-type="text" belongs-to="Hr-caDZy62prM2HPDBJAR">
+    <tspan font-size="15.47px">Rectángulo que encierra un rombo.</tspan>
+    <tspan font-size="15.47px" dy="1">Relación que también actúa</tspan>
+    <tspan font-size="15.47px" dy="1">como entidad.</tspan>
+  </text>
+  <text x="1031.11" y="-1069.4" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#5e4db2" id="fQkLW8HyikcTJHBkTlCx0" data-type="text" belongs-to="Hr-caDZy62prM2HPDBJAR">
+    <tspan font-weight="bold" font-size="16px">RELACIÓN</tspan>
+  </text>
+  <rect width="930.67" height="721.78" fill="#efffd6" x="565.78" y="-541.33" id="plPBPzwnR34O5KOIk0Zdv" data-type="section" data-title="14. Generalización / Especialización" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <rect width="257.78" height="90.22" fill="#d3f1a7" x="723.78" y="-128.89" stroke="#4c6b1f" stroke-width="0.5" id="B9l4sMCt0ZyssrkgYGPpt" data-type="rectangle" belongs-to="plPBPzwnR34O5KOIk0Zdv"></rect>
+  <text x="852.67" y="-83.78" width="206.22" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-B9l4sMCt0ZyssrkgYGPpt-0" belongs-to="B9l4sMCt0ZyssrkgYGPpt">
+    <tspan font-size="15.47px">Sub-Ent A</tspan>
+  </text>
+  <rect width="386.67" height="103.11" fill="#d3f1a7" x="837.78" y="-462.22" stroke="#4c6b1f" stroke-width="0.5" id="2zKiz599NnWJyjH8PQ4Yt" data-type="rectangle" belongs-to="plPBPzwnR34O5KOIk0Zdv"></rect>
+  <text x="1031.11" y="-410.67" width="309.33" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-2zKiz599NnWJyjH8PQ4Yt-0" belongs-to="2zKiz599NnWJyjH8PQ4Yt">
+    <tspan font-weight="bold" font-size="16px">SUPERENTIDAD</tspan>
+  </text>
+  <text x="1031.11" y="-10.58" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="_W3htmRGMEQUTsbQScY_N" data-type="text" belongs-to="plPBPzwnR34O5KOIk0Zdv">
+    <tspan font-size="15.47px">Triángulo ISA entre superentidad</tspan>
+    <tspan font-size="15.47px" dy="1">y subentidades.</tspan>
+  </text>
+  <polygon points="1031.11,-283.56 1108.44,-180.44 953.78,-180.44" fill="#bde97c" stroke="#4c6b1f" stroke-width="0.5" id="N6YXHk6Dl6Qb9qOqiaPK3" data-type="triangle" belongs-to="plPBPzwnR34O5KOIk0Zdv"></polygon>
+  <text x="1031.11" y="-232" width="123.73" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-N6YXHk6Dl6Qb9qOqiaPK3-0" belongs-to="N6YXHk6Dl6Qb9qOqiaPK3">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <text x="1031.11" y="-248.58" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#4c6b1f" id="zTWZIyQUHSGzW2H7vzxQr" data-type="text" belongs-to="plPBPzwnR34O5KOIk0Zdv">
+    <tspan font-weight="bold" font-size="13px">ISA</tspan>
+  </text>
+  <rect width="257.78" height="90.22" fill="#d3f1a7" x="1080.67" y="-128.89" stroke="#4c6b1f" stroke-width="0.5" id="xpeVFFkkmhjdV3soi2SQW" data-type="rectangle" belongs-to="plPBPzwnR34O5KOIk0Zdv"></rect>
+  <text x="1209.56" y="-83.78" width="206.22" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-xpeVFFkkmhjdV3soi2SQW-0" belongs-to="xpeVFFkkmhjdV3soi2SQW">
+    <tspan font-size="15.47px">Sub-Ent B</tspan>
+  </text>
+  <rect width="930.67" height="1495.11" fill="#b7b9be" x="565.78" y="232" id="1HcFpiPyIaZNmqmSFKUN0" data-type="section" data-title="Resumen de Símbolos ER" belongs-to="ubJIsCtVy915ow0GB7Lnj"></rect>
+  <text x="0" y="-1465.73" text-anchor="middle" font-size="15.47px" font-scale="2.33" fill="#172b4d" id="nLPxqSZThZ68aLT5dXyWp" data-type="text">
+    <tspan font-weight="bold" font-size="15.47px">Plantilla: Modelo Entidad-Relación (ER)</tspan>
+  </text>
+  <text x="0" y="-1388.4" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#758195" id="gYpILRn--R2V2d_Q_zU7n" data-type="text">
+    <tspan font-size="15.47px">Copia, reproduce y modifica cada símbolo según tu modelo</tspan>
+  </text>
+  <line x1="-1121.33" y1="-299.02" x2="-940.89" y2="-299.02" stroke-width="8" stroke="#943d73" id="24lnlO2NB5WdfPTaU_w7d" data-type="path"></line>
+  <line x1="-1147.11" y1="484.62" x2="-1108.44" y2="484.62" stroke-width="8" stroke="#4c6b1f" id="ifYe_-Gbcqp631LMnBmY0" data-type="path"></line>
+  <line x1="-1089.11" y1="484.62" x2="-1050.44" y2="484.62" stroke-width="8" stroke="#4c6b1f" id="XdCiS5avX2nfl-M-DEb0S" data-type="path"></line>
+  <line x1="-1031.11" y1="484.62" x2="-992.44" y2="484.62" stroke-width="8" stroke="#4c6b1f" id="mewc8W2dFvead0TbnMQGT" data-type="path"></line>
+  <line x1="-973.11" y1="484.62" x2="-934.44" y2="484.62" stroke-width="8" stroke="#4c6b1f" id="pcOI65EPy8_Kj9uNUdNuQ" data-type="path"></line>
+  <line x1="-919.45" y1="484.62" x2="-906.56" y2="484.62" stroke-width="8" stroke="#4c6b1f" id="fVBVl8Y7coTgN20FrD8Xn" data-type="path"></line>
+  <rect width="902.22" height="721.78" fill="#b7b9be" x="-451.11" y="-1314.67" id="FuL1IrPXAM5cyAJ5dndew" data-type="section" data-title="9. Atributo Derivado"></rect>
+  <ellipse rx="232" ry="90.22" cx="0" cy="-1082.67" fill="#f0f1f2" stroke="#7d818a" stroke-width="0.5" id="5m6VVVpV2nq4F3Eyf1qKO" data-type="ellipse"></ellipse>
+  <text x="0" y="-1082.67" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-5m6VVVpV2nq4F3Eyf1qKO-0" belongs-to="5m6VVVpV2nq4F3Eyf1qKO">
+    <tspan font-size="15.47px">derivado</tspan>
+  </text>
+  <text x="0" y="-982.44" text-anchor="middle" font-size="15.47px" fill="#758195" id="3DmWEAIf3SmNli07POdBj" data-type="text">
+    <tspan font-size="15.47px">(borde punteado)</tspan>
+  </text>
+  <text x="0" y="-934.44" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="13SkNCvEG0E89quVWSic2" data-type="text">
+    <tspan font-size="15.47px">Óvalo punteado/discontinuo.</tspan>
+    <tspan font-size="15.47px" dy="1">Valor calculado a partir</tspan>
+    <tspan font-size="15.47px" dy="1">de otros atributos.</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#ffeceb" x="-451.11" y="-541.33" id="LwR82T4vZS9C01TdDstcw" data-type="section" data-title="10. Atributo Compuesto"></rect>
+  <ellipse rx="128.89" ry="51.56" cx="-154.67" cy="-120.93" fill="#ffd5d2" stroke="#ae2e24" stroke-width="0.5" id="b9giK2qDILeVHonA7nsr9" data-type="ellipse" belongs-to="LwR82T4vZS9C01TdDstcw"></ellipse>
+  <text x="-154.67" y="-120.93" width="206.22" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-b9giK2qDILeVHonA7nsr9-0" belongs-to="b9giK2qDILeVHonA7nsr9">
+    <tspan font-size="15.47px">sub-atrib 1</tspan>
+  </text>
+  <ellipse rx="128.89" ry="51.56" cx="154.18" cy="-120.93" fill="#ffd5d2" stroke="#ae2e24" stroke-width="0.5" id="lQM0HcSvRYthx1lSUwbqY" data-type="ellipse" belongs-to="LwR82T4vZS9C01TdDstcw"></ellipse>
+  <text x="154.18" y="-120.93" width="206.22" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-lQM0HcSvRYthx1lSUwbqY-0" belongs-to="lQM0HcSvRYthx1lSUwbqY">
+    <tspan font-size="15.47px">sub-atrib 2</tspan>
+  </text>
+  <ellipse rx="232" ry="90.22" cx="0" cy="-321.33" fill="#ffd5d2" stroke="#ae2e24" stroke-width="0.5" id="_xOl-m4OO0BgkGxfhFvzX" data-type="ellipse"></ellipse>
+  <text x="0" y="-321.33" width="371.2" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-_xOl-m4OO0BgkGxfhFvzX-0" belongs-to="_xOl-m4OO0BgkGxfhFvzX">
+    <tspan font-size="15.47px">compuesto</tspan>
+  </text>
+  <line x1="-75.33" y1="-223.69" x2="-152.67" y2="-182.44" stroke-width="8" stroke="#ae2a19" id="3ka22AtWU_E8BvCFxBCg1" data-type="path"></line>
+  <line x1="75.33" y1="-223.69" x2="152.67" y2="-182.44" stroke-width="8" stroke="#ae2a19" id="DwHR0XqmKyG-2aWggYzqr" data-type="path"></line>
+  <text x="0" y="-59.38" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="DoXMABTSIRd04Ea5BX-Hz" data-type="text">
+    <tspan font-size="15.47px">Óvalo con sub-óvalos conectados.</tspan>
+    <tspan font-size="15.47px" dy="1">Atributo formado por</tspan>
+    <tspan font-size="15.47px" dy="1">partes más simples.</tspan>
+  </text>
+  <rect width="902.22" height="721.78" fill="#b7b9be" x="-451.11" y="232" id="1KyYqtDqqysgaeyvT2yOo" data-type="section" data-title="11. Líneas de Conexión"></rect>
+  <text x="-257.78" y="649.44" text-anchor="middle" font-size="15.47px" font-scale="2.33" fill="#0055cc" id="QGnczl8e64uuNfhN4A2v7" data-type="text" belongs-to="1KyYqtDqqysgaeyvT2yOo">
+    <tspan font-weight="bold" font-size="15.47px">1</tspan>
+  </text>
+  <text x="257.78" y="649.44" text-anchor="middle" font-size="15.47px" font-scale="2.33" fill="#0055cc" id="TVj6VUZxTqeLKabYxN5Pa" data-type="text" belongs-to="1KyYqtDqqysgaeyvT2yOo">
+    <tspan font-weight="bold" font-size="15.47px">M</tspan>
+  </text>
+  <line x1="-360.89" y1="414.4" x2="360.89" y2="414.4" stroke-width="8" stroke="#172b4d" id="T9dYvH08PrjFSZylhF0Oq" data-type="path"></line>
+  <text x="0" y="358.04" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="4J1NMlPxqG-Yw7itXKJgJ" data-type="text">
+    <tspan font-size="15.47px">Línea simple (participación parcial)</tspan>
+  </text>
+  <line x1="-360.89" y1="512.71" x2="360.89" y2="512.71" stroke-width="8" stroke="#172b4d" id="yG8yJxWp2XYYyTap4G0tb" data-type="path"></line>
+  <line x1="-360.89" y1="531.02" x2="360.89" y2="531.02" stroke-width="8" stroke="#172b4d" id="X2ZaIetmHjr8bVVoyMvbv" data-type="path"></line>
+  <text x="0" y="557.82" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="lmPbFn0WquEYk5SB6i_jY" data-type="text">
+    <tspan font-size="15.47px">Línea doble (participación total)</tspan>
+  </text>
+  <text x="0" y="649.44" text-anchor="middle" font-size="15.47px" font-scale="2.33" fill="#0055cc" id="BZb3ywK6n_s-8Em5xE6BG" data-type="text">
+    <tspan font-weight="bold" font-size="15.47px">N</tspan>
+  </text>
+  <text x="0" y="726.78" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="9hEIu9vbfewn7lBIL2K-V" data-type="text">
+    <tspan font-size="15.47px">Cardinalidades: 1, N, M</tspan>
+  </text>
+  <rect width="978.67" height="721.78" fill="#e9f2fe" x="-489.33" y="1005.33" id="89qIn4nhrhn8ZSJl3Y-Cm" data-type="section" data-title="12. Ejemplo Mini ER"></rect>
+  <ellipse rx="128.89" ry="48.98" cx="-320.44" cy="1350.8" fill="#fdd0ec" stroke="#943d73" stroke-width="0.5" id="4KVBhY4yXhf3sj5Cq0SFi" data-type="ellipse" belongs-to="89qIn4nhrhn8ZSJl3Y-Cm"></ellipse>
+  <text x="-320.44" y="1350.8" width="206.22" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-4KVBhY4yXhf3sj5Cq0SFi-0" belongs-to="4KVBhY4yXhf3sj5Cq0SFi">
+    <tspan font-size="15.47px">id_alumno</tspan>
+  </text>
+  <ellipse rx="128.89" ry="48.98" cx="-320.44" cy="1529.47" fill="#eed7fc" stroke="#803fa5" stroke-width="0.5" id="bOL2k1LEPSBkKUinV_x4l" data-type="ellipse" belongs-to="89qIn4nhrhn8ZSJl3Y-Cm"></ellipse>
+  <text x="-320.44" y="1529.47" width="206.22" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-bOL2k1LEPSBkKUinV_x4l-0" belongs-to="bOL2k1LEPSBkKUinV_x4l">
+    <tspan font-size="15.47px">nombre</tspan>
+  </text>
+  <rect width="232" height="103.11" fill="#cfe1fd" x="-436.44" y="1107.69" stroke="#1558bc" stroke-width="0.5" id="ddRHKMgJTdsfZaO5q5Bxh" data-type="rectangle" belongs-to="89qIn4nhrhn8ZSJl3Y-Cm"></rect>
+  <text x="-320.44" y="1159.24" width="185.6" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-ddRHKMgJTdsfZaO5q5Bxh-0" belongs-to="ddRHKMgJTdsfZaO5q5Bxh">
+    <tspan font-weight="bold" font-size="16px">ALUMNO</tspan>
+  </text>
+  <text x="-128.89" y="1139.82" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="668w5HcUvALVIc2vCPckt" data-type="text" belongs-to="89qIn4nhrhn8ZSJl3Y-Cm">
+    <tspan font-weight="bold" font-size="14px">N</tspan>
+  </text>
+  <text x="128.89" y="1139.82" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="0dqct0SdPjDFBmWzn8Edw" data-type="text" belongs-to="89qIn4nhrhn8ZSJl3Y-Cm">
+    <tspan font-weight="bold" font-size="14px">M</tspan>
+  </text>
+  <rect width="232" height="103.11" fill="#cfe1fd" x="204.44" y="1107.69" stroke="#1558bc" stroke-width="0.5" id="XvG-ZoX1NeSPToiZb2WOk" data-type="rectangle" belongs-to="89qIn4nhrhn8ZSJl3Y-Cm"></rect>
+  <text x="320.44" y="1159.24" width="185.6" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="text-XvG-ZoX1NeSPToiZb2WOk-0" belongs-to="XvG-ZoX1NeSPToiZb2WOk">
+    <tspan font-weight="bold" font-size="16px">CURSO</tspan>
+  </text>
+  <polygon points="0,1107.69 154.67,1159.24 0,1210.8 -154.67,1159.24" fill="#baf3db" stroke="#216e4e" stroke-width="0.5" id="U06MPhBXD6fOVLuM-A7Z-" data-type="diamond"></polygon>
+  <text x="0" y="1159.24" width="247.47" text-anchor="middle" font-size="15.47px" fill="#172b4d" id="text-U06MPhBXD6fOVLuM-A7Z--0" belongs-to="U06MPhBXD6fOVLuM-A7Z-">
+    <tspan font-size="15.47px"></tspan>
+  </text>
+  <text x="0" y="1168.44" text-anchor="middle" font-size="15.47px" font-scale="1.29" fill="#216e4e" id="DBwdUPNujdV28fpFGu3Ie" data-type="text">
+    <tspan font-weight="bold" font-size="14px">cursa</tspan>
+  </text>
+  <line x1="-192.44" y1="1159.24" x2="-166.67" y2="1159.24" stroke-width="8" stroke="#172b4d" id="ZVL7UAuJUPem4sVEMiT6b" data-type="path"></line>
+  <line x1="166.67" y1="1159.24" x2="192.44" y2="1159.24" stroke-width="8" stroke="#172b4d" id="xBIKCPajdA9TnnvPgrXBZ" data-type="path"></line>
+  <line x1="-391.33" y1="1348.18" x2="-249.56" y2="1348.18" stroke-width="8" stroke="#943d73" id="F_qGJq42fwBRz7sroGYwk" data-type="path"></line>
+  <line x1="-320.44" y1="1222.8" x2="-320.44" y2="1289.82" stroke-width="8" stroke="#758195" id="NhNhrHUu3GyXXZEU_utU9" data-type="path"></line>
+  <line x1="-320.44" y1="1411.78" x2="-320.44" y2="1468.49" stroke-width="8" stroke="#758195" id="fTEo1WuPDAw3ydOw8AiKl" data-type="path"></line>
+  <line x1="1031.11" y1="-347.11" x2="1031.11" y2="-295.56" stroke-width="8" stroke="#4c6b1f" id="ogV8k2QwQbZTtMEVxDTp7" data-type="path"></line>
+  <line x1="979.56" y1="-170.49" x2="850.67" y2="-118.93" stroke-width="8" stroke="#4c6b1f" id="WuQ821MuWYe4RIQNKPQIz" data-type="path"></line>
+  <line x1="1082.67" y1="-170.49" x2="1211.56" y2="-118.93" stroke-width="8" stroke="#4c6b1f" id="6s_DLzADUVdmxsEfdQjZU" data-type="path"></line>
+  <g id="GToOqok612nhKWLgvfswl" x="605.78" y="394.04" width="850.67" height="400" data-type="table" data-rows="10" data-columns="2" data-header-row="true" data-header-column="false">
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-0-col-0" x="605.78" y="394.04" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-0-col-1" x="1018.22" y="394.04" fill="#f1f2f4" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-1-col-0" x="605.78" y="434.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-1-col-1" x="1018.22" y="434.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-2-col-0" x="605.78" y="474.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-2-col-1" x="1018.22" y="474.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-3-col-0" x="605.78" y="514.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-3-col-1" x="1018.22" y="514.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-4-col-0" x="605.78" y="554.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-4-col-1" x="1018.22" y="554.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-5-col-0" x="605.78" y="594.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <text x="617.78" y="606.04" width="388.44" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-GToOqok612nhKWLgvfswl-row-5-col-0" data-type="text" belongs-to="cell-GToOqok612nhKWLgvfswl-row-5-col-0">
+      <tspan font-weight="bold" font-size="13px">Rectángulo simple</tspan>
+    </text>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-5-col-1" x="1018.22" y="594.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <text x="1030.22" y="606.04" width="414.22" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cell-GToOqok612nhKWLgvfswl-row-5-col-1" data-type="text" belongs-to="cell-GToOqok612nhKWLgvfswl-row-5-col-1">
+      <tspan font-size="15.47px">Entidad fuerte</tspan>
+    </text>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-6-col-0" x="605.78" y="634.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-6-col-1" x="1018.22" y="634.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-7-col-0" x="605.78" y="674.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-7-col-1" x="1018.22" y="674.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-8-col-0" x="605.78" y="714.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-8-col-1" x="1018.22" y="714.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="412.44" height="40" id="cell-GToOqok612nhKWLgvfswl-row-9-col-0" x="605.78" y="754.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+    <rect width="438.22" height="40" id="cell-GToOqok612nhKWLgvfswl-row-9-col-1" x="1018.22" y="754.04" fill="#ffffff" stroke="#dcdfe4" stroke-width="1" belongs-to="GToOqok612nhKWLgvfswl"></rect>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+html {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #17251d;
+  background: #ffffff;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 6vw, 4rem);
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1.15;
+  margin: 0 0 1rem;
+}
+
+p {
+  max-width: 60ch;
+  margin: 0;
+}

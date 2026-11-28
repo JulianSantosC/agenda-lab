@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="50000" height="50000" viewBox="-27199.260000000002 -26609.59 50000 50000">
+  <rect width="900" height="520" id="9NEr4hqEqKsOOzIay9FW5" data-type="card" fill="#ffffff" x="-1080" y="-1285"></rect>
+  <text x="-630" y="-1025" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-9NEr4hqEqKsOOzIay9FW5-0" belongs-to="9NEr4hqEqKsOOzIay9FW5">
+    <tspan font-weight="bold" font-size="15.47px">ESTUDIANTE</tspan>
+    <tspan font-size="15.47px" dy="1">PK, FK usuario_id → USUARIO.usuario_id</tspan>
+    <tspan font-size="15.47px" dy="1">Subtipo de USUARIO; sin atributos propios</tspan>
+  </text>
+  <rect width="900" height="520" id="EGEB2SbcrG_wCIxQwL_O_" data-type="card" fill="#ffffff" x="-60" y="-1285"></rect>
+  <text x="390" y="-1025" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-EGEB2SbcrG_wCIxQwL_O_-0" belongs-to="EGEB2SbcrG_wCIxQwL_O_">
+    <tspan font-weight="bold" font-size="15.47px">DOCENTE_MONITOR</tspan>
+    <tspan font-size="15.47px" dy="1">PK, FK usuario_id → USUARIO.usuario_id</tspan>
+    <tspan font-size="15.47px" dy="1">Subtipo de USUARIO; sin atributos propios</tspan>
+  </text>
+  <rect width="900" height="520" id="6GjaoYTFHaGlshknja3be" data-type="card" fill="#ffffff" x="960" y="-1285"></rect>
+  <text x="1410" y="-1025" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-6GjaoYTFHaGlshknja3be-0" belongs-to="6GjaoYTFHaGlshknja3be">
+    <tspan font-weight="bold" font-size="15.47px">ADMINISTRADOR_LAB</tspan>
+    <tspan font-size="15.47px" dy="1">PK, FK usuario_id → USUARIO.usuario_id</tspan>
+    <tspan font-size="15.47px" dy="1">Subtipo de USUARIO; sin atributos propios</tspan>
+  </text>
+  <rect width="900" height="520" id="A4ZX0zrCEM3N5X3QrvM9Y" data-type="card" fill="#ffffff" x="-1080" y="-675"></rect>
+  <text x="-630" y="-415" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-A4ZX0zrCEM3N5X3QrvM9Y-0" belongs-to="A4ZX0zrCEM3N5X3QrvM9Y">
+    <tspan font-weight="bold" font-size="15.47px">ACTIVIDAD</tspan>
+    <tspan font-size="15.47px" dy="1">PK actividad_id · FK laboratorio_id</tspan>
+    <tspan font-size="15.47px" dy="1">estado · duracion_minutos</tspan>
+    <tspan font-size="15.47px" dy="1">participantes_minimo · participantes_maximo</tspan>
+    <tspan font-size="15.47px" dy="1">descripcion · requisitos_guiada</tspan>
+    <tspan font-size="15.47px" dy="1">requisitos_capacitacion · requisitos_aval_docente</tspan>
+    <tspan font-size="15.47px" dy="1">requisitos_aprobacion_admin</tspan>
+    <tspan font-size="15.47px" dy="1">implementos_proporcionados · implementos_requeridos</tspan>
+    <tspan font-size="15.47px" dy="1">nota_adicional</tspan>
+  </text>
+  <rect width="900" height="520" id="3g5PCTd16f0SNTZm-Gyjc" data-type="card" fill="#ffffff" x="-60" y="-675"></rect>
+  <text x="390" y="-415" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-3g5PCTd16f0SNTZm-Gyjc-0" belongs-to="3g5PCTd16f0SNTZm-Gyjc">
+    <tspan font-weight="bold" font-size="15.47px">FRANJA</tspan>
+    <tspan font-size="15.47px" dy="1">PK franja_id · FK actividad_id</tspan>
+    <tspan font-size="15.47px" dy="1">hora_inicio · hora_finalizacion</tspan>
+    <tspan font-size="15.47px" dy="1">esta_activa · dias · cupos</tspan>
+    <tspan font-size="15.47px" dy="1">ACTIVIDAD 1:N FRANJA</tspan>
+  </text>
+  <rect width="900" height="520" id="8Rw9aC6JbUmCFrv8hxMAQ" data-type="card" fill="#ffffff" x="960" y="-675"></rect>
+  <text x="1410" y="-415" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-8Rw9aC6JbUmCFrv8hxMAQ-0" belongs-to="8Rw9aC6JbUmCFrv8hxMAQ">
+    <tspan font-weight="bold" font-size="15.47px">RESERVA</tspan>
+    <tspan font-size="15.47px" dy="1">PK reserva_id</tspan>
+    <tspan font-size="15.47px" dy="1">FK usuario_id → USUARIO</tspan>
+    <tspan font-size="15.47px" dy="1">FK laboratorio_id → LABORATORIO</tspan>
+    <tspan font-size="15.47px" dy="1">FK franja_id → FRANJA</tspan>
+    <tspan font-size="15.47px" dy="1">estado · hora_inicio · tipo</tspan>
+    <tspan font-size="15.47px" dy="1">cantidad_asistentes_registrados</tspan>
+    <tspan font-size="15.47px" dy="1">cantidad_asistentes_presentados</tspan>
+    <tspan font-size="15.47px" dy="1">plazo_cancelar · plazo_reprogramar</tspan>
+    <tspan font-size="15.47px" dy="1">intentos_validacion</tspan>
+  </text>
+  <rect width="900" height="520" id="iqZg4ZbDatcc3r4VHwUPG" data-type="card" fill="#ffffff" x="-1080" y="-65"></rect>
+  <text x="-630" y="195" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-iqZg4ZbDatcc3r4VHwUPG-0" belongs-to="iqZg4ZbDatcc3r4VHwUPG">
+    <tspan font-weight="bold" font-size="15.47px">SOLICITUD</tspan>
+    <tspan font-size="15.47px" dy="1">PK solicitud_id</tspan>
+    <tspan font-size="15.47px" dy="1">FK reserva_id → RESERVA</tspan>
+    <tspan font-size="15.47px" dy="1">FK destinatario_usuario_id → USUARIO</tspan>
+    <tspan font-size="15.47px" dy="1">tipo · estado</tspan>
+    <tspan font-size="15.47px" dy="1">nota_destinatario · nota_estudiante</tspan>
+  </text>
+  <rect width="900" height="520" id="IwzXkc4wvSMBrsWwf3e6q" data-type="card" fill="#ffffff" x="-60" y="-65"></rect>
+  <text x="390" y="195" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-IwzXkc4wvSMBrsWwf3e6q-0" belongs-to="IwzXkc4wvSMBrsWwf3e6q">
+    <tspan font-weight="bold" font-size="15.47px">NOTIFICACION</tspan>
+    <tspan font-size="15.47px" dy="1">PK notificacion_id</tspan>
+    <tspan font-size="15.47px" dy="1">FK usuario_id → USUARIO</tspan>
+    <tspan font-size="15.47px" dy="1">FK reserva_id → RESERVA (opcional)</tspan>
+    <tspan font-size="15.47px" dy="1">FK solicitud_id → SOLICITUD (opcional)</tspan>
+    <tspan font-size="15.47px" dy="1">mensaje · fecha · esta_leida · tipo</tspan>
+  </text>
+  <rect width="900" height="520" id="cptjqIV-sJVbuPcQplkWS" data-type="card" fill="#ffffff" x="960" y="-65"></rect>
+  <text x="1410" y="195" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-cptjqIV-sJVbuPcQplkWS-0" belongs-to="cptjqIV-sJVbuPcQplkWS">
+    <tspan font-weight="bold" font-size="15.47px">LOGS</tspan>
+    <tspan font-size="15.47px" dy="1">PK log_id</tspan>
+    <tspan font-size="15.47px" dy="1">FK administrador_id → ADMINISTRADOR_LAB</tspan>
+    <tspan font-size="15.47px" dy="1">fecha_hora · resultado · ip_origen</tspan>
+    <tspan font-size="15.47px" dy="1">accion · entidad_afectada</tspan>
+  </text>
+  <rect width="900" height="520" id="UIemcNgxJKTCwR5b-922-" data-type="card" fill="#ffffff" x="-1080" y="545"></rect>
+  <text x="-630" y="805" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-UIemcNgxJKTCwR5b-922--0" belongs-to="UIemcNgxJKTCwR5b-922-">
+    <tspan font-weight="bold" font-size="15.47px">GESTIONA</tspan>
+    <tspan font-size="15.47px" dy="1">PK, FK laboratorio_id → LABORATORIO</tspan>
+    <tspan font-size="15.47px" dy="1">FK UNIQUE administrador_id → ADMINISTRADOR_LAB</tspan>
+    <tspan font-size="15.47px" dy="1">Tabla asociativa para la cardinalidad 1:1</tspan>
+  </text>
+  <rect width="900" height="520" id="yVYwWS7QrCbMYKOfqBdY3" data-type="card" fill="#ffffff" x="-60" y="545"></rect>
+  <text x="390" y="805" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-yVYwWS7QrCbMYKOfqBdY3-0" belongs-to="yVYwWS7QrCbMYKOfqBdY3">
+    <tspan font-weight="bold" font-size="15.47px">LISTA_DE_ESPERA</tspan>
+    <tspan font-size="15.47px" dy="1">Entidad identificada en el E-R original</tspan>
+    <tspan font-size="15.47px" dy="1">No tiene atributos ni relaciones especificados</tspan>
+    <tspan font-size="15.47px" dy="1">Pendiente de definición; no se inventa una PK</tspan>
+  </text>
+  <rect width="900" height="520" id="ioP7sVxyrHSYLx5EVQ_qf" data-type="card" fill="#ffffff" x="960" y="545"></rect>
+  <text x="1410" y="805" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-ioP7sVxyrHSYLx5EVQ_qf-0" belongs-to="ioP7sVxyrHSYLx5EVQ_qf">
+    <tspan font-weight="bold" font-size="15.47px">RELACIONES Y CONVENCIONES</tspan>
+    <tspan font-size="15.47px" dy="1">USUARIO 1:N NOTIFICACION</tspan>
+    <tspan font-size="15.47px" dy="1">FRANJA 1:N RESERVA</tspan>
+    <tspan font-size="15.47px" dy="1">LABORATORIO 1:N ACTIVIDAD</tspan>
+    <tspan font-size="15.47px" dy="1">ACTIVIDAD 1:N FRANJA</tspan>
+    <tspan font-size="15.47px" dy="1">RESERVA 1:N SOLICITUD</tspan>
+    <tspan font-size="15.47px" dy="1">ADMINISTRADOR 1:N LOGS</tspan>
+    <tspan font-size="15.47px" dy="1">ADMINISTRADOR 1:1 DOCENTE_MONITOR</tspan>
+    <tspan font-size="15.47px" dy="1">ADMINISTRADOR 1:1 LABORATORIO</tspan>
+    <tspan font-size="15.47px" dy="1">PK = clave primaria · FK = clave foránea</tspan>
+    <tspan font-size="15.47px" dy="1">• Atributos asociados a USUARIO por ubicación en E-R</tspan>
+  </text>
+  <text x="-2199.26" y="-1609.59" text-anchor="start" font-size="15.47px" font-scale="3.49" fill="#172b4d" id="Bh043viqb3jWYKFhGKoFE" data-type="text">
+    <tspan font-weight="bold" font-size="15.47px">AgendaLab · Modelo relacional</tspan>
+  </text>
+  <text x="-2199.26" y="-1476.78" text-anchor="start" font-size="15.47px" font-scale="1.62" fill="#206b74" id="fLOnOaMsgNEXiO81UO4Tr" data-type="text">
+    <tspan font-size="15.47px">Hito 2 · Diagrama E-R convertido a tablas, PK y FK</tspan>
+  </text>
+  <text x="-2199.26" y="-1385.22" text-anchor="start" font-size="15.47px" font-scale="1.29" fill="#172b4d" id="Yr3TIk5XDQLm2B0-VJsZq" data-type="text">
+    <tspan font-size="15.47px">Se conservan los atributos y relaciones identificados; no se asignan tipos de datos porque el E-R no los especifica.</tspan>
+  </text>
+  <rect width="900" height="520" id="vVKEZd3mYekRHIoZ-fl-B" data-type="card" fill="#ffffff" x="-2199.26" y="-1285"></rect>
+  <text x="-1749.26" y="-1025" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-vVKEZd3mYekRHIoZ-fl-B-0" belongs-to="vVKEZd3mYekRHIoZ-fl-B">
+    <tspan font-weight="bold" font-size="15.47px">USUARIO</tspan>
+    <tspan font-size="15.47px" dy="1">PK usuario_id</tspan>
+    <tspan font-size="15.47px" dy="1">nota_incumplimiento</tspan>
+    <tspan font-size="15.47px" dy="1">nombre_completo</tspan>
+    <tspan font-size="15.47px" dy="1">id_google · url_foto</tspan>
+    <tspan font-size="15.47px" dy="1">ultimo_login · public_id</tspan>
+    <tspan font-size="15.47px" dy="1">correo_institucional* · esta_activo*</tspan>
+  </text>
+  <rect width="900" height="520" id="GtQ6lcmA4uYYFhSDLjtyN" data-type="card" fill="#ffffff" x="-2199.26" y="-675"></rect>
+  <text x="-1749.26" y="-415" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-GtQ6lcmA4uYYFhSDLjtyN-0" belongs-to="GtQ6lcmA4uYYFhSDLjtyN">
+    <tspan font-weight="bold" font-size="15.47px">LABORATORIO</tspan>
+    <tspan font-size="15.47px" dy="1">PK laboratorio_id</tspan>
+    <tspan font-size="15.47px" dy="1">descripcion · aforo_maximo</tspan>
+    <tspan font-size="15.47px" dy="1">ubicacion · limite_diario_usuario</tspan>
+    <tspan font-size="15.47px" dy="1">Relación con ACTIVIDAD: 1:N</tspan>
+  </text>
+  <rect width="900" height="520" id="difilt8P09qcLtBI-6LcR" data-type="card" fill="#ffffff" x="-2199.26" y="-65"></rect>
+  <text x="-1749.26" y="195" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-difilt8P09qcLtBI-6LcR-0" belongs-to="difilt8P09qcLtBI-6LcR">
+    <tspan font-weight="bold" font-size="15.47px">HACE (relación ternaria)</tspan>
+    <tspan font-size="15.47px" dy="1">PK (reserva_id, estudiante_id, docente_monitor_id)</tspan>
+    <tspan font-size="15.47px" dy="1">FK reserva_id → RESERVA</tspan>
+    <tspan font-size="15.47px" dy="1">FK estudiante_id → ESTUDIANTE</tspan>
+    <tspan font-size="15.47px" dy="1">FK docente_monitor_id → DOCENTE_MONITOR</tspan>
+    <tspan font-size="15.47px" dy="1">Materializa la relación entre las tres entidades</tspan>
+  </text>
+  <rect width="900" height="520" id="922u5cVdEG2NZLX_FicNM" data-type="card" fill="#ffffff" x="-2199.26" y="545"></rect>
+  <text x="-1749.26" y="805" width="810" text-anchor="start" font-size="15.47px" fill="#172b4d" id="text-922u5cVdEG2NZLX_FicNM-0" belongs-to="922u5cVdEG2NZLX_FicNM">
+    <tspan font-weight="bold" font-size="15.47px">VALIDA</tspan>
+    <tspan font-size="15.47px" dy="1">PK, FK administrador_id → ADMINISTRADOR_LAB</tspan>
+    <tspan font-size="15.47px" dy="1">FK UNIQUE docente_monitor_id → DOCENTE_MONITOR</tspan>
+    <tspan font-size="15.47px" dy="1">Tabla asociativa para la cardinalidad 1:1</tspan>
+  </text>
+</svg>

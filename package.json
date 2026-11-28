@@ -1,0 +1,32 @@
+{
+  "name": "agendalab",
+  "private": true,
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0",
+    "npm": ">=10"
+  },
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev:web": "npm run dev --workspace @agendalab/web",
+    "dev:api": "npm run dev:api --workspace @agendalab/backend",
+    "dev:worker": "npm run dev:worker --workspace @agendalab/backend",
+    "start:web": "npm run start --workspace @agendalab/web",
+    "start:api": "npm run start:api --workspace @agendalab/backend",
+    "start:worker": "npm run start:worker --workspace @agendalab/backend",
+    "test": "npm run test --workspace @agendalab/backend",
+    "test:e2e": "playwright test",
+    "verificar:sisinfo": "node tools/sisinfo.mjs verificar"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "test-exclude": {
+      "minimatch": "^11.0.9"
+    }
+  }
+}
