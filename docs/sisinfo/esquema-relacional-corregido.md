@@ -137,4 +137,4 @@ LISTA_ESPERA(
 - Ensure `RESERVA.id_estudiante` references a user with role `ESTUDIANTE`.
 - Ensure `RESERVA.id_docente_monitor` and `VALIDACION_SOLICITUD.id_docente_monitor` reference a user with role `DOCENTE_MONITOR`.
 - Ensure `LOGS.id_admin_laboratorio` and `GESTION_LABORATORIO.id_admin_laboratorio` reference a user with role `ADMIN_LABORATORIO`.
-- Consider a uniqueness rule on `(id_laboratorio, id_franja)` in **RESERVA** to prevent double booking.
+- Consider a uniqueness rule on `(id_laboratorio, id_franja)` in **RESERVA** to prevent double reservation.
