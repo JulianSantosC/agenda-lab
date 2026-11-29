@@ -7,7 +7,9 @@
     "dev:worker": "node --env-file-if-exists=../../.env --watch --require ts-node/register src/worker.ts",
     "start:api": "node --env-file-if-exists=../../.env dist/main.js",
     "start:worker": "node --env-file-if-exists=../../.env dist/worker.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "migrate:central": "node-pg-migrate up --envPath ../../.env --migrations-dir migrations/central --schema public",
+    "migrate:laboratory": "node-pg-migrate up --envPath ../../.env --migrations-dir migrations/laboratory --schema lab_integrado_de_ingenieria_industrial"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -17,6 +19,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
     "kysely": "^0.28.17",
+    "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0"
