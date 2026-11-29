@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
-import { BaseDeDatosModule } from "./infraestructura/base-de-datos/base-de-datos.module";
-import { ModulosDeNegocio } from "./modulos/modulos-de-negocio.module";
-import { SaludController } from "./salud/transporte/salud.controller";
+import { DatabaseModule } from "./infrastructure/database/database.module";
+import { BusinessModule } from "./modules/business.module";
+import { HealthController } from "./health/transport/health.controller";
 
 @Module({
-  imports: [ModulosDeNegocio, BaseDeDatosModule],
-  controllers: [SaludController],
+  imports: [BusinessModule, DatabaseModule],
+  controllers: [HealthController],
 })
 export class ApiModule {}

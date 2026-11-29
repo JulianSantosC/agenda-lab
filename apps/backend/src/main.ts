@@ -3,7 +3,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { ApiModule } from "./api.module";
-import { readPort } from "./configuracion";
+import { readPort } from "./configuration";
 
 async function bootstrap() {
   const port = readPort("API_PORT", 3001);

@@ -19,4 +19,4 @@ La coordinación de una práctica guiada se realiza fuera de la plataforma. Los 
 
 ## Adjuntos de la página
 
-- [Customer Journey Map-Customer Journey Map-20261013-021554.png](adjuntos/10059816.png)
+- [Customer Journey Map-Customer Journey Map-20261013-021554.png](attachments/10059816.png)

@@ -16,7 +16,7 @@
     "start:worker": "npm run start:worker --workspace @agendalab/backend",
     "test": "npm run test --workspace @agendalab/backend",
     "test:e2e": "playwright test",
-    "verificar:sisinfo": "node tools/sisinfo.mjs verificar"
+    "verify:sisinfo": "node tools/sisinfo.mjs verify"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

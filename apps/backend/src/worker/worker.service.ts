@@ -1,39 +1,39 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { BaseDeDatos } from "../infraestructura/base-de-datos/base-de-datos.service";
+import { DatabaseService } from "../infrastructure/database/database.service";
 
 @Injectable()
 export class WorkerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WorkerService.name);
   private timer?: NodeJS.Timeout;
-  private conectado?: boolean;
+  private connected?: boolean;
 
-  constructor(private readonly baseDeDatos: BaseDeDatos) {}
+  constructor(private readonly database: DatabaseService) {}
 
   onModuleInit(): void {
-    void this.comprobarConexion();
-    this.timer = setInterval(() => void this.comprobarConexion(), 30_000);
+    void this.checkDatabaseConnection();
+    this.timer = setInterval(() => void this.checkDatabaseConnection(), 30_000);
   }
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
   }
 
-  private async comprobarConexion(): Promise<void> {
-    let conectado: boolean;
+  private async checkDatabaseConnection(): Promise<void> {
+    let connected: boolean;
     try {
-      await this.baseDeDatos.comprobarConexion();
-      conectado = true;
+      await this.database.checkConnection();
+      connected = true;
     } catch {
-      conectado = false;
+      connected = false;
     }
 
-    if (this.conectado === conectado) return;
+    if (this.connected === connected) return;
 
-    this.conectado = conectado;
-    if (conectado) {
-      this.logger.log("Conexión con PostgreSQL disponible.");
+    this.connected = connected;
+    if (connected) {
+      this.logger.log("PostgreSQL connection is available.");
     } else {
-      this.logger.warn("PostgreSQL no está disponible.");
+      this.logger.warn("PostgreSQL is unavailable.");
     }
   }
 }

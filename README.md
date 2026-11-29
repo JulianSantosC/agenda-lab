@@ -22,10 +22,17 @@ Inicia cada proceso en una terminal separada.
 | Proceso | Comando | Comprobación |
 | --- | --- | --- |
 | Web | `npm run dev:web` | [Inicio](http://127.0.0.1:3000) |
-| API | `npm run dev:api` | [Salud](http://127.0.0.1:3001/salud), [conexión a PostgreSQL](http://127.0.0.1:3001/salud/listo) y [OpenAPI](http://127.0.0.1:3001/openapi.json) |
+| API | `npm run dev:api` | [Salud](http://127.0.0.1:3001/health), [conexión a PostgreSQL](http://127.0.0.1:3001/health/ready) y [OpenAPI](http://127.0.0.1:3001/openapi.json) |
 | Worker | `npm run dev:worker` | La terminal registra la disponibilidad de PostgreSQL al arrancar y cuando cambia. |
 
 Detén los procesos con `Ctrl+C`. `docker compose down` detiene PostgreSQL y conserva su volumen. Para ejecutar la compilación, usa `npm run build` y luego `npm run start:web`, `npm run start:api` y `npm run start:worker` en terminales separadas.
+
+Para ejecutar las migraciones, configura `DATABASE_URL` y `LABORATORY_SCHEMA` en `.env`. El esquema de laboratorio debe existir en PostgreSQL. Si reutilizas una base de datos, indica el nombre del esquema existente para conservar sus datos y su historial de migraciones. La plantilla usa `lab_integrated_industrial_engineering` para bases nuevas.
+
+```powershell
+npm run migrate:central --workspace @agendalab/backend
+npm run migrate:laboratory --workspace @agendalab/backend
+```
 
 ```powershell
 npm test
@@ -33,23 +40,23 @@ npm exec -- playwright install chromium
 npm run test:e2e
 ```
 
-La [estructura y el registro de verificación](docs/esqueleto.md) describen las decisiones y los puntos pendientes.
+La [estructura y el registro de verificación](docs/scaffold.md) describen las decisiones y los puntos pendientes.
 
 ## Documentación
 
 | Consulta | Punto de entrada |
 | --- | --- |
-| Objetivos, actores y alcance | [Producto](docs/producto.md) |
-| Reservas, avales, listas de espera y asistencia | [Reglas de operación](docs/operacion.md) |
-| Software, datos, permisos y API | [Arquitectura](docs/arquitectura.md) |
-| Requisitos no funcionales, casos de prueba y evidencia del prototipo | [Validación](docs/validacion.md) |
-| Diferencias y decisiones abiertas | [Discrepancias de SISINFO](docs/discrepancias.md) |
+| Objetivos, actores y alcance | [Producto](docs/product.md) |
+| Reservas, avales, listas de espera y asistencia | [Reglas de operación](docs/operations.md) |
+| Software, datos, permisos y API | [Arquitectura](docs/architecture.md) |
+| Requisitos no funcionales, casos de prueba y evidencia del prototipo | [Validación](docs/validation.md) |
+| Diferencias y decisiones abiertas | [Discrepancias de SISINFO](docs/discrepancies.md) |
 | Páginas, pizarras y adjuntos de Confluence | [Índice de fuentes](docs/sisinfo/README.md) |
-| Trabajo con agentes de IA | [AGENTS.md](AGENTS.md) · [Harness](docs/harness-agentes.md) |
+| Trabajo con agentes de IA | [AGENTS.md](AGENTS.md) · [Harness](docs/agent-workflow.md) |
 
 ```powershell
-node tools/sisinfo.mjs verificar
-node tools/sisinfo.mjs buscar HU-15 RNF-04 CP-14
+npm run verify:sisinfo
+node tools/sisinfo.mjs search HU-15 RNF-04 CP-14
 ```
 
-Los comandos requieren Node.js y consultan la copia local. Las pruebas de producto tienen su propio estado en la [matriz de casos](docs/sisinfo/matriz-casos-prueba.md).
+Los comandos requieren Node.js y consultan la copia local. Las pruebas de producto tienen su propio estado en la [matriz de casos](docs/sisinfo/test-case-matrix.md).

@@ -7,15 +7,15 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const corpus = resolve(root, 'docs', 'sisinfo');
 const indexes = {
   HU: ['product-backlog.md', /^###\s+(HU-\d{2,})\b/],
-  RNF: ['matriz-rnf.md', /^\|\s*(RNF-\d{2,})\b/],
-  CP: ['matriz-casos-prueba.md', /^\|\s*(CP-\d{2,})\s*\|/],
+  RNF: ['non-functional-requirements.md', /^\|\s*(RNF-\d{2,})\b/],
+  CP: ['test-case-matrix.md', /^\|\s*(CP-\d{2,})\s*\|/],
 };
 
 function inside(base, name) {
   const target = resolve(base, name);
   const offset = relative(base, target);
   if (isAbsolute(name) || isAbsolute(offset) || offset === '..' || offset.startsWith(`..${sep}`)) {
-    throw new Error(`Ruta fuera del directorio permitido: ${name}`);
+    throw new Error(`Path outside the allowed directory: ${name}`);
   }
   return target;
 }
@@ -28,7 +28,7 @@ async function readIndexes() {
     for (const [start, line] of lines.entries()) {
       const id = line.match(pattern)?.[1];
       if (!id) continue;
-      if (entries.has(id)) throw new Error(`Identificador duplicado: ${id}`);
+      if (entries.has(id)) throw new Error(`Duplicate ID: ${id}`);
       let end = start + 1;
       if (kind === 'HU') {
         while (end < lines.length && !/^(?:#{1,3}\s|---\s*$)/.test(lines[end])) end++;
@@ -37,7 +37,7 @@ async function readIndexes() {
       entries.set(id, { id, kind, body, file, line: start + 1 });
       count++;
     }
-    if (!count) throw new Error(`Sin entradas ${kind} en ${file}`);
+    if (!count) throw new Error(`No ${kind} entries in ${file}`);
   }
   return entries;
 }
@@ -48,7 +48,7 @@ function search(entries, ids) {
     const id = query.trim().toUpperCase();
     const entry = entries.get(id);
     if (!entry) {
-      console.error(`${id}: sin ficha en SISINFO. Consulta docs/discrepancias.md.`);
+      console.error(`${id}: no entry in SISINFO. See docs/discrepancies.md.`);
       missing = true;
       continue;
     }
@@ -57,7 +57,7 @@ function search(entries, ids) {
       const cases = [...entries.values()].filter(
         (item) => item.kind === 'CP' && item.body.split('|')[2].match(/\bRNF-\d+\b/g)?.includes(id),
       );
-      console.log(`Casos que citan ${id}: ${cases.map((item) => item.id).join(', ') || 'sin referencia explícita'}`);
+      console.log(`Test cases citing ${id}: ${cases.map((item) => item.id).join(', ') || 'none'}`);
     }
   }
   if (missing) process.exitCode = 1;
@@ -74,35 +74,35 @@ async function markdownFiles(directory) {
 }
 
 async function verify(entries) {
-  const inventory = JSON.parse(await readFile(resolve(corpus, 'inventario.json'), 'utf8'));
-  const { fuentes, adjuntos } = inventory;
-  if (inventory.espacio !== 'S' || !fuentes.length) throw new Error('Inventario de SISINFO inválido');
+  const inventory = JSON.parse(await readFile(resolve(corpus, 'inventory.json'), 'utf8'));
+  const { space, sources, attachments } = inventory;
+  if (space !== 'S' || !sources.length) throw new Error('Invalid SISINFO inventory');
 
-  const sourceIds = new Set(fuentes.map((entry) => entry.id));
+  const sourceIds = new Set(sources.map((entry) => entry.id));
   const ids = new Set();
   const paths = new Set();
-  for (const item of [...fuentes, ...adjuntos]) {
+  for (const item of [...sources, ...attachments]) {
     if (!/^\d+$/.test(item.id) || ids.has(item.id) || paths.has(item.path)) {
-      throw new Error(`Identificador o ruta duplicados o inválidos: ${item.id} (${item.path})`);
+      throw new Error(`Duplicate or invalid ID or path: ${item.id} (${item.path})`);
     }
     ids.add(item.id);
     paths.add(item.path);
     if (item.owner && !sourceIds.has(item.owner)) {
-      throw new Error(`El adjunto ${item.id} apunta a una página ausente: ${item.owner}`);
+      throw new Error(`Attachment ${item.id} references a missing page: ${item.owner}`);
     }
     const bytes = await readFile(inside(corpus, item.path));
     const value = ['.md', '.svg'].includes(extname(item.path))
       ? bytes.toString('utf8').replace(/\r\n/g, '\n')
       : bytes;
     const sha256 = createHash('sha256').update(value).digest('hex');
-    if (sha256 !== item.sha256) throw new Error(`Huella distinta en docs/sisinfo/${item.path}`);
+    if (sha256 !== item.sha256) throw new Error(`Checksum mismatch in docs/sisinfo/${item.path}`);
   }
 
   for (const entry of entries.values()) {
     if (entry.kind !== 'CP') continue;
     const references = entry.body.split('|')[2].match(/\bRNF-\d+\b/g) ?? [];
     for (const id of references) {
-      if (!entries.has(id)) throw new Error(`${entry.id} cita un RNF ausente: ${id}`);
+      if (!entries.has(id)) throw new Error(`${entry.id} references a missing RNF: ${id}`);
     }
   }
 
@@ -115,24 +115,24 @@ async function verify(entries) {
       try {
         await access(inside(root, relative(root, resolve(dirname(file), path))));
       } catch {
-        throw new Error(`Enlace local sin destino en ${relative(root, file)}: ${link}`);
+        throw new Error(`Broken local link in ${relative(root, file)}: ${link}`);
       }
     }
   }
 
   const counts = {};
   for (const { kind } of entries.values()) counts[kind] = (counts[kind] ?? 0) + 1;
-  console.log(`SISINFO verificado: ${fuentes.length} fuentes, ${adjuntos.length} adjuntos, ${counts.HU} HU, ${counts.RNF} RNF y ${counts.CP} CP.`);
+  console.log(`SISINFO verified: ${sources.length} sources, ${attachments.length} attachments, ${counts.HU} HU, ${counts.RNF} RNF, and ${counts.CP} CP.`);
 }
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
-  if (command === 'buscar' && args.length) {
+  if (command === 'search' && args.length) {
     search(await readIndexes(), args);
-  } else if (command === 'verificar' && !args.length) {
+  } else if (command === 'verify' && !args.length) {
     await verify(await readIndexes());
   } else {
-    console.log('Uso: node tools/sisinfo.mjs verificar | buscar HU-15 RNF-04 CP-14');
+    console.log('Usage: node tools/sisinfo.mjs verify | search HU-15 RNF-04 CP-14');
     if (command && command !== '--help') process.exitCode = 1;
   }
 }
