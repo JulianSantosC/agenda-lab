@@ -1,6 +1,10 @@
+import { createHash, randomBytes } from "node:crypto";
+import { type INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { sql } from "kysely";
+import request from "supertest";
 import { DatabaseService } from "../src/infrastructure/database/database.service";
+import { CatalogModule } from "../src/modules/catalog/catalog.module";
 import { AvailabilityService } from "../src/modules/scheduling/domain/availability.service";
 import { SchedulingModule } from "../src/modules/scheduling/scheduling.module";
 
@@ -9,6 +13,7 @@ const describeWithPostgres = connectionString ? describe : describe.skip;
 
 describeWithPostgres("Availability with PostgreSQL", () => {
   let database: DatabaseService;
+  let app: INestApplication;
   let availability: AvailabilityService;
   let laboratoryId: string;
   let date: string;
@@ -21,6 +26,20 @@ describeWithPostgres("Availability with PostgreSQL", () => {
   let userId: string;
   let openSlotId: string;
   let laterSlotId: string;
+  let studentId: string;
+
+  async function sessionCookie(accountId: string, idleMinutes = 0, lifetimeMinutes = 60, revoked = false) {
+    const token = randomBytes(32).toString("base64url");
+    const hash = createHash("sha256").update(token).digest("hex");
+    await sql`
+      insert into public.sessions (user_id, token_hash, last_activity_at, expires_at, revoked_at)
+      values (
+        ${accountId}, ${hash}, now() - ${idleMinutes} * interval '1 minute',
+        now() + ${lifetimeMinutes} * interval '1 minute', case when ${revoked} then now() end
+      )
+    `.execute(database.db);
+    return `agendalab_session=${token}`;
+  }
   let blockedSlotId: string;
 
   const at = (day: string, time: string) => new Date(`${day}T${time}:00-05:00`);
@@ -54,9 +73,12 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       if (previousUrl === undefined) delete process.env.DATABASE_URL;
       else process.env.DATABASE_URL = previousUrl;
     }
-    const module = await Test.createTestingModule({ imports: [SchedulingModule] })
+    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule] })
       .overrideProvider(DatabaseService).useValue(database).compile();
     availability = module.get(AvailabilityService);
+    app = module.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
+    await app.init();
 
     const { rows: [fixture] } = await sql<{
       id: string;
@@ -84,6 +106,16 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       from laboratory
     `.execute(database.db);
     ({ id: laboratoryId, user_id: userId, date, next_date: nextDate, out_of_window_date: outOfWindowDate } = fixture);
+
+    const { rows: [student] } = await sql<{ id: string }>`
+      with role as (
+        insert into public.roles (name) values ('student') returning id
+      )
+      insert into public.users (public_id, full_name, email, google_id, role_id)
+      select gen_random_uuid(), 'Availability Student', 'availability.student@unal.edu.co', 'fixture-student', id
+      from role returning id
+    `.execute(database.db);
+    studentId = student.id;
 
     const { rows } = await sql<{ id: string; activity_id: string; code: string }>`
       with activities as (
@@ -140,7 +172,71 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     await createReservation(await createSlot(otherRuleId, date, "15:00", "16:00"), null, "confirmed");
   });
 
-  afterAll(async () => database?.onApplicationShutdown());
+  afterAll(async () => {
+    if (app) await app.close();
+    else await database?.onApplicationShutdown();
+  });
+
+  it("protects the public HTTP contract and lists only bookable slots", async () => {
+    const endpoint = `/laboratories/${laboratoryId}/availability`;
+    const query = {
+      activityId: selectedActivityId,
+      from: date,
+      to: nextDate,
+    };
+    const http = request(app.getHttpServer());
+
+    await http.get(endpoint).query(query).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(studentId, 30)).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(studentId, 0, -1)).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(studentId, 0, 60, true)).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(userId)).expect(403);
+    const cookie = await sessionCookie(studentId, 25);
+    await http.get(endpoint).query(query).set("Cookie", cookie).expect(403);
+
+    await sql`
+      with policies as (
+        insert into public.data_policies (name, file_path, hash, version, is_current)
+        values ('Fixture policy', 'fixture', repeat('0', 64), '1', false),
+          ('Fixture policy', 'fixture', repeat('1', 64), '2', true)
+        returning id, is_current
+      )
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${studentId}, id from policies where not is_current
+    `.execute(database.db);
+    await http.get(endpoint).query(query).set("Cookie", cookie).expect(403);
+    await sql`
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${studentId}, id from public.data_policies where is_current
+    `.execute(database.db);
+
+    await http.get(endpoint).query({ ...query, from: "2026-02-30" }).set("Cookie", cookie).expect(400);
+    await http.get(endpoint).query({ ...query, attendees: 32768 }).set("Cookie", cookie).expect(400);
+    await http.get(endpoint).query({ ...query, to: date }).set("Cookie", cookie).expect(400);
+    await http.get("/catalog/activities").set("Cookie", cookie).expect(200).expect(({ body }) => {
+      expect(body).toEqual(expect.arrayContaining([expect.objectContaining({
+        laboratoryId, id: selectedActivityId, minAttendees: 2, maxAttendees: 12,
+      })]));
+    });
+    await http.get(`/laboratories/${laboratoryId}/activities/${selectedActivityId}`)
+      .set("Cookie", cookie).expect(200);
+    await http.get(`/laboratories/900/activities/${selectedActivityId}`).set("Cookie", cookie).expect(404);
+
+    await http.get(endpoint).query(query).set("Cookie", cookie)
+      .expect("Cache-Control", "private, no-store").expect(200).expect(({ body }) => {
+        expect(body.slots).toHaveLength(3);
+        expect(body.slots[0]).toMatchObject({ id: openSlotId, availableAttendees: 5 });
+        expect(body.slots[1].availableAttendees).toBe(2);
+        expect(body.slots[2].id).toBe(laterSlotId);
+        expect(body.nextAvailableDate).toBeNull();
+      });
+    await http.get(endpoint).query({ ...query, attendees: 6 }).set("Cookie", cookie)
+      .expect(200).expect(({ body }) => {
+        expect(body.slots.map(({ id }: { id: string }) => id)).toEqual([laterSlotId]);
+      });
+    await http.get(endpoint).query({ ...query, from: nextDate, to: outOfWindowDate, attendees: 13 })
+      .set("Cookie", cookie).expect(200, { slots: [], nextAvailableDate: null });
+  });
 
   it("filters physical occupancy, activity limits, maintenance and approval holds", async () => {
     const result = await availability.list({

@@ -1,0 +1,124 @@
+import { createHash, randomBytes } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import { Client } from "pg";
+
+const output = process.argv[2];
+const connectionString = process.env.AVAILABILITY_TEST_DATABASE_URL;
+if (!output || !connectionString) {
+  throw new Error("Set AVAILABILITY_TEST_DATABASE_URL and pass the output JSON path.");
+}
+const url = new URL(connectionString);
+const fixtureDatabases = ["/availability_browser_fixture", "/availability_journey_fixture"];
+if (!fixtureDatabases.includes(url.pathname) || !["localhost", "127.0.0.1"].includes(url.hostname)) {
+  throw new Error("Use a local availability_browser_fixture or availability_journey_fixture database.");
+}
+
+const client = new Client({ connectionString });
+await client.connect();
+try {
+  await client.query("begin");
+  const { rows: accounts } = await client.query(`
+    with role as (
+      insert into public.roles (name) values ('student') returning id
+    )
+    insert into public.users (public_id, full_name, email, google_id, role_id)
+    select gen_random_uuid(), 'Fixture student ' || number, 'fixture' || number || '@unal.edu.co',
+      'fixture-' || number, role.id
+    from role cross join generate_series(1, 100) number
+    returning id
+  `);
+  const accountIds = accounts.map(({ id }) => id);
+  const tokens = accountIds.slice(0, 20).map(() => randomBytes(32).toString("base64url"));
+  const hashes = tokens.map((token) => createHash("sha256").update(token).digest("hex"));
+  await client.query(`
+    insert into public.sessions (user_id, token_hash, expires_at)
+    select id, hash, now() + interval '2 hours'
+    from unnest($1::bigint[], $2::text[]) as session (id, hash)
+  `, [accountIds.slice(0, 20), hashes]);
+  await client.query(`
+    with policy as (
+      insert into public.data_policies (name, version, file_path, hash, is_current)
+      values ('Fixture policy', '1', 'fixture', repeat('f', 64), true)
+      returning id
+    )
+    insert into public.policy_acceptances (user_id, data_policy_id)
+    select account, policy.id from policy cross join unnest($1::bigint[]) as account
+  `, [accountIds]);
+  const { rows: [laboratory] } = await client.query(`
+    insert into public.laboratories
+      (code, name, location, admin_id, max_capacity, daily_reservation_limit, schema_name)
+    values ('fixture', 'Laboratorio ficticio', 'Bogotá', $1, 60, 2, 'availability_fixture')
+    returning id
+  `, [accountIds[0]]);
+  const { rows: rules } = await client.query(`
+    with activities as (
+      insert into availability_fixture.activities (code, name, description)
+      values ('machining', 'Mecanizado de prueba', 'Practique el mecanizado de piezas.'),
+        ('cutting', 'Corte de prueba', 'Actividad que comparte el laboratorio.'),
+        ('load', 'Actividad de carga', 'Actividad para medir la disponibilidad.')
+      returning id, code
+    ), rules as (
+      insert into availability_fixture.activity_rules
+        (activity_id, version, duration, min_participants, max_participants, max_booking_notice_minutes)
+      select id, 1, case when code = 'load' then 30 else 60 end, 2,
+        case when code = 'cutting' then 60 else 6 end, 20160
+      from activities
+      returning id, activity_id
+    )
+    select rules.id, activity_id, code
+    from rules join activities on activities.id = rules.activity_id
+  `);
+  const machining = rules.find(({ code }) => code === "machining");
+  const cutting = rules.find(({ code }) => code === "cutting");
+  const load = rules.find(({ code }) => code === "load");
+  const { rows: [dates] } = await client.query(`
+    select tomorrow::text as first, (date_trunc('week', tomorrow)::date + 7)::text as next,
+      (tomorrow + 7)::text as end
+    from (select (now() at time zone 'America/Bogota')::date + 1 as tomorrow) clock
+  `);
+  await client.query(`
+    insert into availability_fixture.time_slots (activity_rule_id, date, start_time, end_time, slot_limit)
+    values ($1, $3, '21:00', '22:00', 3), ($1, $3, '22:00', '23:00', 3),
+      ($1, $4, '21:00', '22:00', 3), ($2, $3, '21:00', '22:00', 3)
+  `, [machining.id, cutting.id, dates.first, dates.next]);
+  await client.query(`
+    insert into availability_fixture.blocks (activity_id, start_date, end_date, reason, status)
+    values ($1, ($2::date + time '22:00') at time zone 'America/Bogota',
+      ($2::date + time '23:00') at time zone 'America/Bogota', 'Mantenimiento ficticio', 'scheduled')
+  `, [machining.activity_id, dates.first]);
+  await client.query(`
+    insert into availability_fixture.reservations (user_id, time_slot_id, status, registered_attendees)
+    select $1, id, 'confirmed', 56
+    from availability_fixture.time_slots where activity_rule_id = $2
+  `, [accountIds[0], cutting.id]);
+  await client.query(`
+    with slots as (
+      insert into availability_fixture.time_slots (activity_rule_id, date, start_time, end_time, slot_limit)
+      select $1, $2::date + (n / 28), time '06:00' + (n % 28) * interval '30 minutes',
+        time '06:30' + (n % 28) * interval '30 minutes', 10
+      from generate_series(0, 195) n
+      returning id
+    ), numbered as (
+      select id, row_number() over (order by id) as position from slots
+    )
+    insert into availability_fixture.reservations (user_id, time_slot_id, status, registered_attendees)
+    select ($3::bigint[])[(reservation % 100) + 1], numbered.id, 'confirmed', 2
+    from generate_series(0, 998) reservation
+    join numbered on numbered.position = (reservation % 196) + 1
+  `, [load.id, dates.first, accountIds]);
+  await client.query("commit");
+  await writeFile(output, JSON.stringify({
+    laboratoryId: laboratory.id,
+    activityId: machining.activity_id,
+    loadActivityId: load.activity_id,
+    from: dates.first,
+    to: dates.end,
+    nextAvailableDate: dates.next,
+    tokens,
+  }, null, 2), { flag: "wx" });
+} catch (error) {
+  await client.query("rollback");
+  throw error;
+} finally {
+  await client.end();
+}
