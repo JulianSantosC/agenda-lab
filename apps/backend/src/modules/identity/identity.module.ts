@@ -13,11 +13,14 @@ import {
   KyselyOidcTransactionsRepository,
 } from './persistence/kysely-oidc-transactions.repository.js';
 
+import { GoogleOidcAuthService } from './domain/use-cases/google-oidc-auth.service.js';
+
 @Module({
   imports: [DatabaseModule],
 
   providers: [
-    GoogleOidcClient,
+    GoogleOidcClient, // Generate the authorization URL and the OIDC security values.
+    GoogleOidcAuthService, // Orchestrate the login process and save the transaction in the database.
 
     // Registers the implementation that uses PostgreSQL and Kysely.
     KyselyOidcTransactionsRepository,

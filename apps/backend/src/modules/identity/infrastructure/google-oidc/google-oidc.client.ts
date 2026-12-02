@@ -44,7 +44,7 @@ export class GoogleOidcClient {
         return this.configuration;
     }
 
-    // Don't send to frontend, only used for testing purposes.
+    // Generate the authorization URL and the OIDC security values.
     async createAuthorizationRequest(): Promise<GoogleAuthorizationRequest> {
         const oidc = await import('openid-client');
         const config = getGoogleOidcConfig();

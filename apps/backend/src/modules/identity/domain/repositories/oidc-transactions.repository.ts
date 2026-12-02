@@ -18,6 +18,7 @@ export interface ConsumedOidcTransaction {
 // Esta clase abstracta funciona como contrato y como token de inyección
 // para que NestJS pueda utilizar cualquier implementación del repositorio.
 export abstract class OidcTransactionsRepository {
+  // función del create: Guardar una nueva transacción OIDC.
   abstract create(
     transaction: CreateOidcTransaction,
   ): Promise<void>;
