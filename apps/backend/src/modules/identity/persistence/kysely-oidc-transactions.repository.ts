@@ -2,13 +2,13 @@
 import { Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 
-import { DatabaseService } from '../../../infrastructure/database/database.service.js';
+import { DatabaseService } from '../../../infrastructure/database/database.service';
 
 import {
   OidcTransactionsRepository,
   type CreateOidcTransaction,
   type ConsumedOidcTransaction,
-} from '../domain/repositories/oidc-transactions.repository.js';
+} from '../domain/repositories/oidc-transactions.repository';
 
 @Injectable()
 export class KyselyOidcTransactionsRepository

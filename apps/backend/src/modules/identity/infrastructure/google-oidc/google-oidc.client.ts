@@ -80,4 +80,43 @@ export class GoogleOidcClient {
             codeVerifier,
         };
     }
+
+    // Complete the authentication flow after Google redirects the user.
+    async completeAuthorizationRequest(
+    callbackParameters: URLSearchParams, // Receives the parameters that Google sent to the callback.
+        transaction: {
+            state: string;
+            nonce: string;
+            codeVerifier: string;
+        },
+    ) {
+        const oidc = await import('openid-client');
+        const config = getGoogleOidcConfig();
+        const oidcConfiguration = await this.getConfiguration();
+
+        // Build the callback URL using our registered redirect URI.
+        const callbackUrl = new URL(config.redirectUri);
+        callbackUrl.search = callbackParameters.toString();
+
+        // Exchange the authorization code and validate OIDC security values.
+        const tokens = await oidc.authorizationCodeGrant(
+            oidcConfiguration,
+            callbackUrl,
+            {
+                expectedState: transaction.state, // Verify that the response corresponds to the original login session.
+                expectedNonce: transaction.nonce, // Check the nonce within the ID Token.
+                pkceCodeVerifier: transaction.codeVerifier, // Allows for the completion of the PKCE validation.
+            },
+        );
+
+        // Obtain claims from the validated ID Token.
+        const claims = tokens.claims();
+
+        if (!claims) {
+            throw new Error('Google did not return a valid ID Token.');
+        }
+
+        return claims;
+    }
+    
 }

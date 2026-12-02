@@ -10,11 +10,11 @@ Five goals:
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 
-import { GoogleOidcClient } from '../../infrastructure/google-oidc/google-oidc.client.js';
+import { GoogleOidcClient } from '../../infrastructure/google-oidc/google-oidc.client';
 
 import {
   OidcTransactionsRepository,
-} from '../repositories/oidc-transactions.repository.js';
+} from '../repositories/oidc-transactions.repository';
 
 // Each login attempt remains valid for five minutes.
 const OIDC_TRANSACTION_TTL_MS = 5 * 60 * 1000;

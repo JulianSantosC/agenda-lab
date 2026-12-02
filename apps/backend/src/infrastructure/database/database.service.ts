@@ -27,9 +27,9 @@ export class DatabaseService implements OnApplicationShutdown {
 
     const pool = new Pool({
       ...connection,
-      connectionTimeoutMillis: 2000,
-      statement_timeout: 2000,
-      query_timeout: 2500,
+      connectionTimeoutMillis: 10000,
+      statement_timeout: 10000,
+      query_timeout: 10000,
     });
     pool.on("error", () => this.logger.warn("An idle PostgreSQL connection was lost."));
     this.db = new Kysely({ dialect: new PostgresDialect({ pool }) });
