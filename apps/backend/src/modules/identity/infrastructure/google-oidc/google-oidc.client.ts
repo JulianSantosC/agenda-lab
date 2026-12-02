@@ -1,5 +1,5 @@
-
-/* Goal of the file:
+/* It connects to Google and generate the necessary data to start the authentication
+Goals
 Discover Google’s endpoints and metadata.
 Configure our OAuth client.
 Generate authorization requests.
