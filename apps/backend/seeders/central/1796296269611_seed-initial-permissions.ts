@@ -10,7 +10,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
             'identity.profile.read',
             'Consultar perfil',
             'Permite consultar la información del perfil del usuario autenticado.'
-        ),
+        )
         ON CONFLICT (code) DO NOTHING;
     `);
 }
