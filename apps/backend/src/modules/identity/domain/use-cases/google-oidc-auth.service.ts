@@ -7,7 +7,7 @@ Five goals:
 5. Return the URL to which the user should be redirected.
 */
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { GoogleOidcClient } from '../../infrastructure/google-oidc/google-oidc.client';
@@ -57,6 +57,56 @@ export class GoogleOidcAuthService {
       cookieMaxAge: OIDC_TRANSACTION_TTL_MS,
     };
   }
+
+
+  // Complete the login process after Google's callback.
+  async completeLogin(
+    callbackParameters: URLSearchParams,
+    browserBinding: string,
+  ) {
+    // Retrieve the state returned by Google.
+    const state = callbackParameters.get('state');
+
+    if (!state) {
+      throw new UnauthorizedException('Missing OIDC state.');
+    }
+
+    // Hash the values to look up the original transaction.
+    const stateHash = this.hashValue(state); // Reproduce the hash of the state that we saved in the database to find the transaction.
+    const browserBindingHash = this.hashValue(browserBinding);
+
+    // Consume the transaction (validate the data and invalidate it, so it cannot be reused)
+    const transaction = await this.transactionsRepository.consume(
+      stateHash,
+      browserBindingHash,
+    );
+
+    if (!transaction) {
+      throw new UnauthorizedException(
+        'Invalid, expired or already consumed OIDC transaction.',
+      );
+    }
+
+    // Handle case when the user cancel the login process in the Google page and return to our callback endpoint with an error
+    if (callbackParameters.has('error')) {
+      throw new UnauthorizedException(
+        'Google authorization was cancelled or denied.',
+      );
+    }
+
+    // Exchange the authorization code and validate the OIDC response.
+    const claims = await this.googleOidcClient.completeAuthorizationRequest(
+      callbackParameters,
+      {
+        state, // Which try is this? The one that we saved in the database, and that we are now validating.
+        nonce: transaction.nonce,
+        codeVerifier: transaction.code_verifier,
+      },
+    );
+
+    return claims;
+  }
+
 
   // SHA-256 produces a fixed-length hexadecimal hash.
   private hashValue(value: string): string {

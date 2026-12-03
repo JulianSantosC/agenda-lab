@@ -99,7 +99,7 @@ export class GoogleOidcClient {
         callbackUrl.search = callbackParameters.toString();
 
         // Exchange the authorization code and validate OIDC security values.
-        const tokens = await oidc.authorizationCodeGrant(
+        const tokens = await oidc.authorizationCodeGrant( // Exchange the code for the tokens.
             oidcConfiguration,
             callbackUrl,
             {
@@ -110,7 +110,7 @@ export class GoogleOidcClient {
         );
 
         // Obtain claims from the validated ID Token.
-        const claims = tokens.claims();
+        const claims = tokens.claims(); // Retrieves data from the validated ID Token.
 
         if (!claims) {
             throw new Error('Google did not return a valid ID Token.');

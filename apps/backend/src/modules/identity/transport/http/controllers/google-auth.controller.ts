@@ -1,8 +1,14 @@
-
-import { Controller, Get, Res } from '@nestjs/common';
-import type { Response } from 'express';
-
 import { GoogleOidcAuthService } from '../../../domain/use-cases/google-oidc-auth.service';
+
+import {
+  Controller,
+  Get,
+  Res,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+import type { Request, Response } from 'express';
 
 @Controller('auth')
 export class GoogleAuthController {
@@ -30,4 +36,60 @@ export class GoogleAuthController {
     // Redirect the browser to Google's authorization page. (callback in this case)
     return response.redirect(login.authorizationUrl);
   }
+
+  
+  @Get('google/callback')
+  async completeGoogleLogin(
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    // Read the parameters returned by Google.
+    const callbackParameters = new URL(
+      request.originalUrl,
+      'http://localhost',
+    ).searchParams;
+
+    const state = callbackParameters.get('state');
+
+    if (!state) {
+      throw new UnauthorizedException('Missing OIDC state.');
+    }
+
+    // Retrieve the browser-binding cookie for this transaction.
+    const cookieName = `oidc_binding_${state}`;
+    const browserBinding = request.cookies?.[cookieName];
+
+    if (!browserBinding) {
+      throw new UnauthorizedException(
+        'Missing browser-binding cookie.',
+      );
+    }
+
+    // Clear the cookie after retrieving its value.
+    response.clearCookie(cookieName, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/auth/google/callback',
+    });
+
+    // Complete the authentication process.
+    const claims = await this.googleOidcAuthService.completeLogin(
+      callbackParameters,
+      browserBinding,
+    );
+
+    // Return the verified identity information.
+    return response.status(200).json({
+      message: 'Google authentication completed successfully.',
+      user: {
+        sub: claims.sub,
+        email: claims.email,
+        emailVerified: claims.email_verified,
+        name: claims.name,
+        picture: claims.picture,
+      },
+    });
+  }
+
 }
