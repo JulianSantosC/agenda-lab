@@ -1,4 +1,4 @@
-import { GoogleOidcAuthService } from '../../../domain/use-cases/google-oidc-auth.service';
+import { GoogleOidcAuthService } from '../../../domain/services/google-oidc-auth.service';
 
 import {
   Controller,
@@ -73,21 +73,21 @@ export class GoogleAuthController {
       path: '/auth/google/callback',
     });
 
-    // Complete the authentication process.
-    const claims = await this.googleOidcAuthService.completeLogin(
+    // Complete the Google authentication process and resolve
+    // the corresponding AgendaLab user.
+    const user = await this.googleOidcAuthService.completeLogin(
       callbackParameters,
       browserBinding,
     );
 
-    // Return the verified identity information.
+    // Return only the public user information for testing purposes.
     return response.status(200).json({
       message: 'Google authentication completed successfully.',
       user: {
-        sub: claims.sub,
-        email: claims.email,
-        emailVerified: claims.email_verified,
-        name: claims.name,
-        picture: claims.picture,
+        publicId: user.public_id,
+        email: user.email,
+        fullName: user.full_name,
+        photoUrl: user.photo_url,
       },
     });
   }

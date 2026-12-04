@@ -4,18 +4,22 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../infrastructure/database/database.module';
 
 import { GoogleOidcClient } from './infrastructure/google-oidc/google-oidc.client';
-
 import {
   OidcTransactionsRepository,
 } from './domain/repositories/oidc-transactions.repository';
-
 import {
   KyselyOidcTransactionsRepository,
 } from './persistence/kysely-oidc-transactions.repository';
-
-import { GoogleOidcAuthService } from './domain/use-cases/google-oidc-auth.service';
-
+import { GoogleOidcAuthService } from './domain/services/google-oidc-auth.service';
 import { GoogleAuthController } from './transport/http/controllers/google-auth.controller';
+
+import { UsersRepository } from './domain/repositories/users.repository';
+import { RolesRepository } from './domain/repositories/roles.repository';
+
+import { KyselyUsersRepository } from './persistence/kysely-users.repository';
+import { KyselyRolesRepository } from './persistence/kysely-roles.repository';
+
+import { UserIdentityService } from './domain/services/user-identity.service';
 
 @Module({
   imports: [DatabaseModule], // Bring functionalities from the DatabaseModule to this module
@@ -29,6 +33,7 @@ import { GoogleAuthController } from './transport/http/controllers/google-auth.c
   providers: [  // No one outside of Identity can see it
     GoogleOidcClient, // Generate the authorization URL and the OIDC security values.
     GoogleOidcAuthService, // Orchestrate the login process and save the transaction in the database.
+    UserIdentityService, // Resolve Google identities into AgendaLab users.
 
     // Registers the implementation that uses PostgreSQL and Kysely.
     KyselyOidcTransactionsRepository,
@@ -38,6 +43,15 @@ import { GoogleAuthController } from './transport/http/controllers/google-auth.c
     {
       provide: OidcTransactionsRepository, // The database contract that were imported
       useExisting: KyselyOidcTransactionsRepository, // give the kysely implementation when someone asks for the abstract (Oidc...)contract
+    },
+
+    {
+      provide: UsersRepository, // Abstrac class that defines the contract for user data operations
+      useClass: KyselyUsersRepository, // The concrete implementation class that uses Kysely and PostgreSQL
+    },
+    {
+      provide: RolesRepository, // Abstract class that defines the contract for role data operations
+      useClass: KyselyRolesRepository, // The concrete implementation class that uses Kysely and PostgreSQL
     },
   ],
 
