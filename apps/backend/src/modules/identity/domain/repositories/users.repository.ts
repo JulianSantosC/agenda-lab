@@ -1,4 +1,4 @@
-// The user record returned by the repository
+// Defines contracts for the operations that a use-cases can ask.
 export type User = {
   id: string;
   public_id: string;
@@ -33,7 +33,9 @@ export abstract class UsersRepository {
   abstract findByEmail(email: string): Promise<User | null>;
 
   // Register the user when they log in for the first time, or update their information if they already exist
-  abstract create(user: CreateUser): Promise<User>;
+  // Returns null if a user with the same email or Google sub
+  // already exists.
+  abstract create(user: CreateUser): Promise<User | null>;
 
   // Update the last login timestamp for the user
   abstract updateLastLogin(userId: string): Promise<void>;

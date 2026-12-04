@@ -7,6 +7,13 @@ Five goals:
 5. Return the URL to which the user should be redirected.
 */
 
+/*
+ * Manages the Google OIDC authentication flow.
+ * Creates and validates secure login transactions,
+ * verifies Google's authentication response and
+ * resolves the authenticated identity into a local user.
+ */
+
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -16,6 +23,8 @@ import {
   OidcTransactionsRepository,
 } from '../repositories/oidc-transactions.repository';
 
+import { UserIdentityService } from './user-identity.service';
+
 // Each login attempt remains valid for five minutes.
 const OIDC_TRANSACTION_TTL_MS = 5 * 60 * 1000;
 
@@ -24,6 +33,7 @@ export class GoogleOidcAuthService {
   constructor(
     private readonly googleOidcClient: GoogleOidcClient,
     private readonly transactionsRepository: OidcTransactionsRepository,
+    private readonly userIdentityService: UserIdentityService,
   ) {}
 
   async startLogin() {
@@ -104,7 +114,35 @@ export class GoogleOidcAuthService {
       },
     );
 
-    return claims;
+    // Resolve the verified Google identity into a local AgendaLab user.
+    // Existing users retain their assigned role, while new users
+    // receive the default student role.
+    // const user = await this.userIdentityService.resolveUser(claims);
+    
+    // Validate the required identity claims before resolving the local user.
+    if (
+      typeof claims.email !== 'string' ||
+      typeof claims.name !== 'string' ||
+      claims.email_verified !== true
+    ) {
+      throw new UnauthorizedException(
+        'Missing or invalid Google identity claims.',
+      );
+    }
+
+    // Map Google's OIDC claims to our internal identity model.
+    const user = await this.userIdentityService.resolveUser({
+      sub: claims.sub,
+      email: claims.email,
+      emailVerified: claims.email_verified,
+      fullName: claims.name,
+      photoUrl: typeof claims.picture === 'string'
+        ? claims.picture
+        : null,
+    });
+
+    return user;
+
   }
 
 
