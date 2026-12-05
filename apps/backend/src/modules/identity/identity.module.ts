@@ -25,6 +25,8 @@ import { KyselySessionsRepository } from './persistence/kysely-sessions.reposito
 import { SessionService } from './domain/services/session.service';
 import { SessionAuthGuard } from './transport/http/guards/session-auth.guard';
 
+import { APP_GUARD } from '@nestjs/core';
+
 @Module({
   imports: [DatabaseModule], // Bring functionalities from the DatabaseModule to this module
   // Only modules, the services can't be imported
@@ -40,6 +42,11 @@ import { SessionAuthGuard } from './transport/http/guards/session-auth.guard';
     SessionService, // Manage application session lifecycle
     UserIdentityService, // Resolve Google identities into AgendaLab users.
     SessionAuthGuard, // Validate the application session and attach the authenticated identity to the request.
+    // Applies the session authentication guard globally.
+    {
+      provide: APP_GUARD,
+      useExisting: SessionAuthGuard,
+    },
 
     // Registers the implementation that uses PostgreSQL and Kysely.
     KyselyOidcTransactionsRepository,
