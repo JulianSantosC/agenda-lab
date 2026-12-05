@@ -23,8 +23,9 @@ async function bootstrap() {
   const options = new DocumentBuilder()
     .setTitle("AgendaLab API")
     .setVersion("0.1.0")
+    .addCookieAuth("agenda_lab_session")
     .build();
-    
+
   SwaggerModule.setup("docs", app, () => SwaggerModule.createDocument(app, options), {
     ui: false,
     raw: ["json"],

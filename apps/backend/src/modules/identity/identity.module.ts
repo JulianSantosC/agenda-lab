@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../../infrastructure/database/database.module';
+import { PrivacyModule } from '../privacy/privacy.module';
 
 import { GoogleOidcClient } from './infrastructure/google-oidc/google-oidc.client';
 import {
@@ -28,9 +29,10 @@ import { SessionController } from './transport/http/controllers/session.controll
 
 import { APP_GUARD } from '@nestjs/core';
 import { CsrfGuard } from './transport/http/guards/csrf.guard';
+import { StudentAccessGuard } from './transport/student-access.guard';
 
 @Module({
-  imports: [DatabaseModule], // Bring functionalities from the DatabaseModule to this module
+  imports: [DatabaseModule, PrivacyModule],
   // Only modules, the services can't be imported
   // Isn't transitive, so the modules that import IdentityModule won't have access to DatabaseModule
 
@@ -45,6 +47,7 @@ import { CsrfGuard } from './transport/http/guards/csrf.guard';
     UserIdentityService, // Resolve Google identities into AgendaLab users.
     SessionAuthGuard, // Validate the application session and attach the authenticated identity to the request.
     CsrfGuard,
+    StudentAccessGuard,
     // Global CSRF protection.
     {
       provide: APP_GUARD,
@@ -84,7 +87,11 @@ import { CsrfGuard } from './transport/http/guards/csrf.guard';
     GoogleOidcClient,
     OidcTransactionsRepository,
     GoogleOidcAuthService,
-    SessionAuthGuard
+    SessionAuthGuard,
+    StudentAccessGuard,
+    UserIdentityService,
+    RolesRepository,
+    PrivacyModule,
   ],
 })
 export class IdentityModule {}

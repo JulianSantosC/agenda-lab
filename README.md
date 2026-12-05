@@ -49,6 +49,7 @@ La [estructura y el registro de verificación](docs/scaffold.md) describen las d
 | Objetivos, actores y alcance | [Producto](docs/product.md) |
 | Reservas, avales, listas de espera y asistencia | [Reglas de operación](docs/operations.md) |
 | Software, datos, permisos y API | [Arquitectura](docs/architecture.md) |
+| Sistema de diseño, componentes y pantallas de Figma | [DESIGN.md](DESIGN.md) |
 | Requisitos no funcionales, casos de prueba y evidencia del prototipo | [Validación](docs/validation.md) |
 | Diferencias y decisiones abiertas | [Discrepancias de SISINFO](docs/discrepancies.md) |
 | Páginas, pizarras y adjuntos de Confluence | [Índice de fuentes](docs/sisinfo/README.md) |

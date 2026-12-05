@@ -1,4 +1,14 @@
 import { Module } from "@nestjs/common";
+import { DatabaseModule } from "../../infrastructure/database/database.module";
+import { IdentityModule } from "../identity/identity.module";
+import { AvailabilityService } from "./domain/availability.service";
+import { AvailabilityRepository } from "./persistence/availability.repository";
+import { AvailabilityController } from "./transport/availability.controller";
 
-@Module({})
+@Module({
+  imports: [DatabaseModule, IdentityModule],
+  controllers: [AvailabilityController],
+  providers: [AvailabilityService, AvailabilityRepository],
+  exports: [AvailabilityService],
+})
 export class SchedulingModule {}
