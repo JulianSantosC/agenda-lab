@@ -10,14 +10,45 @@ import {
 
 import type { Request, Response } from 'express';
 
+import { SessionService } from '../../../domain/services/session.service';
+
 @Controller('auth')
 export class GoogleAuthController {
   constructor(
     private readonly googleOidcAuthService: GoogleOidcAuthService,
+    private readonly sessionService: SessionService,
   ) {}
 
   @Get('google')
-  async startGoogleLogin(@Res() response: Response) {
+  async startGoogleLogin(@Req() request: Request, @Res() response: Response) {
+    // Check whether the browser already has a session token.
+    const token = request.cookies?.agenda_lab_session;
+
+    if (typeof token === 'string' && token) {
+      try {
+        // Validate and refresh the existing session.
+        await this.sessionService.validateSession(token);
+
+        // Avoid starting another OIDC authentication flow.
+        return response.status(200).json({
+          message: 'Ya tienes una sesión activa.',
+        });
+      } catch (error) {
+        // Only continue with login if the session is invalid (unauthorized).
+        if (!(error instanceof UnauthorizedException)) {
+          throw error;
+        }
+
+        // Remove the invalid session cookie.
+        response.clearCookie('agenda_lab_session', {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/',
+        });
+      }
+    }
+
     // Start the OIDC login process and persist its security transaction.
     const login = await this.googleOidcAuthService.startLogin();
 
@@ -52,7 +83,7 @@ export class GoogleAuthController {
     const state = callbackParameters.get('state');
 
     if (!state) {
-      throw new UnauthorizedException('Missing OIDC state.');
+      throw new UnauthorizedException('Falta el estado OIDC..');
     }
 
     // Retrieve the browser-binding cookie for this transaction.
@@ -61,7 +92,7 @@ export class GoogleAuthController {
 
     if (!browserBinding) {
       throw new UnauthorizedException(
-        'Missing browser-binding cookie.',
+        'Falta la cookie de vinculación del navegador..',
       );
     }
 
