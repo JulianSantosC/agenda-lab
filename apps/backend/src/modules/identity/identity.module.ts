@@ -27,6 +27,7 @@ import { SessionAuthGuard } from './transport/http/guards/session-auth.guard';
 import { SessionController } from './transport/http/controllers/session.controller';
 
 import { APP_GUARD } from '@nestjs/core';
+import { CsrfGuard } from './transport/http/guards/csrf.guard';
 
 @Module({
   imports: [DatabaseModule], // Bring functionalities from the DatabaseModule to this module
@@ -43,6 +44,12 @@ import { APP_GUARD } from '@nestjs/core';
     SessionService, // Manage application session lifecycle
     UserIdentityService, // Resolve Google identities into AgendaLab users.
     SessionAuthGuard, // Validate the application session and attach the authenticated identity to the request.
+    CsrfGuard,
+    // Global CSRF protection.
+    {
+      provide: APP_GUARD,
+      useExisting: CsrfGuard,
+    },
     // Applies the session authentication guard globally.
     {
       provide: APP_GUARD,

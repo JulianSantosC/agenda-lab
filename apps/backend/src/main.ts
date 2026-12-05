@@ -31,6 +31,19 @@ async function bootstrap() {
     jsonDocumentUrl: "/openapi.json",
   });
 
+  // Read the allowed frontend origins from environment variables.
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  // CORS validation
+  // Allow authorized frontends to send authenticated requests.
+  app.enableCors({
+    origin: allowedOrigins,
+    credentials: true,
+  });
+
   await app.listen(port, "127.0.0.1");
 }
 
