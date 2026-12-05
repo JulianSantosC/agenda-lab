@@ -24,6 +24,7 @@ import { SessionsRepository } from './domain/repositories/sessions.repository';
 import { KyselySessionsRepository } from './persistence/kysely-sessions.repository';
 import { SessionService } from './domain/services/session.service';
 import { SessionAuthGuard } from './transport/http/guards/session-auth.guard';
+import { SessionController } from './transport/http/controllers/session.controller';
 
 import { APP_GUARD } from '@nestjs/core';
 
@@ -33,7 +34,7 @@ import { APP_GUARD } from '@nestjs/core';
   // Isn't transitive, so the modules that import IdentityModule won't have access to DatabaseModule
 
   // Register HTTP controllers exposed by the identity module.
-  controllers: [GoogleAuthController],
+  controllers: [GoogleAuthController, SessionController],
 
   // Register the providers that are part of the identity module.
   providers: [  // No one outside of Identity can see it

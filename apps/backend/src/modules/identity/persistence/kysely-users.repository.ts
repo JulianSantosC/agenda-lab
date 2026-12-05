@@ -73,4 +73,16 @@ export class KyselyUsersRepository implements UsersRepository {
       WHERE id = ${userId}
     `.execute(this.database.db);
   }
+
+  // Retrieves the user associated with an authenticated session.
+  async findById(userId: string): Promise<User | null> {
+    const result = await sql<User>`
+      SELECT *
+      FROM public.users
+      WHERE id = ${userId}
+        AND is_active = true
+    `.execute(this.database.db);
+
+    return result.rows[0] ?? null;
+}
 }

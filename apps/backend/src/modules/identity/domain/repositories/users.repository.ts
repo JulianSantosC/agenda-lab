@@ -31,6 +31,9 @@ export abstract class UsersRepository {
   // already exists.
   abstract create(user: CreateUser): Promise<User | null>;
 
+  // Finds a user by their internal database identifier.
+  abstract findById(userId: string): Promise<User | null>;
+
   // Update the last login timestamp for the user
   abstract updateLastLogin(userId: string): Promise<void>;
 }

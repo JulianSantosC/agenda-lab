@@ -115,4 +115,17 @@ export class UserIdentityService {
 
     return user;
   }
+
+  // Retrieves the authenticated user's current profile.
+  async getUserById(userId: string): Promise<User> {
+    const user = await this.usersRepository.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException(
+        'El usuario no existe o su cuenta está desactivada.',
+      );
+    }
+
+    return user;
+  }
 }
