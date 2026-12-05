@@ -4,6 +4,9 @@
  * before protected endpoints reach this controller.
  */
 
+import { Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
+
 import {
   Controller,
   Get,
@@ -14,10 +17,13 @@ import type { AuthenticatedRequest } from '../guards/session-auth.guard';
 
 import { UserIdentityService } from '../../../domain/services/user-identity.service';
 
+import { SessionService } from '../../../domain/services/session.service';
+
 @Controller('auth')
 export class SessionController {
   constructor(
     private readonly userIdentityService: UserIdentityService,
+    private readonly sessionService: SessionService,
   ) {}
 
   // Returns the profile associated with the current session.
@@ -34,5 +40,29 @@ export class SessionController {
       email: user.email,
       photoUrl: user.photo_url,
     };
+  }
+
+  // Revokes the current session and clears its browser cookie.
+  @Post('logout')
+  async logout(
+    @Req() request: AuthenticatedRequest,
+    @Res() response: Response,
+  ) {
+    const token = request.cookies.agenda_lab_session;
+
+    // Revoke the session in PostgreSQL.
+    await this.sessionService.revokeSession(token);
+
+    // Remove the session cookie from the browser.
+    response.clearCookie('agenda_lab_session', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    return response.status(200).json({
+      message: 'Sesión cerrada correctamente.',
+    });
   }
 }
