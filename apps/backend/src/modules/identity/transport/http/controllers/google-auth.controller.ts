@@ -12,6 +12,8 @@ import type { Request, Response } from 'express';
 
 import { SessionService } from '../../../domain/services/session.service';
 
+import { Public } from '../decorators/public.decorator'; // To set endpoint as public, allowing requests without an authenticated application session.
+
 @Controller('auth')
 export class GoogleAuthController {
   constructor(
@@ -19,6 +21,7 @@ export class GoogleAuthController {
     private readonly sessionService: SessionService,
   ) {}
 
+  @Public() // This endpoint is public, allowing requests without an authenticated application session.
   @Get('google')
   async startGoogleLogin(@Req() request: Request, @Res() response: Response) {
     // Check whether the browser already has a session token.
@@ -68,7 +71,7 @@ export class GoogleAuthController {
     return response.redirect(login.authorizationUrl);
   }
 
-  
+  @Public()
   @Get('google/callback')
   async completeGoogleLogin(
     @Req() request: Request,
