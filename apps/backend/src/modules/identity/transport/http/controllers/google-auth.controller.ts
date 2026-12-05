@@ -73,16 +73,25 @@ export class GoogleAuthController {
       path: '/auth/google/callback',
     });
 
-    // Complete the Google authentication process and resolve
-    // the corresponding AgendaLab user.
-    const user = await this.googleOidcAuthService.completeLogin(
-      callbackParameters,
-      browserBinding,
-    );
+    // Complete authentication and create an application session.
+    const { user, session } =
+      await this.googleOidcAuthService.completeLogin(
+        callbackParameters,
+        browserBinding,
+      );
 
-    // Return only the public user information for testing purposes.
+    // Store the original session token in a protected browser cookie.
+    response.cookie('agenda_lab_session', session.token, {
+      httpOnly: true, // Java Script cannot access the cookie, preventing XSS attacks from stealing the token.
+      secure: process.env.NODE_ENV === 'production', // Only send the cookie over HTTPS in production, preventing token exposure in transit.
+      sameSite: 'lax', //  // Allow to google to sent back the cookie when redirecting the user to the callback endpoint
+      path: '/', // Allows to send the cookie to all endpoints of the application, not just the callback endpoint.
+      expires: session.expiresAt, // Set the absolute expiration date of the cookie
+    });
+
+    // Return public user information for testing purposes.
     return response.status(200).json({
-      message: 'Google authentication completed successfully.',
+      message: 'Inicio de sesión completado correctamente.',
       user: {
         publicId: user.public_id,
         email: user.email,

@@ -14,12 +14,15 @@ import { GoogleOidcAuthService } from './domain/services/google-oidc-auth.servic
 import { GoogleAuthController } from './transport/http/controllers/google-auth.controller';
 
 import { UsersRepository } from './domain/repositories/users.repository';
-import { RolesRepository } from './domain/repositories/roles.repository';
-
 import { KyselyUsersRepository } from './persistence/kysely-users.repository';
+import { UserIdentityService } from './domain/services/user-identity.service';
+
+import { RolesRepository } from './domain/repositories/roles.repository';
 import { KyselyRolesRepository } from './persistence/kysely-roles.repository';
 
-import { UserIdentityService } from './domain/services/user-identity.service';
+import { SessionsRepository } from './domain/repositories/sessions.repository';
+import { KyselySessionsRepository } from './persistence/kysely-sessions.repository';
+import { SessionService } from './domain/services/session.service';
 
 @Module({
   imports: [DatabaseModule], // Bring functionalities from the DatabaseModule to this module
@@ -33,6 +36,7 @@ import { UserIdentityService } from './domain/services/user-identity.service';
   providers: [  // No one outside of Identity can see it
     GoogleOidcClient, // Generate the authorization URL and the OIDC security values.
     GoogleOidcAuthService, // Orchestrate the login process and save the transaction in the database.
+    SessionService, // Manage application session lifecycle
     UserIdentityService, // Resolve Google identities into AgendaLab users.
 
     // Registers the implementation that uses PostgreSQL and Kysely.
@@ -52,6 +56,10 @@ import { UserIdentityService } from './domain/services/user-identity.service';
     {
       provide: RolesRepository, // Abstract class that defines the contract for role data operations
       useClass: KyselyRolesRepository, // The concrete implementation class that uses Kysely and PostgreSQL
+    },
+    {
+      provide: SessionsRepository, // Abstract class that defines the contract for session data operations
+      useClass: KyselySessionsRepository, // The concrete implementation class that uses Kysely and PostgreSQL
     },
   ],
 

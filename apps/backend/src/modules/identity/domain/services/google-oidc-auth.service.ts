@@ -25,15 +25,21 @@ import {
 
 import { UserIdentityService } from './user-identity.service';
 
+import { SessionService } from './session.service';
+
 // Each login attempt remains valid for five minutes.
 const OIDC_TRANSACTION_TTL_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class GoogleOidcAuthService {
+  /* the constructor injects the dependencies needed for the service to
+  function, including the Google OIDC client, the transaction repository,
+  the user identity service, and the session service.*/
   constructor(
     private readonly googleOidcClient: GoogleOidcClient,
     private readonly transactionsRepository: OidcTransactionsRepository,
     private readonly userIdentityService: UserIdentityService,
+    private readonly sessionService: SessionService,
   ) {}
 
   async startLogin() {
@@ -130,6 +136,13 @@ export class GoogleOidcAuthService {
       );
     }
 
+    // Ensure the Google identity belongs to the institutional domain (extra validation).
+    if (claims.hd !== 'unal.edu.co') {
+      throw new UnauthorizedException(
+        'Debes iniciar sesión con una cuenta institucional de la UNAL.',
+      );
+    }
+
     // Map Google's OIDC claims to our internal identity model.
     const user = await this.userIdentityService.resolveUser({
       sub: claims.sub,
@@ -141,7 +154,14 @@ export class GoogleOidcAuthService {
         : null,
     });
 
-    return user;
+    // Create an application session after validating the local user.
+    const session = await this.sessionService.createSession(user.id);
+
+    // Return the authenticated user and the newly created session.
+    return {
+      user,
+      session,
+    };
 
   }
 

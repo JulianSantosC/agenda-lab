@@ -5,9 +5,10 @@ import { sql } from 'kysely';
 
 import { DatabaseService } from '../../../infrastructure/database/database.service';
 
+import type { Role } from '../domain/entities/role.entity';
+
 import {
   RolesRepository,
-  type Role,
 } from '../domain/repositories/roles.repository';
 
 @Injectable()

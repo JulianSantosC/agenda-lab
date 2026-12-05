@@ -49,6 +49,7 @@ export class GoogleOidcClient {
         const oidc = await import('openid-client');
         const config = getGoogleOidcConfig();
         const oidcConfiguration = await this.getConfiguration();
+        const hostedDomain = config.hd; // Retrieve the hosted domain from the configuration
 
         // Generate unique values for this authorization transaction.
         const state = oidc.randomState();
@@ -63,6 +64,7 @@ export class GoogleOidcClient {
         const authorizationUrl = oidc.buildAuthorizationUrl(
             oidcConfiguration,
             {
+                hd: hostedDomain, // Include the hosted domain parameter in the authorization request
                 redirect_uri: config.redirectUri.href,
                 scope: 'openid email profile',
                 response_type: 'code',

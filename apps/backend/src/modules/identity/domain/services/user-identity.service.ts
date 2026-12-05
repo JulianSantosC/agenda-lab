@@ -13,9 +13,10 @@ import {
 
 import { randomUUID } from 'node:crypto';
 
+import type { User } from '../entities/user.entity';
+
 import {
   UsersRepository,
-  type User,
 } from '../repositories/users.repository';
 
 import { RolesRepository } from '../repositories/roles.repository';

@@ -1,15 +1,9 @@
-// Defines contracts for the operations that a use-cases can ask.
-export type User = {
-  id: string;
-  public_id: string;
-  full_name: string;
-  email: string;
-  google_sub: string;
-  last_login: Date | null;
-  photo_url: string | null;
-  is_active: boolean;
-  role_id: string;
-};
+/*
+ * Defines the contract for the operations that a use-cases can ask and user persistence operations.
+ * Keeps services and use cases independent of database implementations.
+ */
+
+import type { User } from '../entities/user.entity';
 
 // Contains the fields needed to create a user
 export type CreateUser = {

@@ -4,9 +4,10 @@ import { sql } from 'kysely';
 
 import { DatabaseService } from '../../../infrastructure/database/database.service';
 
+import type { User } from '../domain/entities/user.entity';
+
 import {
   UsersRepository,
-  type User,
   type CreateUser,
 } from '../domain/repositories/users.repository';
 

@@ -5,14 +5,16 @@ export interface GoogleOidcConfig {
     clientId: string;
     clientSecret: string;
     redirectUri: URL;
+    hd: string; // Hosted domain parameter for Google Workspace users
 }
 
 export function getGoogleOidcConfig(): GoogleOidcConfig {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
     const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+    const hd = process.env.GOOGLE_HOSTED_DOMAIN;
 
-    if (!clientId || !clientSecret || !redirectUri) {
+    if (!clientId || !clientSecret || !redirectUri || !hd) {
         throw new Error(
             'Missing Google OIDC environment variables.',
         );
@@ -38,5 +40,6 @@ export function getGoogleOidcConfig(): GoogleOidcConfig {
         clientId,
         clientSecret,
         redirectUri: parsedRedirectUri,
+        hd
     };
 }
