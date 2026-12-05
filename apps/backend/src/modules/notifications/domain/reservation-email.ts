@@ -1,0 +1,30 @@
+export const RESERVATION_EMAIL_EVENTS = ["confirmed", "cancelled_by_user", "cancelled_by_lab"] as const;
+
+export type ReservationEmailEvent = (typeof RESERVATION_EMAIL_EVENTS)[number];
+
+export interface ReservationEmailPayload {
+  event: ReservationEmailEvent;
+  recipient: { email: string; fullName: string };
+  reservation: {
+    referenceCode: string;
+    calendarUid: string;
+    activityName: string;
+    laboratoryName: string;
+    laboratoryLocation: string;
+    startsAt: string;
+    endsAt: string;
+    attendees: number | null;
+    cancellationDeadline: string | null;
+    rescheduleDeadline: string | null;
+    url: string;
+  };
+  reason: string | null;
+}
+
+export function formatReferenceCode(laboratoryCode: string, reservationId: string): string {
+  return `${laboratoryCode.trim().toUpperCase()}-${reservationId.padStart(6, "0")}`;
+}
+
+export function buildCalendarUid(schema: string, reservationId: string): string {
+  return `reservation-${schema}-${reservationId}@agendalab`;
+}

@@ -1,0 +1,155 @@
+import { buildCalendarEvent } from "./reservation-calendar-event";
+import type { ReservationEmailPayload } from "./reservation-email";
+
+export interface RenderOptions {
+  organizerEmail: string;
+  now: Date;
+}
+
+export interface RenderedReservationEmail {
+  subject: string;
+  text: string;
+  html: string;
+  calendar: { method: "REQUEST" | "CANCEL"; content: string };
+}
+
+const TIME_ZONE = "America/Bogota";
+const LOCALE = "es-CO";
+
+const dateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const dayMonthFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: "numeric", month: "long" });
+const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function singleLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function describeDeadline(label: string, iso: string | null, now: Date): string | null {
+  if (!iso) return null;
+  const deadline = new Date(iso);
+  if (deadline.getTime() <= now.getTime()) return `${label}: el plazo ya venció`;
+  
+  return `${label}: hasta el ${dateFormat.format(deadline)} a las ${timeFormat.format(deadline)}`;
+}
+
+interface Row {
+  label: string;
+  value: string;
+}
+
+export function renderReservationEmail(payload: ReservationEmailPayload, options: RenderOptions): RenderedReservationEmail {
+  const { event, recipient, reservation, reason } = payload;
+  const startsAt = new Date(reservation.startsAt);
+  const endsAt = new Date(reservation.endsAt);
+  const confirmed = event === "confirmed";
+
+  const headline = confirmed
+    ? "Tu reserva quedó confirmada."
+    : event === "cancelled_by_lab"
+      ? "El laboratorio canceló tu reserva."
+      : "Tu reserva fue cancelada.";
+  const subject = singleLine(
+    `${confirmed ? "Reserva confirmada" : "Reserva cancelada"}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
+  );
+
+  const rows: Row[] = [
+    { label: "Actividad", value: reservation.activityName },
+    { label: "Laboratorio", value: `${reservation.laboratoryName} (${reservation.laboratoryLocation})` },
+    { label: "Fecha", value: capitalize(dateFormat.format(startsAt)) },
+    { label: "Hora", value: `${timeFormat.format(startsAt)} a ${timeFormat.format(endsAt)}` },
+  ];
+  if (reservation.attendees !== null) rows.push({ label: "Asistentes", value: String(reservation.attendees) });
+  rows.push({ label: "Código de referencia", value: reservation.referenceCode });
+
+  const notes: string[] = [];
+  if (!confirmed && reason) notes.push(`Motivo: ${reason}`);
+  if (confirmed) {
+    const cancellation = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
+    const reschedule = describeDeadline("Plazo para reprogramar", reservation.rescheduleDeadline, options.now);
+    if (cancellation) notes.push(cancellation);
+    if (reschedule) notes.push(reschedule);
+  }
+
+  const calendarHint = confirmed
+    ? "Adjuntamos un archivo de calendario para que agregues la reserva a tu agenda."
+    : "Adjuntamos la actualización del evento para que se retire de tu calendario.";
+  const footer = "Este mensaje es automático; por favor no respondas a este correo.";
+  const greeting = `Hola, ${singleLine(recipient.fullName)}.`;
+
+  const text = [
+    greeting,
+    "",
+    headline,
+    "",
+    ...rows.map((row) => `${row.label}: ${row.value}`),
+    ...(notes.length > 0 ? ["", ...notes] : []),
+    "",
+    `Ver reserva: ${reservation.url}`,
+    "",
+    calendarHint,
+    footer,
+    "",
+  ].join("\n");
+
+  const rowsHtml = rows
+    .map(
+      (row) =>
+        `<tr><td style="padding:6px 16px 6px 0;color:#555555;vertical-align:top;">${escapeHtml(row.label)}</td>` +
+        `<td style="padding:6px 0;color:#111111;"><strong>${escapeHtml(row.value)}</strong></td></tr>`,
+    )
+    .join("");
+  const notesHtml = notes.map((note) => `<p style="margin:0 0 8px;">${escapeHtml(note)}</p>`).join("");
+
+  const html =
+    `<!doctype html><html lang="es-CO"><body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#111111;">` +
+    `<div style="max-width:560px;margin:0 auto;background:#ffffff;padding:24px;border-radius:8px;">` +
+    `<p style="margin:0 0 16px;">${escapeHtml(greeting)}</p>` +
+    `<h1 style="margin:0 0 16px;font-size:20px;">${escapeHtml(headline)}</h1>` +
+    `<table role="presentation" style="border-collapse:collapse;margin:0 0 16px;">${rowsHtml}</table>` +
+    notesHtml +
+    `<p style="margin:16px 0;"><a href="${escapeHtml(reservation.url)}" style="color:#1a56db;">Ver reserva</a></p>` +
+    `<p style="margin:0 0 8px;color:#555555;font-size:13px;">${escapeHtml(calendarHint)}</p>` +
+    `<p style="margin:0;color:#555555;font-size:13px;">${escapeHtml(footer)}</p>` +
+    `</div></body></html>`;
+
+  const method = confirmed ? "REQUEST" : "CANCEL";
+  const calendarContent = buildCalendarEvent({
+    method,
+    uid: reservation.calendarUid,
+    sequence: confirmed ? 0 : 1,
+    summary: `${reservation.activityName} · ${reservation.laboratoryName}`,
+    location: `${reservation.laboratoryName}, ${reservation.laboratoryLocation}`,
+    description: `Código de referencia: ${reservation.referenceCode}\n${reservation.url}`,
+    startsAt,
+    endsAt,
+    stamp: options.now,
+    organizer: { name: "AgendaLab", email: options.organizerEmail },
+    attendee: { name: singleLine(recipient.fullName), email: recipient.email },
+  });
+
+  return { subject, text, html, calendar: { method, content: calendarContent } };
+}

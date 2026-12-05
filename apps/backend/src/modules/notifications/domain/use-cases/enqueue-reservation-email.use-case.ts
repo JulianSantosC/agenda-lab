@@ -1,0 +1,68 @@
+import { Injectable } from "@nestjs/common";
+import type { QueryExecutorProvider } from "kysely";
+import { readAppBaseUrl } from "../../../../configuration";
+import { EmailOutboxRepository } from "../../persistence/email-outbox.repository";
+import {
+  buildCalendarUid,
+  formatReferenceCode,
+  type ReservationEmailEvent,
+  type ReservationEmailPayload,
+} from "../reservation-email";
+
+const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
+  confirmed: "confirmed",
+  cancelled_by_user: "cancelled_by_user",
+  cancelled_by_lab: "cancelled_by_lab",
+};
+
+export interface EnqueueReservationEmailInput {
+  schema: string;
+  reservationId: string;
+  event: ReservationEmailEvent;
+  // Only used for cancellations made by the laboratory (HU-32).
+  reason?: string | null;
+}
+
+// HU-30 / HU-32. Call it with the SAME transaction that changes the reservation status:
+// if the transaction rolls back no email is queued, and if it commits the email is guaranteed.
+@Injectable()
+export class EnqueueReservationEmailUseCase {
+  constructor(private readonly outbox: EmailOutboxRepository) {}
+
+  async execute(executor: QueryExecutorProvider, input: EnqueueReservationEmailInput): Promise<boolean> {
+    if (!/^\d+$/.test(input.reservationId)) throw new Error("reservationId must be a numeric id.");
+
+    const snapshot = await this.outbox.loadReservationSnapshot(executor, input.schema, input.reservationId);
+    if (!snapshot) throw new Error(`Reservation ${input.reservationId} does not exist.`);
+    if (snapshot.status !== EXPECTED_STATUS[input.event]) {
+      throw new Error(`Reservation ${input.reservationId} is "${snapshot.status}", not ready for "${input.event}".`);
+    }
+    if (!snapshot.recipientActive) return false;
+
+    const payload: ReservationEmailPayload = {
+      event: input.event,
+      recipient: { email: snapshot.recipientEmail, fullName: snapshot.recipientName },
+      reservation: {
+        referenceCode: formatReferenceCode(snapshot.laboratoryCode, input.reservationId),
+        calendarUid: buildCalendarUid(input.schema, input.reservationId),
+        activityName: snapshot.activityName,
+        laboratoryName: snapshot.laboratoryName,
+        laboratoryLocation: snapshot.laboratoryLocation,
+        startsAt: snapshot.startsAt.toISOString(),
+        endsAt: snapshot.endsAt.toISOString(),
+        attendees: snapshot.attendees,
+        cancellationDeadline: snapshot.cancellationDeadline?.toISOString() ?? null,
+        rescheduleDeadline: snapshot.rescheduleDeadline?.toISOString() ?? null,
+        url: `${readAppBaseUrl()}/reservations/${input.reservationId}`,
+      },
+      reason: input.event === "cancelled_by_lab" ? input.reason?.trim() || null : null,
+    };
+
+    return this.outbox.enqueue(executor, input.schema, {
+      dedupeKey: `reservation:${input.reservationId}:${input.event}`,
+      event: input.event,
+      reservationId: input.reservationId,
+      payload,
+    });
+  }
+}
