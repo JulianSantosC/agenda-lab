@@ -21,7 +21,8 @@ import {
 // Maximum session lifetime, regardless of user activity (24 hours).
 const SESSION_ABSOLUTE_TTL_MS = 24 * 60 * 60 * 1000;
 
-// TODO: set SESSION_INACTIVITY_TTL_MS to 30 minutes (1800000 ms) and replace it in the lysely-sessions.repository.ts file.
+// TODO: set SESSION_INACTIVITY_TTL_MS to 30 minutes (1800000 ms) and replace it in the KyselySessionsRepository.
+const SESSION_INACTIVITY_TTL_MS = 1800000;
 
 @Injectable()
 export class SessionService {
