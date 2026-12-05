@@ -17,14 +17,13 @@ const client = new Client({ connectionString });
 await client.connect();
 try {
   await client.query("begin");
+  await client.query("insert into public.roles (name) values ('Estudiante') on conflict (name) do nothing");
   const { rows: accounts } = await client.query(`
-    with role as (
-      insert into public.roles (name) values ('student') returning id
-    )
-    insert into public.users (public_id, full_name, email, google_id, role_id)
+    insert into public.users (public_id, full_name, email, google_sub, role_id)
     select gen_random_uuid(), 'Fixture student ' || number, 'fixture' || number || '@unal.edu.co',
-      'fixture-' || number, role.id
-    from role cross join generate_series(1, 100) number
+      'fixture-' || number, roles.id
+    from public.roles cross join generate_series(1, 100) number
+    where roles.name = 'Estudiante'
     returning id
   `);
   const accountIds = accounts.map(({ id }) => id);

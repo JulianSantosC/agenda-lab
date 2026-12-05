@@ -11,7 +11,7 @@ const fixture = fixturePath ? JSON.parse(readFileSync(fixturePath, "utf8")) as {
 for (const width of [360, 1366]) {
   test(`consults real student availability with the keyboard at ${width}px`, async ({ context, page, baseURL }, info) => {
     test.skip(!fixture, "Set AVAILABILITY_STUDENT_FIXTURE for the PostgreSQL-backed journey.");
-    await context.addCookies([{ name: "agendalab_session", value: fixture!.tokens[0], url: baseURL!, httpOnly: true }]);
+    await context.addCookies([{ name: "agenda_lab_session", value: fixture!.tokens[0], url: baseURL!, httpOnly: true }]);
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/catalog");
     await expect(page.getByRole("heading", { name: "Catálogo de actividades" })).toBeVisible();

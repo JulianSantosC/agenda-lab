@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import cookieParser from "cookie-parser";
 import { sql } from "kysely";
 import request from "supertest";
 import { DatabaseService } from "../src/infrastructure/database/database.service";
@@ -38,7 +39,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
         now() + ${lifetimeMinutes} * interval '1 minute', case when ${revoked} then now() end
       )
     `.execute(database.db);
-    return `agendalab_session=${token}`;
+    return `agenda_lab_session=${token}`;
   }
   let blockedSlotId: string;
 
@@ -77,6 +78,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       .overrideProvider(DatabaseService).useValue(database).compile();
     availability = module.get(AvailabilityService);
     app = module.createNestApplication();
+    app.use(cookieParser());
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
 
@@ -90,7 +92,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       with role as (
         insert into public.roles (name) values ('availability_fixture') returning id
       ), account as (
-        insert into public.users (public_id, full_name, email, google_id, role_id)
+        insert into public.users (public_id, full_name, email, google_sub, role_id)
         select gen_random_uuid(), 'Availability Fixture', 'availability.fixture@unal.edu.co', 'fixture', id
         from role returning id
       ), laboratory as (
@@ -107,13 +109,12 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     `.execute(database.db);
     ({ id: laboratoryId, user_id: userId, date, next_date: nextDate, out_of_window_date: outOfWindowDate } = fixture);
 
+    await sql`insert into public.roles (name) values ('Estudiante') on conflict (name) do nothing`
+      .execute(database.db);
     const { rows: [student] } = await sql<{ id: string }>`
-      with role as (
-        insert into public.roles (name) values ('student') returning id
-      )
-      insert into public.users (public_id, full_name, email, google_id, role_id)
+      insert into public.users (public_id, full_name, email, google_sub, role_id)
       select gen_random_uuid(), 'Availability Student', 'availability.student@unal.edu.co', 'fixture-student', id
-      from role returning id
+      from public.roles where name = 'Estudiante' returning id
     `.execute(database.db);
     studentId = student.id;
 

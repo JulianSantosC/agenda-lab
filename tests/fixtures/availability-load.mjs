@@ -29,7 +29,7 @@ await Promise.all(fixture.tokens.map(async (token) => {
     const measured = started >= warmUpUntil;
     try {
       const response = await fetch(endpoint, {
-        headers: { Cookie: `agendalab_session=${token}` },
+        headers: { Cookie: `agenda_lab_session=${token}` },
         signal: AbortSignal.timeout(5000),
       });
       const result = await response.json();

@@ -1,32 +1,34 @@
 import {
   CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { PolicyAcceptanceRepository } from "../../privacy/persistence/policy-acceptance.repository";
-import { SessionRepository } from "../persistence/session.repository";
-
-const sessionCookiePrefix = "agendalab_session=";
+import { RolesRepository } from "../domain/repositories/roles.repository";
+import { STUDENT_ROLE_NAME, UserIdentityService } from "../domain/services/user-identity.service";
+import type { AuthenticatedRequest } from "./http/guards/session-auth.guard";
 
 @Injectable()
 export class StudentAccessGuard implements CanActivate {
   constructor(
-    private readonly sessions: SessionRepository,
+    private readonly users: UserIdentityService,
+    private readonly roles: RolesRepository,
     private readonly policies: PolicyAcceptanceRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const { headers, res } = context.switchToHttp().getRequest<{
-      headers: { cookie?: string };
-      res: { setHeader(name: string, value: string): void };
-    }>();
-    res.setHeader("Cache-Control", "private, no-store");
-    const cookies = headers.cookie?.split(";").map((cookie) => cookie.trim()) ?? [];
-    const matches = cookies.filter((cookie) => cookie.startsWith(sessionCookiePrefix));
-    const token = matches.length === 1 ? matches[0].slice(sessionCookiePrefix.length) : "";
-    const user = /^[A-Za-z0-9_-]{32,256}$/.test(token) ? await this.sessions.refresh(token) : undefined;
+    const http = context.switchToHttp();
+    const { auth } = http.getRequest<AuthenticatedRequest>();
+    http.getResponse<Response>().setHeader("Cache-Control", "private, no-store");
 
-    if (!user) throw new UnauthorizedException("Ingrese con su cuenta institucional para continuar.");
-    if (user.role !== "student") throw new ForbiddenException("Esta consulta está disponible para estudiantes.");
-    if (!await this.policies.acceptedCurrentPolicy(user.userId)) {
+    if (!auth) throw new UnauthorizedException("Ingrese con su cuenta institucional para continuar.");
+    const [user, studentRole] = await Promise.all([
+      this.users.getUserById(auth.userId),
+      this.roles.findByName(STUDENT_ROLE_NAME),
+    ]);
+    if (!studentRole || user.role_id !== studentRole.id) {
+      throw new ForbiddenException("Esta consulta está disponible para estudiantes.");
+    }
+    if (!await this.policies.acceptedCurrentPolicy(auth.userId)) {
       throw new ForbiddenException("Debe aceptar la política vigente de tratamiento de datos para continuar.");
     }
     return true;
