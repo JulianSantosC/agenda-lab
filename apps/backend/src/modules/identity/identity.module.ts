@@ -23,6 +23,7 @@ import { KyselyRolesRepository } from './persistence/kysely-roles.repository';
 import { SessionsRepository } from './domain/repositories/sessions.repository';
 import { KyselySessionsRepository } from './persistence/kysely-sessions.repository';
 import { SessionService } from './domain/services/session.service';
+import { SessionAuthGuard } from './transport/http/guards/session-auth.guard';
 
 @Module({
   imports: [DatabaseModule], // Bring functionalities from the DatabaseModule to this module
@@ -38,6 +39,7 @@ import { SessionService } from './domain/services/session.service';
     GoogleOidcAuthService, // Orchestrate the login process and save the transaction in the database.
     SessionService, // Manage application session lifecycle
     UserIdentityService, // Resolve Google identities into AgendaLab users.
+    SessionAuthGuard, // Validate the application session and attach the authenticated identity to the request.
 
     // Registers the implementation that uses PostgreSQL and Kysely.
     KyselyOidcTransactionsRepository,
@@ -66,7 +68,8 @@ import { SessionService } from './domain/services/session.service';
   exports: [ // Providers that someone outside of Identity can use
     GoogleOidcClient,
     OidcTransactionsRepository,
-    GoogleOidcAuthService
+    GoogleOidcAuthService,
+    SessionAuthGuard
   ],
 })
 export class IdentityModule {}
