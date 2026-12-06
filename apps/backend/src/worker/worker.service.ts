@@ -1,22 +1,54 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { DatabaseService } from "../infrastructure/database/database.service";
+import { DeliverEmailOutboxUseCase } from "../modules/notifications/domain/use-cases/deliver-email-outbox.use-case";
 import { ReservationService } from "../modules/reservations/domain/reservation.service";
+
+const EMAIL_POLL_INTERVAL_MS = 5_000;
 
 @Injectable()
 export class WorkerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WorkerService.name);
   private timer?: NodeJS.Timeout;
   private connected?: boolean;
+  private emailTimer?: NodeJS.Timeout;
+  private deliveringEmails = false;
+  private lastEmailError?: string;
 
-  constructor(private readonly database: DatabaseService, private readonly reservations: ReservationService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly deliverEmails: DeliverEmailOutboxUseCase,
+    private readonly reservations: ReservationService,
+  ) {}
 
   onModuleInit(): void {
     void this.tick();
     this.timer = setInterval(() => void this.tick(), 30_000);
+    this.emailTimer = setInterval(() => void this.deliverPendingEmails(), EMAIL_POLL_INTERVAL_MS);
   }
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
+    clearInterval(this.emailTimer);
+  }
+
+  // HU-30: emails leave the outbox within seconds (CP-26: at most 60 s).
+  // The flag prevents overlapping runs when a delivery takes longer than the interval.
+  private async deliverPendingEmails(): Promise<void> {
+    if (this.deliveringEmails) return;
+    this.deliveringEmails = true;
+    try {
+      await this.deliverEmails.execute();
+      this.lastEmailError = undefined;
+    } catch (error) {
+      // Log only when the error changes, otherwise it would repeat every 5 seconds.
+      const message = error instanceof Error ? error.message : String(error);
+      if (message !== this.lastEmailError) {
+        this.lastEmailError = message;
+        this.logger.warn(`Email outbox delivery failed: ${message}`);
+      }
+    } finally {
+      this.deliveringEmails = false;
+    }
   }
 
   private async tick() {

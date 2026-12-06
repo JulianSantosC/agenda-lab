@@ -22,15 +22,18 @@
     "kysely": "^0.28.17",
     "node-pg-migrate": "^9.0.0",
     "openid-client": "^6.9.1",
+    "nodemailer": "^7.0.5",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0"
+
   },
   "devDependencies": {
     "@nestjs/testing": "^11.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
+    "@types/nodemailer": "^6.4.17",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.0",
     "jest": "^30.5.2",
