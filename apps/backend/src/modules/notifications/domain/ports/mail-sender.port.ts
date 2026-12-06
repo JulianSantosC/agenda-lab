@@ -3,7 +3,7 @@ export interface OutgoingEmail {
   subject: string;
   text: string;
   html: string;
-  calendar: { method: "REQUEST" | "CANCEL"; content: string };
+  calendar?: { method: "REQUEST" | "CANCEL"; content: string };
 }
 
 export abstract class MailSender {

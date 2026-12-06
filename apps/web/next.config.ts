@@ -8,6 +8,8 @@ const config: NextConfig = {
       { source: "/api/catalog/:path*", destination: `${api}/catalog/:path*` },
       { source: "/api/laboratories/:path*", destination: `${api}/laboratories/:path*` },
       { source: "/api/me/reservations", destination: `${api}/me/reservations` },
+      { source: "/api/me/notifications", destination: `${api}/me/notifications` },
+      { source: "/api/me/review-laboratories", destination: `${api}/me/review-laboratories` },
     ];
   },
 };

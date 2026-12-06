@@ -11,6 +11,8 @@ import { SchedulingModule } from "../src/modules/scheduling/scheduling.module";
 import { ReservationsModule } from "../src/modules/reservations/reservations.module";
 import { ReservationService } from "../src/modules/reservations/domain/reservation.service";
 import { ReservationRepository } from "../src/modules/reservations/persistence/reservation.repository";
+import { ReviewsModule } from "../src/modules/reviews/reviews.module";
+import { EnqueueReservationEmailUseCase } from "../src/modules/notifications/domain/use-cases/enqueue-reservation-email.use-case";
 
 const connectionString = process.env.AVAILABILITY_TEST_DATABASE_URL;
 const describeWithPostgres = connectionString ? describe : describe.skip;
@@ -67,8 +69,9 @@ describeWithPostgres("Availability with PostgreSQL", () => {
 
   beforeAll(async () => {
     const url = new URL(connectionString!);
-    if (!["/availability_fixture", "/hu15_integration"].includes(url.pathname) || !["127.0.0.1", "localhost"].includes(url.hostname)) {
-      throw new Error("Use an isolated local database named availability_fixture or hu15_integration.");
+    if (!["/availability_fixture", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final"].includes(url.pathname) ||
+        !["127.0.0.1", "localhost"].includes(url.hostname)) {
+      throw new Error("Use an isolated local database for reservation integration tests.");
     }
     const previousUrl = process.env.DATABASE_URL;
     process.env.DATABASE_URL = url.href;
@@ -80,7 +83,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
     const previousOrigins = process.env.ALLOWED_ORIGINS;
     process.env.ALLOWED_ORIGINS = webOrigin;
-    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule, ReservationsModule] })
+    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule, ReservationsModule, ReviewsModule] })
       .overrideProvider(DatabaseService).useValue(database).compile().finally(() => {
         if (previousOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
         else process.env.ALLOWED_ORIGINS = previousOrigins;
@@ -474,7 +477,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     const http = request(app.getHttpServer());
     const secondSchema = "own_reservations_fixture";
     await sql`create schema ${sql.id(secondSchema)}`.execute(database.db);
-    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs"]) {
+    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs", "notifications", "email_outbox"]) {
       await sql`
         create table ${sql.table(`${secondSchema}.${table}`)}
         (like ${sql.table(`availability_fixture.${table}`)} including all)
@@ -587,5 +590,93 @@ describeWithPostgres("Availability with PostgreSQL", () => {
         })),
       ]);
     }
+  });
+  it("records operational decisions atomically and exposes outcomes only to the applicant", async () => {
+    const http = request(app.getHttpServer());
+    const admin = await sessionCookie(userId);
+    const student = await sessionCookie(studentId);
+    const root = `/laboratories/${laboratoryId}/reviews`;
+    const lateSlot = await createSlot(otherRuleId, outOfWindowDate, "21:30", "22:00");
+    const earlySlot = await createSlot(otherRuleId, outOfWindowDate, "21:00", "21:30");
+    const middleSlot = await createSlot(otherRuleId, outOfWindowDate, "21:15", "22:00");
+    const records: { id: string; reviewId: string }[] = [];
+    for (const [index, slot] of [lateSlot, earlySlot, middleSlot].entries()) {
+      const { rows: [row] } = await sql<{ id: string; reviewId: string }>`
+        with reservation as (
+          insert into availability_fixture.reservations
+            (user_id, time_slot_id, registered_attendees, status, approval_expires_at, reference)
+          values (${studentId}, ${slot}, 3, 'pending_approval', now() + interval '23 hours', ${`HU23-${index}`})
+          returning id
+        ), review as (
+          insert into availability_fixture.requests (reservation_id, type, recipient_id)
+          select id, 'admin_approval', ${userId} from reservation returning id, reservation_id
+        )
+        select reservation_id::text as id, id::text as "reviewId" from review
+      `.execute(database.db);
+      records.push(row);
+    }
+    const [rejected, pending, confirmed] = records;
+    await sql`insert into availability_fixture.requests (reservation_id, type, recipient_id)
+      values (${pending.id}, 'instructor_endorsement', ${userId})`.execute(database.db);
+    await http.get(root).expect(401);
+    await http.get(root).set("Cookie", student).expect(403);
+    await http.get("/laboratories/900000/reviews").set("Cookie", admin).expect(404);
+    const { rows: [otherLab] } = await sql<{ id: string }>`
+      update public.laboratories set admin_id = ${studentId} where code = 'archived-fixture' returning id::text
+    `.execute(database.db);
+    await http.get(`/laboratories/${otherLab.id}/reviews`).set("Cookie", admin).expect(404);
+    const queue = await http.get(root).set("Cookie", admin).expect(200);
+    expect(queue.body.filter((item: { id: string }) => records.some(({ reviewId }) => reviewId === item.id))
+      .map((item: { id: string }) => item.id)).toEqual([pending.reviewId, confirmed.reviewId, rejected.reviewId]);
+
+    const decide = (id: string, decision: string, reason?: string) => http.post(`${root}/${id}/decisions`)
+      .set("Cookie", admin).set("Origin", webOrigin).send({ decision, ...(reason === undefined ? {} : { reason }) });
+    await decide(rejected.reviewId, "reject", "  ").expect(400);
+    const email = jest.spyOn(app.get(EnqueueReservationEmailUseCase), "execute")
+      .mockRejectedValueOnce(new Error("Fixture outbox failure"));
+    try {
+      await decide(rejected.reviewId, "reject", "Mantenimiento").expect(500);
+    } finally {
+      email.mockRestore();
+    }
+    await http.get(`${root}/${rejected.reviewId}`).set("Cookie", admin).expect(200)
+      .expect(({ body }) => expect(body.status).toBe("on_hold"));
+    await decide(pending.reviewId, "approve").expect(200, { status: "approved", reservationStatus: "pending_approval" });
+    await decide(confirmed.reviewId, "approve").expect(200, { status: "approved", reservationStatus: "confirmed" });
+    await Promise.all(
+      Array.from({ length: 3 }, () => decide(rejected.reviewId, "reject", "Mantenimiento").expect(200,
+        { status: "rejected", reservationStatus: "rejected" })),
+    );
+    await decide(rejected.reviewId, "approve").expect(409);
+    const { rows: emails } = await sql<{ event: string; payload: { reason: string | null; reservation: { url: string } } }>`
+      select event, payload from availability_fixture.email_outbox
+      where reservation_id in (${pending.id}, ${confirmed.id}, ${rejected.id}) order by id
+    `.execute(database.db);
+    expect(emails.map(({ event }) => event)).toEqual(["admin_approved", "confirmed", "rejected"]);
+    expect(emails[2].payload.reason).toBe("Mantenimiento");
+    expect(emails[2].payload.reservation.url).toContain(`/reservations?laboratoryId=${laboratoryId}&reservationId=${rejected.id}`);
+    const studentMessages = await http.get("/me/notifications").set("Cookie", student).expect(200);
+    expect(studentMessages.body.filter((item: { reservationId: string }) => item.reservationId === rejected.id)).toHaveLength(1);
+    const adminMessages = await http.get("/me/notifications").set("Cookie", admin).expect(200);
+    expect(adminMessages.body.some((item: { reservationId: string }) => item.reservationId === rejected.id)).toBe(false);
+
+    const { rows: [late] } = await sql<{ id: string; reviewId: string }>`
+      with reservation as (
+        insert into availability_fixture.reservations
+          (user_id, time_slot_id, registered_attendees, status, approval_expires_at)
+        values (${studentId}, ${lateSlot}, 3, 'pending_approval', now() - interval '1 second')
+        returning id
+      ), review as (
+        insert into availability_fixture.requests (reservation_id, type, recipient_id)
+        select id, 'admin_approval', ${userId} from reservation returning id, reservation_id
+      )
+      select reservation_id::text as id, id::text as "reviewId" from review
+    `.execute(database.db);
+    const reservations = app.get(ReservationService);
+    await Promise.all([decide(late.reviewId, "approve").expect(409), reservations.expirePending(), reservations.expirePending()]);
+    const { rows: expiry } = await sql`
+      select event from availability_fixture.email_outbox where reservation_id = ${late.id}
+    `.execute(database.db);
+    expect(expiry).toEqual([{ event: "expired" }]);
   });
 });

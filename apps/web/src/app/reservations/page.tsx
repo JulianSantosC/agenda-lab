@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
@@ -20,6 +21,8 @@ interface Reservation {
   rescheduleDeadline: string | null;
   cancellationDeadlinePassed: boolean | null;
   rescheduleDeadlinePassed: boolean | null;
+  reviews: string[];
+  outcomeReason: string | null;
 }
 
 type Period = "upcoming" | "past";
@@ -99,6 +102,9 @@ function ReservationCard({ reservation, period }: { reservation: Reservation; pe
         {attendees === null ? "Asistentes sin registrar" : `${attendees} ${attendees === 1 ? "asistente" : "asistentes"}`}
         {reference && <> · Código de referencia <strong>{reference}</strong></>}
       </p>
+      {Boolean(reservation.reviews?.length) && <p>Revisiones pendientes: {reservation.reviews.map((review) =>
+        review === "admin_approval" ? "Aprobación del administrador" : "Aval docente").join(" · ")}</p>}
+      {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
       {period === "upcoming" ? (
         <>
           <Deadlines reservation={reservation} />
@@ -115,9 +121,23 @@ function ReservationCard({ reservation, period }: { reservation: Reservation; pe
 }
 
 export default function ReservationsPage() {
+  return <Suspense fallback={<p role="status">Consultando sus reservas…</p>}><OwnReservations /></Suspense>;
+}
+
+function OwnReservations() {
   const [period, setPeriod] = useState<Period>("upcoming");
   const tabs = useRef<HTMLDivElement>(null);
   const { data, error, retry } = useCatalogData<Record<Period, Reservation[]>>("me/reservations");
+  const search = useSearchParams();
+  const linked = `${search.get("laboratoryId")}-${search.get("reservationId")}`;
+  const linkedPeriod = periods.find(({ key }) => data?.[key].some((item) => `${item.laboratoryId}-${item.id}` === linked))?.key;
+  const linkedCard = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (linkedPeriod) setPeriod(linkedPeriod);
+  }, [linked, linkedPeriod]);
+  useEffect(() => {
+    if (linkedPeriod === period) linkedCard.current?.focus();
+  }, [linked, linkedPeriod, period]);
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
     let next: Period;
@@ -178,7 +198,10 @@ export default function ReservationsPage() {
               {data[key].length ? (
                 <ul className="own-reservation-list">
                   {data[key].map((reservation) => (
-                    <li key={`${reservation.laboratoryId}-${reservation.id}`}><ReservationCard reservation={reservation} period={key} /></li>
+                    <li key={`${reservation.laboratoryId}-${reservation.id}`}
+                      {...(linked === `${reservation.laboratoryId}-${reservation.id}` ? { ref: linkedCard, tabIndex: -1 } : {})}>
+                      <ReservationCard reservation={reservation} period={key} />
+                    </li>
                   ))}
                 </ul>
               ) : (

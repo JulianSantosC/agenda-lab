@@ -17,6 +17,8 @@ const outboxTable = (schema: string) => sql.id(assertLaboratorySchema(schema), "
 
 export interface ReservationSnapshot {
   status: string;
+  reference: string | null;
+  laboratoryId: string;
   attendees: number | null;
   cancellationDeadline: Date | null;
   rescheduleDeadline: Date | null;
@@ -56,6 +58,8 @@ export class EmailOutboxRepository {
 
     const { rows } = await sql<{
       status: string;
+      reference: string | null;
+      laboratoryId: string;
       attendees: number | null;
       cancellation_deadline: Date | null;
       reschedule_deadline: Date | null;
@@ -69,7 +73,7 @@ export class EmailOutboxRepository {
       starts_at: Date;
       ends_at: Date;
     }>`
-      select r.status,
+      select r.status, r.reference, l.id::text as "laboratoryId",
              r.registered_attendees as attendees,
              r.cancellation_deadline,
              r.reschedule_deadline,
@@ -95,6 +99,8 @@ export class EmailOutboxRepository {
     if (!row) return undefined;
     return {
       status: row.status,
+      reference: row.reference,
+      laboratoryId: row.laboratoryId,
       attendees: row.attendees,
       cancellationDeadline: row.cancellation_deadline,
       rescheduleDeadline: row.reschedule_deadline,

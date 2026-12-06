@@ -5,11 +5,16 @@ import { EnqueueReservationEmailUseCase } from "./domain/use-cases/enqueue-reser
 import { MailSender } from "./domain/ports/mail-sender.port";
 import { SmtpMailSender } from "./infrastructure/smtp/smtp-mail-sender";
 import { EmailOutboxRepository } from "./persistence/email-outbox.repository";
+import { IdentityModule } from "../identity/identity.module";
+import { NotificationController } from "./notification.controller";
+import { NotificationRepository } from "./persistence/notification.repository";
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, IdentityModule],
+  controllers: [NotificationController],
   providers: [
     EmailOutboxRepository,
+    NotificationRepository,
     EnqueueReservationEmailUseCase,
     DeliverEmailOutboxUseCase,
     { provide: MailSender, useClass: SmtpMailSender },

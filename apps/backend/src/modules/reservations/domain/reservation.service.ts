@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
+import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import {
   type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
   ReservationRepository,
@@ -16,7 +17,8 @@ type OwnReservationItem = OwnReservation & {
 
 @Injectable()
 export class ReservationService {
-  constructor(private readonly reservations: ReservationRepository, private readonly availability: AvailabilityRepository) {}
+  constructor(private readonly reservations: ReservationRepository, private readonly availability: AvailabilityRepository,
+    private readonly email: EnqueueReservationEmailUseCase) {}
 
   evaluate(laboratoryId: string, userId: string, input: ReservationInput) {
     return this.reservations.transaction(async (transaction) => {
@@ -90,7 +92,9 @@ export class ReservationService {
   }
 
   expirePending() {
-    return this.reservations.expirePending();
+    return this.reservations.expirePending(async (transaction, schema, reservationId, reason) => {
+      await this.email.execute(transaction, { schema, reservationId, event: "expired", reason });
+    });
   }
 
   private async requireLaboratory(transaction: ReservationTransaction, id: string, lock = false) {

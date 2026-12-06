@@ -24,6 +24,12 @@ class OwnReservationResponse {
   @ApiProperty({ example: "confirmed" })
   status!: string;
 
+  @ApiProperty({ enum: ["admin_approval", "instructor_endorsement"], isArray: true })
+  reviews!: string[];
+
+  @ApiProperty({ type: String, nullable: true })
+  outcomeReason!: string | null;
+
   @ApiProperty({ type: Number, nullable: true })
   attendees!: number | null;
 
