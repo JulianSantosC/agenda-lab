@@ -3,6 +3,7 @@ import { DatabaseModule } from "../infrastructure/database/database.module";
 import { BusinessModule } from "../modules/business.module";
 import { NotificationsModule } from "../modules/notifications/notifications.module";
 import { WorkerService } from "./worker.service";
+import { ReservationsModule } from "../modules/reservations/reservations.module";
 
-@Module({ imports: [BusinessModule, DatabaseModule, NotificationsModule], providers: [WorkerService] })
+@Module({ imports: [BusinessModule, DatabaseModule, NotificationsModule, ReservationsModule], providers: [WorkerService] })
 export class WorkerModule {}

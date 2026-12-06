@@ -22,7 +22,7 @@ import {
 import { RolesRepository } from '../repositories/roles.repository';
 
 // Default role assigned to newly registered users.
-const DEFAULT_ROLE_NAME = 'Estudiante';
+export const STUDENT_ROLE_NAME = 'Estudiante';
 
 export type GoogleIdentity = {
   sub: string;
@@ -65,7 +65,7 @@ export class UserIdentityService {
 
       // Retrieve the default role without relying on a hardcoded ID.
       const defaultRole = await this.rolesRepository.findByName(
-        DEFAULT_ROLE_NAME,
+        STUDENT_ROLE_NAME,
       );
 
       if (!defaultRole) {

@@ -1,0 +1,471 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { type INestApplication, ValidationPipe } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import cookieParser from "cookie-parser";
+import { sql } from "kysely";
+import request from "supertest";
+import { DatabaseService } from "../src/infrastructure/database/database.service";
+import { CatalogModule } from "../src/modules/catalog/catalog.module";
+import { AvailabilityService } from "../src/modules/scheduling/domain/availability.service";
+import { SchedulingModule } from "../src/modules/scheduling/scheduling.module";
+import { ReservationsModule } from "../src/modules/reservations/reservations.module";
+import { ReservationService } from "../src/modules/reservations/domain/reservation.service";
+import { ReservationRepository } from "../src/modules/reservations/persistence/reservation.repository";
+
+const connectionString = process.env.AVAILABILITY_TEST_DATABASE_URL;
+const describeWithPostgres = connectionString ? describe : describe.skip;
+const webOrigin = "http://127.0.0.1:3000";
+
+describeWithPostgres("Availability with PostgreSQL", () => {
+  let database: DatabaseService;
+  let app: INestApplication;
+  let availability: AvailabilityService;
+  let laboratoryId: string;
+  let date: string;
+  let nextDate: string;
+  let outOfWindowDate: string;
+  let selectedRuleId: string;
+  let otherRuleId: string;
+  let selectedActivityId: string;
+  let otherActivityId: string;
+  let userId: string;
+  let openSlotId: string;
+  let laterSlotId: string;
+  let studentId: string;
+
+  async function sessionCookie(accountId: string, idleMinutes = 0, lifetimeMinutes = 60, revoked = false) {
+    const token = randomBytes(32).toString("base64url");
+    const hash = createHash("sha256").update(token).digest("hex");
+    await sql`
+      insert into public.sessions (user_id, token_hash, last_activity_at, expires_at, revoked_at)
+      values (
+        ${accountId}, ${hash}, now() - ${idleMinutes} * interval '1 minute',
+        now() + ${lifetimeMinutes} * interval '1 minute', case when ${revoked} then now() end
+      )
+    `.execute(database.db);
+    return `agenda_lab_session=${token}`;
+  }
+  let blockedSlotId: string;
+
+  const at = (day: string, time: string) => new Date(`${day}T${time}:00-05:00`);
+
+  async function createSlot(ruleId: string, day: string, start: string, end: string, limit = 3) {
+    const { rows: [slot] } = await sql<{ id: string }>`
+      insert into availability_fixture.time_slots (activity_rule_id, date, start_time, end_time, slot_limit)
+      values (${ruleId}, ${day}, ${start}, ${end}, ${limit}) returning id
+    `.execute(database.db);
+    return slot.id;
+  }
+
+  async function createReservation(slotId: string, people: number | null, status: string, age = "0 hours") {
+    const { rows: [reservation] } = await sql<{ id: string }>`
+      insert into availability_fixture.reservations (user_id, time_slot_id, status, registered_attendees, created_at)
+      values (${userId}, ${slotId}, ${status}, ${people}, now() - ${age}::interval) returning id
+    `.execute(database.db);
+    return reservation.id;
+  }
+
+  beforeAll(async () => {
+    const url = new URL(connectionString!);
+    if (!["/availability_fixture", "/hu15_integration"].includes(url.pathname) || !["127.0.0.1", "localhost"].includes(url.hostname)) {
+      throw new Error("Use an isolated local database named availability_fixture or hu15_integration.");
+    }
+    const previousUrl = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = url.href;
+    try {
+      database = new DatabaseService();
+    } finally {
+      if (previousUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousUrl;
+    }
+    const previousOrigins = process.env.ALLOWED_ORIGINS;
+    process.env.ALLOWED_ORIGINS = webOrigin;
+    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule, ReservationsModule] })
+      .overrideProvider(DatabaseService).useValue(database).compile().finally(() => {
+        if (previousOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
+        else process.env.ALLOWED_ORIGINS = previousOrigins;
+      });
+    availability = module.get(AvailabilityService);
+    app = module.createNestApplication();
+    app.use(cookieParser());
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
+    await app.init();
+
+    await sql`insert into public.roles (name) values ('Administrador del laboratorio') on conflict (name) do nothing`
+      .execute(database.db);
+    const { rows: [fixture] } = await sql<{
+      id: string;
+      user_id: string;
+      date: string;
+      next_date: string;
+      out_of_window_date: string;
+    }>`
+      with account as (
+        insert into public.users (public_id, full_name, email, google_sub, role_id)
+        select gen_random_uuid(), 'Availability Fixture', 'availability.fixture@unal.edu.co', 'fixture', id
+        from public.roles where name = 'Administrador del laboratorio' returning id
+      ), laboratory as (
+        insert into public.laboratories
+          (code, name, location, admin_id, max_capacity, daily_reservation_limit, schema_name)
+        select 'fixture', 'Availability Fixture', 'Fixture', id, 60, 2, 'availability_fixture' from account
+        returning id, admin_id
+      )
+      select id, admin_id as user_id,
+        to_char((now() at time zone 'America/Bogota')::date + 2, 'YYYY-MM-DD') as date,
+        to_char((now() at time zone 'America/Bogota')::date + 4, 'YYYY-MM-DD') as next_date,
+        to_char((now() at time zone 'America/Bogota')::date + 6, 'YYYY-MM-DD') as out_of_window_date
+      from laboratory
+    `.execute(database.db);
+    ({ id: laboratoryId, user_id: userId, date, next_date: nextDate, out_of_window_date: outOfWindowDate } = fixture);
+
+    await sql`insert into public.roles (name) values ('Estudiante') on conflict (name) do nothing`
+      .execute(database.db);
+    const { rows: [student] } = await sql<{ id: string }>`
+      insert into public.users (public_id, full_name, email, google_sub, role_id)
+      select gen_random_uuid(), 'Availability Student', 'availability.student@unal.edu.co', 'fixture-student', id
+      from public.roles where name = 'Estudiante' returning id
+    `.execute(database.db);
+    studentId = student.id;
+
+    const { rows } = await sql<{ id: string; activity_id: string; code: string }>`
+      with activities as (
+        insert into availability_fixture.activities (code, name) values ('selected', 'Selected'), ('other', 'Other')
+        returning id, code
+      ), rules as (
+        insert into availability_fixture.activity_rules (activity_id, version, duration, min_participants, max_participants)
+        select id, 1, 60, 2, 12 from activities returning id, activity_id
+      )
+      select rules.id, rules.activity_id, activities.code from rules join activities on activities.id = rules.activity_id
+    `.execute(database.db);
+    const selected = rows.find(({ code }) => code === "selected")!;
+    const other = rows.find(({ code }) => code === "other")!;
+    ({ id: selectedRuleId, activity_id: selectedActivityId } = selected);
+    ({ id: otherRuleId, activity_id: otherActivityId } = other);
+
+    blockedSlotId = await createSlot(selectedRuleId, date, "08:00", "09:00");
+    await createSlot(selectedRuleId, date, "09:00", "10:00");
+    const limitedSlot = await createSlot(selectedRuleId, date, "10:00", "11:00", 1);
+    openSlotId = await createSlot(selectedRuleId, date, "11:00", "12:00");
+    await createSlot(selectedRuleId, date, "12:00", "13:00");
+    laterSlotId = await createSlot(selectedRuleId, date, "13:00", "14:00");
+    await createSlot(selectedRuleId, date, "14:00", "15:00");
+    await createSlot(selectedRuleId, date, "15:00", "16:00");
+    const inactiveSlotId = await createSlot(selectedRuleId, date, "16:00", "17:00");
+    await createSlot(selectedRuleId, nextDate, "08:00", "09:00");
+    await createSlot(selectedRuleId, outOfWindowDate, "08:00", "09:00");
+
+    await sql`
+      update availability_fixture.time_slots set is_active = false where id = ${inactiveSlotId}
+    `.execute(database.db);
+
+    await sql`
+      insert into availability_fixture.blocks (activity_id, start_date, end_date, reason, status)
+      values (${selectedActivityId}, ${at(date, "08:00")}, ${at(date, "09:00")}, 'Maintenance', 'scheduled'),
+             (${otherActivityId}, ${at(date, "11:00")}, ${at(date, "12:00")}, 'Other activity', 'in_progress'),
+             (null, ${at(date, "13:00")}, ${at(date, "14:00")}, 'Lifted', 'cancelled'),
+             (null, ${at(date, "14:05")}, ${at(date, "14:15")}, 'Maintenance', 'in_progress')
+    `.execute(database.db);
+    await createReservation(limitedSlot, 2, "confirmed");
+    await createReservation(await createSlot(otherRuleId, date, "09:15", "09:45"), 60, "confirmed");
+    await createReservation(await createSlot(otherRuleId, date, "11:00", "11:30"), 55, "confirmed");
+    await createReservation(await createSlot(otherRuleId, date, "11:30", "12:00"), 55, "confirmed");
+    const heldSlot = await createSlot(otherRuleId, date, "12:00", "13:00");
+    const holdId = await createReservation(heldSlot, 58, "pending_training_approval", "25 hours");
+    await sql`
+      insert into availability_fixture.requests (reservation_id, type, created_at)
+      values (${holdId}, 'instructor_endorsement', now() - interval '23 hours')
+    `.execute(database.db);
+    const releasedSlot = await createSlot(otherRuleId, date, "13:00", "14:00");
+    await createReservation(releasedSlot, 60, "pending_training_approval", "25 hours");
+    await createReservation(releasedSlot, 60, "pending_spot_availability");
+    await createReservation(releasedSlot, 60, "cancelled_by_user");
+    await createReservation(await createSlot(otherRuleId, date, "15:00", "16:00"), null, "confirmed");
+  });
+
+  afterAll(async () => {
+    if (app) await app.close();
+    else await database?.onApplicationShutdown();
+  });
+
+  it("protects the public HTTP contract and lists only bookable slots", async () => {
+    const endpoint = `/laboratories/${laboratoryId}/availability`;
+    const query = {
+      activityId: selectedActivityId,
+      from: date,
+      to: nextDate,
+    };
+    const http = request(app.getHttpServer());
+
+    await http.get(endpoint).query(query).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(studentId, 30)).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(studentId, 0, -1)).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(studentId, 0, 60, true)).expect(401);
+    await http.get(endpoint).query(query).set("Cookie", await sessionCookie(userId)).expect(403);
+    const cookie = await sessionCookie(studentId, 25);
+    await http.get(endpoint).query(query).set("Cookie", cookie).expect(403);
+
+    await sql`
+      with policies as (
+        insert into public.data_policies (name, file_path, hash, version, is_current)
+        values ('Fixture policy', 'fixture', repeat('0', 64), '1', false),
+          ('Fixture policy', 'fixture', repeat('1', 64), '2', true)
+        returning id, is_current
+      )
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${studentId}, id from policies where not is_current
+    `.execute(database.db);
+    await http.get(endpoint).query(query).set("Cookie", cookie).expect(403);
+    await sql`
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${studentId}, id from public.data_policies where is_current
+    `.execute(database.db);
+
+    await http.get(endpoint).query({ ...query, from: "2026-02-30" }).set("Cookie", cookie).expect(400);
+    await http.get(endpoint).query({ ...query, attendees: 32768 }).set("Cookie", cookie).expect(400);
+    await http.get(endpoint).query({ ...query, to: date }).set("Cookie", cookie).expect(400);
+    await http.get("/catalog/activities").set("Cookie", cookie).expect(200).expect(({ body }) => {
+      expect(body).toEqual(expect.arrayContaining([expect.objectContaining({
+        laboratoryId, id: selectedActivityId, minAttendees: 2, maxAttendees: 12,
+      })]));
+    });
+    await http.get(`/laboratories/${laboratoryId}/activities/${selectedActivityId}`)
+      .set("Cookie", cookie).expect(200);
+    await http.get(`/laboratories/900/activities/${selectedActivityId}`).set("Cookie", cookie).expect(404);
+
+    await http.get(endpoint).query(query).set("Cookie", cookie)
+      .expect("Cache-Control", "private, no-store").expect(200).expect(({ body }) => {
+        expect(body.slots).toHaveLength(3);
+        expect(body.slots[0]).toMatchObject({ id: openSlotId, availableAttendees: 5 });
+        expect(body.slots[1].availableAttendees).toBe(2);
+        expect(body.slots[2].id).toBe(laterSlotId);
+        expect(body.nextAvailableDate).toBeNull();
+      });
+    await http.get(endpoint).query({ ...query, attendees: 6 }).set("Cookie", cookie)
+      .expect(200).expect(({ body }) => {
+        expect(body.slots.map(({ id }: { id: string }) => id)).toEqual([laterSlotId]);
+      });
+    await http.get(endpoint).query({ ...query, from: nextDate, to: outOfWindowDate, attendees: 13 })
+      .set("Cookie", cookie).expect(200, { slots: [], nextAvailableDate: null });
+  });
+
+  it("filters physical occupancy, activity limits, maintenance and approval holds", async () => {
+    const result = await availability.list({
+      laboratoryId, activityId: selectedActivityId, from: at(date, "08:00"), to: at(date, "17:00"), attendees: 5,
+    });
+    expect(result).toEqual({
+      slots: [
+        { id: openSlotId, startsAt: at(date, "11:00"), endsAt: at(date, "12:00"), availableAttendees: 5 },
+        { id: laterSlotId, startsAt: at(date, "13:00"), endsAt: at(date, "14:00"), availableAttendees: 12 },
+      ],
+      nextAvailableDate: null,
+    });
+  });
+
+  it("returns the next Bogotá calendar date when the range has no room for the group", async () => {
+    expect(await availability.list({
+      laboratoryId, activityId: selectedActivityId, from: at(date, "14:00"), to: at(nextDate, "00:00"), attendees: 6,
+    })).toEqual({ slots: [], nextAvailableDate: nextDate });
+  });
+
+  it("uses the latest booking notice and exposes a lifted block on the next read", async () => {
+    const query = { laboratoryId, activityId: selectedActivityId, from: at(date, "08:00"), to: at(date, "09:00") };
+    const farQuery = { ...query, from: at(outOfWindowDate, "08:00"), to: at(outOfWindowDate, "09:00") };
+    expect((await availability.list(farQuery)).slots).toHaveLength(1);
+    await sql`
+      update availability_fixture.blocks set status = 'cancelled'
+      where activity_id = ${selectedActivityId} and start_date = ${at(date, "08:00")}
+    `.execute(database.db);
+    expect((await availability.list(query)).slots.map(({ id }) => id)).toEqual([blockedSlotId]);
+
+    await sql`
+      insert into availability_fixture.activity_rules (
+        activity_id, version, duration, min_participants, max_participants,
+        min_booking_notice_minutes, max_booking_notice_minutes
+      )
+      values (${selectedActivityId}, 2, 60, 2, 12, 3 * 24 * 60, 5 * 24 * 60)
+    `.execute(database.db);
+    expect(await availability.list(query)).toEqual({ slots: [], nextAvailableDate: nextDate });
+    expect(await availability.list(farQuery)).toEqual({ slots: [], nextAvailableDate: null });
+
+    await sql`
+      update availability_fixture.activities set is_active = false where id = ${selectedActivityId}
+    `.execute(database.db);
+    expect(await availability.list(query)).toEqual({ slots: [], nextAvailableDate: null });
+  });
+
+  function reserve(cookie: string, activityId: string, timeSlotId: string, key = randomUUID(), attendees = 2) {
+    return request(app.getHttpServer()).post(`/laboratories/${laboratoryId}/reservations`)
+      .set("Origin", webOrigin).set("Cookie", cookie).set("Idempotency-Key", key).send({ activityId, timeSlotId, attendees });
+  }
+
+  it("replays one creation, recovers the receipt, and protects subsequent reads", async () => {
+    const root = `/laboratories/${laboratoryId}/reservations`;
+    const cookie = await sessionCookie(studentId);
+    await sql`
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${userId}, id from public.data_policies where is_current
+    `.execute(database.db);
+    const adminCookie = await sessionCookie(userId);
+    const http = request(app.getHttpServer());
+    const key = randomUUID();
+    const slotId = await createSlot(otherRuleId, nextDate, "16:00", "17:00");
+    const input = { activityId: otherActivityId, timeSlotId: slotId, attendees: 2 };
+    await http.post(root).set("Cookie", cookie).set("Idempotency-Key", key).send(input).expect(403);
+    await http.post(root).set("Origin", webOrigin).set("Idempotency-Key", key).send(input).expect(401);
+    await sql`update availability_fixture.time_slots set is_active = false where id = ${blockedSlotId}`.execute(database.db);
+    await reserve(cookie, selectedActivityId, blockedSlotId).expect(409);
+    await reserve(cookie, otherActivityId, slotId, randomUUID(), 1).expect(400);
+    const submissions = await Promise.all(Array.from({ length: 11 }, () => reserve(cookie, otherActivityId, slotId, key)));
+    expect(submissions.filter(({ status }) => status === 201)).toHaveLength(1);
+    expect(submissions.filter(({ status }) => status === 200)).toHaveLength(10);
+    const { body } = await http.get(`${root}/by-operation/${key}`).set("Cookie", cookie).expect(200);
+    expect(body).toMatchObject({ status: "confirmed", attendees: 2, timeSlotId: slotId });
+    expect(body.reference).toMatch(/^AL-/);
+    expect(body.requestedAt).toBe(body.confirmedAt);
+    expect(submissions.every(({ body: replay }) => replay.id === body.id && replay.reference === body.reference)).toBe(true);
+    await http.get(`${root}/${body.id}`).set("Cookie", adminCookie).expect(200);
+    await http.get(`${root}/${body.id}`).expect(401);
+    await reserve(cookie, otherActivityId, slotId, key, 3).expect(409);
+    await reserve(cookie, otherActivityId, slotId).expect(409);
+    const { rows } = await sql`
+      select id from availability_fixture.audit_logs where entity_id = ${body.id} and action = 'reservation.created'
+    `.execute(database.db);
+    expect(rows).toHaveLength(1);
+    await sql`update availability_fixture.reservations set status = 'cancelled_by_user' where id = ${body.id}`.execute(database.db);
+  });
+
+  it("holds capacity while both assigned reviews are pending and expires the hold once", async () => {
+    const cookie = await sessionCookie(studentId);
+    const start = "10:00";
+    const slot = await createSlot(otherRuleId, nextDate, start, "11:00");
+    await sql`
+      update availability_fixture.activity_rules
+      set requires_admin_approval = true, requires_instructor_endorsement = true, instructor_id = ${userId}
+      where id = ${otherRuleId}
+    `.execute(database.db);
+    try {
+      const { body } = await reserve(cookie, otherActivityId, slot).expect(201);
+      expect(body).toMatchObject({ status: "pending_approval", confirmedAt: null, reviews: ["admin_approval", "instructor_endorsement"] });
+      expect(Date.parse(body.approvalExpiresAt) - Date.parse(body.requestedAt)).toBe(24 * 60 * 60 * 1000);
+      await sql`
+        update availability_fixture.reservations set approval_expires_at = now() - interval '1 second' where id = ${body.id}
+      `.execute(database.db);
+      const reservations = app.get(ReservationService);
+      await Promise.all([reservations.expirePending(), reservations.expirePending()]);
+      const { rows } = await sql`
+        select id from availability_fixture.audit_logs where entity_id = ${body.id} and action = 'reservation.expired'
+      `.execute(database.db);
+      expect(rows).toHaveLength(1);
+      await request(app.getHttpServer()).get(`/laboratories/${laboratoryId}/reservations/${body.id}`)
+        .set("Cookie", cookie).expect(200).expect(({ body }) => expect(body.status).toBe("expired"));
+
+      const { rows: [near] } = await sql<{ date: string; start: string; end: string }>`
+        with clock as (
+          select date_trunc('minute', (now() + interval '10 minutes') at time zone 'America/Bogota') as candidate
+        ), time_window as (
+          select case when candidate::time >= time '23:59' then date_trunc('day', candidate) + interval '1 day'
+            else candidate end as begins from clock
+        )
+        select to_char(begins, 'YYYY-MM-DD') as date, to_char(begins, 'HH24:MI') as start,
+          to_char(begins + interval '1 minute', 'HH24:MI') as "end" from time_window
+      `.execute(database.db);
+      const nearSlot = await createSlot(otherRuleId, near.date, near.start, near.end);
+      const { body: shorterHold } = await reserve(cookie, otherActivityId, nearSlot).expect(201);
+      expect(shorterHold.approvalExpiresAt).toBe(shorterHold.startsAt);
+    } finally {
+      await sql`
+        update availability_fixture.activity_rules
+        set requires_admin_approval = false, requires_instructor_endorsement = false, instructor_id = null
+        where id = ${otherRuleId}
+      `.execute(database.db);
+    }
+  });
+
+  it("admits exactly one of twenty students to the last place across twenty independent rounds", async () => {
+    const { rows: students } = await sql<{ id: string }>`
+      insert into public.users (public_id, full_name, email, google_sub, role_id)
+      select gen_random_uuid(), 'Concurrency fixture', 'concurrent-' || n || '@unal.edu.co',
+        'concurrent-' || n, role.id
+      from generate_series(1, 20) n cross join public.roles role where role.name = 'Estudiante'
+      returning id::text as id
+    `.execute(database.db);
+    for (const { id } of students) {
+      await sql`
+        insert into public.policy_acceptances (user_id, data_policy_id)
+        select ${id}, id from public.data_policies where is_current
+      `.execute(database.db);
+    }
+    const cookies = await Promise.all(students.map(({ id }) => sessionCookie(id)));
+    const slot = await createSlot(otherRuleId, nextDate, "18:00", "19:00", 20);
+    await createReservation(slot, 59, "confirmed");
+    await sql`
+      update availability_fixture.activity_rules set min_participants = 1 where id = ${otherRuleId}
+    `.execute(database.db);
+    try {
+      for (let round = 0; round < 20; round++) {
+        const responses = await Promise.all(cookies.map((cookie) => reserve(cookie, otherActivityId, slot, undefined, 1)));
+        const winners = responses.filter(({ status }) => status === 201);
+        expect(winners).toHaveLength(1);
+        expect(responses.filter(({ status }) => status === 409)).toHaveLength(19);
+        const { rows: [occupancy] } = await sql<{ attendees: number }>`
+          select sum(registered_attendees)::integer as attendees from availability_fixture.reservations
+          where time_slot_id = ${slot} and status = 'confirmed'
+        `.execute(database.db);
+        expect(occupancy.attendees).toBe(60);
+        await sql`
+          update availability_fixture.reservations set status = 'cancelled_by_user' where id = ${winners[0].body.id}
+        `.execute(database.db);
+      }
+    } finally {
+      await sql`update availability_fixture.activity_rules set min_participants = 2 where id = ${otherRuleId}`.execute(database.db);
+    }
+  }, 30_000);
+
+  it("serializes overlapping submissions from the same student", async () => {
+    const cookie = await sessionCookie(studentId);
+    const first = await createSlot(otherRuleId, nextDate, "19:00", "20:00");
+    const second = await createSlot(otherRuleId, nextDate, "19:30", "20:30");
+    const responses = await Promise.all([reserve(cookie, otherActivityId, first), reserve(cookie, otherActivityId, second)]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+    expect(responses.find(({ status }) => status === 409)?.body.message).toMatch(/se cruza/);
+  });
+
+  it("rejects an already started slot and rolls back a creation when its audit fails", async () => {
+    const cookie = await sessionCookie(studentId);
+    const previousDate = new Date(Date.parse(`${date}T00:00:00Z`) - 3 * 24 * 60 * 60 * 1000)
+      .toISOString().slice(0, 10);
+    const previousSlot = await createSlot(otherRuleId, previousDate, "08:00", "09:00");
+    await reserve(cookie, otherActivityId, previousSlot).expect(409);
+
+    const slot = await createSlot(otherRuleId, nextDate, "21:00", "22:00");
+    const key = randomUUID();
+    const audit = jest.spyOn(app.get(ReservationRepository), "audit").mockRejectedValueOnce(new Error("Fixture audit failure"));
+    try {
+      await reserve(cookie, otherActivityId, slot, key).expect(500);
+      await request(app.getHttpServer()).get(`/laboratories/${laboratoryId}/reservations/by-operation/${key}`)
+        .set("Cookie", cookie).expect(404);
+    } finally {
+      audit.mockRestore();
+    }
+    await reserve(cookie, otherActivityId, slot, key).expect(201);
+  });
+
+  it("accepts adjacent intervals but enforces the daily limit under concurrency", async () => {
+    const cookie = await sessionCookie(studentId);
+    const first = await createSlot(otherRuleId, outOfWindowDate, "17:00", "18:00");
+    const second = await createSlot(otherRuleId, outOfWindowDate, "18:00", "19:00");
+    const third = await createSlot(otherRuleId, outOfWindowDate, "19:00", "20:00");
+    const responses = await Promise.all([first, second, third].map((slot) => reserve(cookie, otherActivityId, slot)));
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 201, 409]);
+    expect(responses.find(({ status }) => status === 409)?.body.message).toMatch(/límite de reservas/);
+  });
+
+  it("blocks a practice whose required training cannot be verified", async () => {
+    const cookie = await sessionCookie(studentId);
+    const slot = await createSlot(otherRuleId, outOfWindowDate, "20:00", "21:00");
+    await sql`update availability_fixture.activity_rules set requires_training = true where id = ${otherRuleId}`.execute(database.db);
+    await reserve(cookie, otherActivityId, slot).expect(409).expect(({ body }) => {
+      expect(body.message).toMatch(/requiere una capacitación previa/);
+    });
+  });
+});

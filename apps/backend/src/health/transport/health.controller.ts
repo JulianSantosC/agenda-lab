@@ -1,8 +1,10 @@
 import { Controller, Get, ServiceUnavailableException } from "@nestjs/common";
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from "@nestjs/swagger";
 import { DatabaseService } from "../../infrastructure/database/database.service";
+import { Public } from "../../modules/identity/transport/http/decorators/public.decorator";
 
 @ApiTags("Health")
+@Public()
 @Controller("health")
 export class HealthController {
   constructor(private readonly database: DatabaseService) {}
