@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { DatabaseService } from "../infrastructure/database/database.service";
+import { ReservationService } from "../modules/reservations/domain/reservation.service";
 
 @Injectable()
 export class WorkerService implements OnModuleInit, OnModuleDestroy {
@@ -7,15 +8,25 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private connected?: boolean;
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly reservations: ReservationService) {}
 
   onModuleInit(): void {
-    void this.checkDatabaseConnection();
-    this.timer = setInterval(() => void this.checkDatabaseConnection(), 30_000);
+    void this.tick();
+    this.timer = setInterval(() => void this.tick(), 30_000);
   }
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
+  }
+
+  private async tick() {
+    await this.checkDatabaseConnection();
+    if (!this.connected) return;
+    try {
+      await this.reservations.expirePending();
+    } catch {
+      this.logger.warn("Pending reservations could not be expired.");
+    }
   }
 
   private async checkDatabaseConnection(): Promise<void> {

@@ -6,7 +6,9 @@ export function Tricolor() {
   return <div className="tricolor" aria-hidden="true" />;
 }
 
-export function Breadcrumbs({ activity, availability = false }: { activity: Activity; availability?: boolean }) {
+export function Breadcrumbs({ activity, availability = false, current = "Franjas" }: {
+  activity: Activity; availability?: boolean; current?: string;
+}) {
   return (
     <nav className="breadcrumbs" aria-label="Ruta de navegación">
       <Link href="/catalog">Catálogo</Link>
@@ -15,7 +17,7 @@ export function Breadcrumbs({ activity, availability = false }: { activity: Acti
         <>
           <Link href={activityPath(activity)}>{activity.name}</Link>
           <span aria-hidden="true">›</span>
-          <span aria-current="page">Franjas</span>
+          <span aria-current="page">{current}</span>
         </>
       ) : <span aria-current="page">{activity.name}</span>}
     </nav>

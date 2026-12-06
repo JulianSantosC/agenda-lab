@@ -54,6 +54,37 @@
 .catalog-shell *::after { box-sizing: border-box; }
 
 .catalog-shell :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+.reservation-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.reservation-card, .reservation-receipt { padding: 1.25rem; }
+.reservation-card .catalog-button, .slot-selection .catalog-button { margin-top: .75rem; }
+.reservation-card > .catalog-button { width: 100%; }
+.reservation-receipt { max-width: 38rem; margin: 1.5rem auto; }
+.reservation-details { margin-block: 1rem; }
+.reservation-details div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--divider); }
+.reservation-details dt { color: var(--muted); }
+.reservation-details dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.reservation-reference { display: block; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.attendee-stepper { display: inline-flex; margin-top: .75rem; }
+.attendee-stepper button, .attendee-stepper input {
+  min-width: 48px; min-height: 48px; max-width: 6rem; padding: .25rem; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font: inherit; text-align: center;
+}
+.attendee-stepper button:disabled { opacity: .65; }
+.reservation-card label { display: block; }
+.reservation-error, .reservation-notice { padding: .75rem; border: 1px solid; border-radius: 4px; }
+.reservation-error { color: var(--error); background: var(--error-background); }
+.reservation-notice { color: var(--warning); background: var(--warning-background); }
+.reservation-dialog {
+  width: min(34rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto;
+  padding: 1.25rem; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--surface);
+}
+.reservation-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.reservation-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .75rem; }
+@media (max-width: 650px) {
+  .reservation-grid { grid-template-columns: minmax(0, 1fr); }
+  .reservation-actions > * { width: 100%; }
+}
 .catalog-shell a { color: var(--brand); text-underline-offset: 0.18em; }
 .catalog-shell button { font: inherit; cursor: pointer; }
 .catalog-shell button:disabled { cursor: default; }

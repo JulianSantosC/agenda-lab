@@ -5,6 +5,8 @@ import Link from "next/link";
 import { type Activity, type Availability, activitySummary } from "../../../catalog-api";
 import { Breadcrumbs, QueryFeedback, Tricolor } from "../../../catalog-parts";
 import { useCatalogData } from "../../../use-catalog-data";
+import { ReservationFlow } from "../../../reservation-flow";
+import type { AvailableSlot } from "../../../catalog-api";
 
 const bogota = "America/Bogota";
 const localDate = new Intl.DateTimeFormat("en-CA", {
@@ -41,6 +43,9 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
   const [week, setWeek] = useState(initialWeek);
   const [preferredDay, setPreferredDay] = useState(today);
   const [selectedSlot, setSelectedSlot] = useState<string>();
+  const [reservationSlot, setReservationSlot] = useState<AvailableSlot>();
+  const [reservationActive, setReservationActive] = useState(false);
+  const continueButton = useRef<HTMLButtonElement>(null);
   const [attendees, setAttendees] = useState(activity.minAttendees);
   const [draft, setDraft] = useState(String(activity.minAttendees));
   const [attendeeError, setAttendeeError] = useState("");
@@ -64,6 +69,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
 
   return (
     <>
+    <div hidden={reservationActive}>
       <Breadcrumbs activity={activity} availability />
       <h1>Elija una franja</h1>
       <p className="catalog-muted">{activity.name} · {activitySummary(activity)}</p>
@@ -159,12 +165,16 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
             })}
           </section>
           {selection && (
-            <div className="catalog-card slot-selection" role="status">
+            <div className="catalog-card slot-selection">
+              <div role="status">
               <p className="catalog-muted">Franja seleccionada</p>
               <strong>
                 {longDate.format(calendarDate(localDate.format(new Date(selection.startsAt))))} ·{" "}
                 {time.formatRange(new Date(selection.startsAt), new Date(selection.endsAt))}
               </strong>
+              </div>
+              <button className="catalog-button" ref={continueButton} type="button"
+                onClick={() => setReservationSlot(selection)}>Continuar a la reserva</button>
             </div>
           )}
         </>
@@ -201,6 +211,13 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
       ) : (
         <QueryFeedback error={error} retry={retry}>{loading && "Consultando franjas disponibles…"}</QueryFeedback>
       )}
+    </div>
+    <ReservationFlow activity={activity} slot={reservationSlot} initialAttendees={attendees}
+      onActiveChange={setReservationActive} onBack={() => {
+        setReservationSlot(undefined);
+        setReservationActive(false);
+        requestAnimationFrame(() => (continueButton.current ?? rangeHeading.current)?.focus());
+      }} />
     </>
   );
 }
