@@ -62,6 +62,12 @@ for (const [index, width] of [360, 1366].entries()) {
     const receiptScreenshot = info.outputPath("reservation-receipt.png");
     await page.screenshot({ path: receiptScreenshot, fullPage: true });
     await info.attach("reservation-receipt", { path: receiptScreenshot, contentType: "image/png" });
+    const reference = await page.locator(".reservation-reference").innerText();
+    await page.getByRole("link", { name: "Ir a mis reservas" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Mis reservas" })).toBeVisible();
+    const saved = page.getByRole("article").filter({ hasText: reference });
+    await expect(saved).toContainText("Confirmada");
+    await expect(saved).toContainText("2 asistentes");
   });
 
   test(`shows the actual pending review and deadline at ${width}px`, async ({ context, page, baseURL }, info) => {

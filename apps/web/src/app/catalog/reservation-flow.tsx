@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Activity, AvailableSlot } from "./catalog-api";
 import { Breadcrumbs, Tricolor } from "./catalog-parts";
+import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "./reservation-dates";
 
 type Review = "admin_approval" | "instructor_endorsement";
 type Summary = {
@@ -13,8 +14,6 @@ type Summary = {
 type Receipt = Summary & { reference: string; status: string; approvalExpiresAt: string | null };
 type Operation = { key: string; summary: Summary };
 
-const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "full", timeZone: "America/Bogota" });
-const time = new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
 const reviewNames: Record<Review, string> = {
   admin_approval: "Aprobación del administrador del laboratorio",
   instructor_endorsement: "Aval de su docente o monitor",
@@ -43,10 +42,6 @@ function post(body: Pick<Summary, "activityId" | "timeSlotId" | "attendees">, ke
   };
 }
 
-function formatDateTime(value: string) {
-  return `${date.format(new Date(value))}, ${time.format(new Date(value))}`;
-}
-
 function Details({ summary }: {
   summary: Pick<Summary, "activityName" | "laboratoryName" | "startsAt" | "endsAt" | "attendees">;
 }) {
@@ -54,8 +49,8 @@ function Details({ summary }: {
     <dl className="reservation-details">
       <div><dt>Actividad</dt><dd>{summary.activityName}</dd></div>
       <div><dt>Laboratorio</dt><dd>{summary.laboratoryName}</dd></div>
-      <div><dt>Fecha</dt><dd>{date.format(new Date(summary.startsAt))}</dd></div>
-      <div><dt>Hora</dt><dd>{time.formatRange(new Date(summary.startsAt), new Date(summary.endsAt))}</dd></div>
+      <div><dt>Fecha</dt><dd>{formatReservationDate(summary.startsAt)}</dd></div>
+      <div><dt>Hora</dt><dd>{formatReservationTimeRange(summary.startsAt, summary.endsAt)}</dd></div>
       <div><dt>Asistentes</dt><dd>{summary.attendees}</dd></div>
     </dl>
   );
@@ -203,7 +198,10 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
             <ul>{receipt.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul>
           </div>}
           <Details summary={receipt} />
-          <Link className="catalog-button secondary" href="/catalog" onClick={clearOperation}>Volver al catálogo</Link>
+          <div className="reservation-actions">
+            <Link className="catalog-button secondary" href="/catalog" onClick={clearOperation}>Volver al catálogo</Link>
+            <Link className="catalog-button" href="/reservations" onClick={clearOperation}>Ir a mis reservas</Link>
+          </div>
         </article>
       ) : operation ? (
         <article className="catalog-card reservation-receipt">

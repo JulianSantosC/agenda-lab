@@ -468,4 +468,124 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       expect(body.message).toMatch(/requiere una capacitación previa/);
     });
   });
+
+  it("lists only the student's reservations across laboratories and audits the read scope", async () => {
+    const endpoint = "/me/reservations";
+    const http = request(app.getHttpServer());
+    const secondSchema = "own_reservations_fixture";
+    await sql`create schema ${sql.id(secondSchema)}`.execute(database.db);
+    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs"]) {
+      await sql`
+        create table ${sql.table(`${secondSchema}.${table}`)}
+        (like ${sql.table(`availability_fixture.${table}`)} including all)
+      `.execute(database.db);
+    }
+    const { rows: [secondLab] } = await sql<{ id: string }>`
+      insert into public.laboratories
+        (code, name, location, admin_id, max_capacity, daily_reservation_limit, schema_name, status)
+      values ('archived-fixture', 'Archived Fixture', 'Fixture', ${userId}, 60, 2, ${secondSchema}, 'inactive')
+      returning id
+    `.execute(database.db);
+    const { rows: [owner, other, empty] } = await sql<{ id: string }>`
+      insert into public.users (public_id, full_name, email, google_sub, role_id)
+      select gen_random_uuid(), 'Own Reservations Student', fixture.name || '@unal.edu.co', fixture.name, roles.id
+      from unnest(array['own-reservations-owner', 'own-reservations-other', 'own-reservations-empty']) as fixture(name)
+      cross join public.roles where roles.name = 'Estudiante'
+      returning id
+    `.execute(database.db);
+    await sql`
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select account.id, policy.id from public.data_policies policy
+      cross join unnest(array[${owner.id}::bigint, ${other.id}::bigint]) as account(id)
+      where policy.is_current
+    `.execute(database.db);
+    const asOf = at(date, "12:00");
+    const justBefore = new Date(asOf.getTime() - 1);
+    const { rows: [pastSlot] } = await sql<{ id: string }>`
+      with activity as (
+        insert into own_reservations_fixture.activities (code, name)
+        values ('archived-activity', 'Archived Activity') returning id
+      ), rule as (
+        insert into own_reservations_fixture.activity_rules (activity_id, version, duration, min_participants, max_participants)
+        select id, 1, 60, 1, 8 from activity returning id
+      )
+      insert into own_reservations_fixture.time_slots (activity_rule_id, date, start_time, end_time, slot_limit)
+      select id, ${date}, '09:00', '10:00', 8 from rule returning id
+    `.execute(database.db);
+    await sql`
+      insert into own_reservations_fixture.reservations (user_id, time_slot_id, status)
+      values (${owner.id}, ${pastSlot.id}, 'completed')
+    `.execute(database.db);
+    await sql`
+      insert into availability_fixture.reservations
+        (user_id, time_slot_id, status, registered_attendees, cancellation_deadline, reschedule_deadline, approval_expires_at, reference)
+      values
+        (${owner.id}, ${openSlotId}, 'in_progress', 2, ${justBefore}, ${asOf}, null, 'OWN-ENDING'),
+        (${owner.id}, ${laterSlotId}, 'pending_approval', 3, ${asOf}, null, ${asOf}, 'OWN-PENDING'),
+        (${other.id}, ${openSlotId}, 'confirmed', 4, null, null, null, 'OTHER-ONLY')
+    `.execute(database.db);
+
+    const ownerCookie = await sessionCookie(owner.id);
+    const otherCookie = await sessionCookie(other.id);
+    const emptyCookie = await sessionCookie(empty.id);
+    await http.get(endpoint).expect(401);
+    await http.get(endpoint).set("Cookie", await sessionCookie(owner.id, 30)).expect(401);
+    await http.get(endpoint).set("Cookie", await sessionCookie(userId)).expect(403);
+    await http.get(endpoint).set("Cookie", emptyCookie).expect(403);
+    await sql`
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${empty.id}, id from public.data_policies where is_current
+    `.execute(database.db);
+
+    const clock = jest.spyOn(app.get(ReservationRepository), "clock").mockResolvedValue(asOf).mockResolvedValueOnce(justBefore);
+    try {
+      const before = await http.get(endpoint).set("Cookie", ownerCookie).expect(200);
+      expect(before.body.upcoming).toMatchObject([
+        { reference: "OWN-ENDING", cancellationDeadlinePassed: false },
+        { reference: "OWN-PENDING", status: "pending_approval" },
+      ]);
+      const { body } = await http.get(endpoint).set("Cookie", ownerCookie)
+        .expect("Cache-Control", "private, no-store").expect(200);
+      expect(body.upcoming).toHaveLength(1);
+      expect(body.upcoming[0]).toMatchObject({
+        reference: "OWN-PENDING", status: "expired", attendees: 3,
+        cancellationDeadline: asOf.toISOString(), cancellationDeadlinePassed: false,
+        rescheduleDeadline: null, rescheduleDeadlinePassed: null,
+      });
+      expect(body.past).toHaveLength(2);
+      expect(body.past).toMatchObject([
+        {
+          reference: "OWN-ENDING", status: "in_progress", endsAt: asOf.toISOString(),
+          cancellationDeadlinePassed: true, rescheduleDeadlinePassed: false,
+        },
+        {
+          laboratoryId: secondLab.id, laboratoryName: "Archived Fixture", activityName: "Archived Activity",
+          status: "completed", attendees: null, reference: null, cancellationDeadline: null, rescheduleDeadline: null,
+        },
+      ]);
+      const otherRead = await http.get(endpoint).set("Cookie", otherCookie).query({ userId: owner.id }).expect(200);
+      expect(otherRead.body.upcoming).toEqual([]);
+      expect(otherRead.body.past).toHaveLength(1);
+      expect(otherRead.body.past[0]).toMatchObject({ reference: "OTHER-ONLY" });
+      await http.get(endpoint).set("Cookie", emptyCookie).expect(200, { upcoming: [], past: [] });
+    } finally {
+      clock.mockRestore();
+    }
+    const { rows: [pending] } = await sql<{ status: string }>`
+      select status from availability_fixture.reservations where reference = 'OWN-PENDING'
+    `.execute(database.db);
+    expect(pending.status).toBe("pending_approval");
+    for (const schema of ["availability_fixture", secondSchema]) {
+      const { rows } = await sql`
+        select user_id, entity_id, detail, created_at from ${sql.table(`${schema}.audit_logs`)}
+        where action = 'reservation.list_read' order by id
+      `.execute(database.db);
+      expect(rows).toEqual([
+        { user_id: owner.id, entity_id: null, detail: { scope: "own_reservations" }, created_at: justBefore },
+        ...[owner, other, empty].map((account) => ({
+          user_id: account.id, entity_id: null, detail: { scope: "own_reservations" }, created_at: asOf,
+        })),
+      ]);
+    }
+  });
 });
