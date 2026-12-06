@@ -9,6 +9,6 @@ import { AvailabilityController } from "./transport/availability.controller";
   imports: [DatabaseModule, IdentityModule],
   controllers: [AvailabilityController],
   providers: [AvailabilityService, AvailabilityRepository],
-  exports: [AvailabilityService],
+  exports: [AvailabilityService, AvailabilityRepository],
 })
 export class SchedulingModule {}

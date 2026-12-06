@@ -23,7 +23,7 @@ Inicia cada proceso en una terminal separada.
 | --- | --- | --- |
 | Web | `npm run dev:web` | [Inicio](http://127.0.0.1:3000) |
 | API | `npm run dev:api` | [Salud](http://127.0.0.1:3001/health), [conexión a PostgreSQL](http://127.0.0.1:3001/health/ready) y [OpenAPI](http://127.0.0.1:3001/openapi.json) |
-| Worker | `npm run dev:worker` | La terminal registra la disponibilidad de PostgreSQL al arrancar y cuando cambia. |
+| Worker | `npm run dev:worker` | Registra la disponibilidad de PostgreSQL y procesa el vencimiento de las solicitudes pendientes. |
 
 Detén los procesos con `Ctrl+C`. `docker compose down` detiene PostgreSQL y conserva su volumen. Para ejecutar la compilación, usa `npm run build` y luego `npm run start:web`, `npm run start:api` y `npm run start:worker` en terminales separadas.
 

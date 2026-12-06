@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { sql } from "kysely";
+import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
 import type { AvailabilityQuery, AvailableSlot } from "../domain/availability.service";
 
@@ -12,7 +12,17 @@ interface AvailableSlotRow extends AvailableSlot {
   localDate: string;
 }
 
-const laboratoryTimeZone = "America/Bogota";
+export const laboratoryTimeZone = "America/Bogota";
+
+export function approvalHoldActive(schema: string, asOf: Date) {
+  return sql`reservation.status in ('pending_approval', 'pending_training_approval')
+    and (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} > ${asOf}
+    and ${asOf} < coalesce(reservation.approval_expires_at, coalesce((
+      select min(request.created_at) from ${sql.table(`${schema}.requests`)} request
+      where request.reservation_id = reservation.id
+        and request.type in ('admin_approval', 'instructor_endorsement')
+    ), reservation.created_at) + interval '24 hours')`;
+}
 
 @Injectable()
 export class AvailabilityRepository {
@@ -30,13 +40,22 @@ export class AvailabilityRepository {
         `.execute(transaction);
         if (!laboratory) return [];
 
+        const { rows: [clock] } = await sql<{ now: Date }>`select now()`.execute(transaction);
+        return this.findSlots(transaction, laboratory, { activityId, from, to, attendees }, clock.now);
+      });
+  }
+
+  async findSlots(
+    transaction: Transaction<Record<never, never>>, laboratory: Laboratory,
+    { activityId, from, to, attendees }: Omit<AvailabilityQuery, "laboratoryId">,
+    asOf: Date, timeSlotId?: string,
+  ): Promise<AvailableSlotRow[]> {
         const { schema_name: schema, max_capacity: capacity } = laboratory;
         const activities = sql.table(`${schema}.activities`);
         const rules = sql.table(`${schema}.activity_rules`);
         const slots = sql.table(`${schema}.time_slots`);
         const blocks = sql.table(`${schema}.blocks`);
         const reservations = sql.table(`${schema}.reservations`);
-        const requests = sql.table(`${schema}.requests`);
         const { rows } = await sql<AvailableSlotRow>`
           with current_rules as (
             select rules.activity_id, rules.min_participants, rules.max_participants,
@@ -58,11 +77,12 @@ export class AvailabilityRepository {
                      (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as ends_at
             ) times
             where slot.is_active
+              and (${timeSlotId ?? null}::bigint is null or slot.id = ${timeSlotId ?? null}::bigint)
               and rule.group_size between rule.min_participants and rule.max_participants
               and times.starts_at >= ${from}
-              and times.starts_at > now()
-              and times.starts_at >= now() + rule.min_booking_notice_minutes * interval '1 minute'
-              and times.starts_at <= now() + rule.max_booking_notice_minutes * interval '1 minute'
+              and times.starts_at > ${asOf}
+              and times.starts_at >= ${asOf}::timestamptz + rule.min_booking_notice_minutes * interval '1 minute'
+              and times.starts_at <= ${asOf}::timestamptz + rule.max_booking_notice_minutes * interval '1 minute'
               and not exists (
                 select 1 from ${blocks} block
                 where (block.activity_id is null or block.activity_id = rule.activity_id)
@@ -79,16 +99,7 @@ export class AvailabilityRepository {
             where slot.date in (select date from candidates)
               and (
                 reservation.status in ('confirmed', 'in_progress')
-                or (
-                  -- The existing approval status also represents holds with academic endorsement requests.
-                  reservation.status = 'pending_training_approval'
-                  and (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} > now()
-                  and now() < coalesce((
-                    select min(request.created_at) from ${requests} request
-                    where request.reservation_id = reservation.id
-                      and request.type in ('admin_approval', 'instructor_endorsement')
-                  ), reservation.created_at) + interval '24 hours'
-                )
+                or (${approvalHoldActive(schema, asOf)})
               )
           ), bookable as (
             select candidate.id, candidate.date, candidate.starts_at, candidate.ends_at,
@@ -128,6 +139,5 @@ export class AvailabilityRepository {
           order by bookable.starts_at, bookable.id
         `.execute(transaction);
         return rows;
-      });
   }
 }

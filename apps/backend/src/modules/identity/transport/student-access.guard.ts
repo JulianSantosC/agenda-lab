@@ -7,8 +7,12 @@ import { RolesRepository } from "../domain/repositories/roles.repository";
 import { STUDENT_ROLE_NAME, UserIdentityService } from "../domain/services/user-identity.service";
 import type { AuthenticatedRequest } from "./http/guards/session-auth.guard";
 
+export type InstitutionalRequest = AuthenticatedRequest & {
+  actor: { userId: string; role: string };
+};
+
 @Injectable()
-export class StudentAccessGuard implements CanActivate {
+export class InstitutionalAccessGuard implements CanActivate {
   constructor(
     private readonly users: UserIdentityService,
     private readonly roles: RolesRepository,
@@ -17,20 +21,30 @@ export class StudentAccessGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
-    const { auth } = http.getRequest<AuthenticatedRequest>();
+    const request = http.getRequest<InstitutionalRequest>();
     http.getResponse<Response>().setHeader("Cache-Control", "private, no-store");
 
-    if (!auth) throw new UnauthorizedException("Ingrese con su cuenta institucional para continuar.");
-    const [user, studentRole] = await Promise.all([
-      this.users.getUserById(auth.userId),
-      this.roles.findByName(STUDENT_ROLE_NAME),
-    ]);
-    if (!studentRole || user.role_id !== studentRole.id) {
-      throw new ForbiddenException("Esta consulta está disponible para estudiantes.");
-    }
-    if (!await this.policies.acceptedCurrentPolicy(auth.userId)) {
+    if (!request.auth) throw new UnauthorizedException("Ingrese con su cuenta institucional para continuar.");
+    const { userId } = request.auth;
+    const user = await this.users.getUserById(userId);
+    const role = await this.roles.findById(user.role_id);
+    if (!role) throw new ForbiddenException("Su cuenta no tiene un rol válido.");
+    this.validateRole(role.name);
+    if (!await this.policies.acceptedCurrentPolicy(userId)) {
       throw new ForbiddenException("Debe aceptar la política vigente de tratamiento de datos para continuar.");
     }
+    request.actor = { userId, role: role.name };
     return true;
+  }
+
+  protected validateRole(_role: string): void {}
+}
+
+@Injectable()
+export class StudentAccessGuard extends InstitutionalAccessGuard {
+  protected override validateRole(role: string): void {
+    if (role !== STUDENT_ROLE_NAME) {
+      throw new ForbiddenException("Esta operación está disponible para estudiantes.");
+    }
   }
 }

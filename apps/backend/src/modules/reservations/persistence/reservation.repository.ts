@@ -1,0 +1,217 @@
+import { Injectable } from "@nestjs/common";
+import { type Transaction, sql } from "kysely";
+import { DatabaseService } from "../../../infrastructure/database/database.service";
+import { approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+
+export type ReservationTransaction = Transaction<Record<never, never>>;
+export type ReviewType = "admin_approval" | "instructor_endorsement";
+export interface ReservationInput {
+  activityId: string;
+  timeSlotId: string;
+  attendees: number;
+}
+export interface ReservationSummary extends ReservationInput {
+  laboratoryName: string;
+  activityName: string;
+  startsAt: Date;
+  endsAt: Date;
+  cancellationDeadline: Date;
+  rescheduleDeadline: Date;
+  reviews: ReviewType[];
+}
+export interface ReservationReceipt extends Omit<ReservationSummary, "attendees" | "cancellationDeadline" | "rescheduleDeadline"> {
+  id: string;
+  reference: string | null;
+  status: string;
+  attendees: number | null;
+  cancellationDeadline: Date | null;
+  rescheduleDeadline: Date | null;
+  requestedAt: Date;
+  confirmedAt: Date | null;
+  approvalExpiresAt: Date | null;
+}
+export interface Laboratory {
+  schema_name: string;
+  max_capacity: number;
+  daily_limit: number;
+  admin_id: string;
+  name: string;
+  status: string;
+}
+
+@Injectable()
+export class ReservationRepository {
+  constructor(private readonly database: DatabaseService) {}
+
+  transaction<T>(work: (transaction: ReservationTransaction) => Promise<T>) {
+    return this.database.db.transaction().setIsolationLevel("read committed").execute(work);
+  }
+
+  async laboratory(transaction: ReservationTransaction, id: string, lock = false) {
+    const { rows: [laboratory] } = await sql<Laboratory>`
+      select schema_name, max_capacity, daily_reservation_limit as daily_limit, admin_id, name, status
+      from public.laboratories where id = ${id} ${lock ? sql`for no key update` : sql``}
+    `.execute(transaction);
+    return laboratory;
+  }
+
+  async lockStudent(transaction: ReservationTransaction, userId: string) {
+    await sql`select id from public.users where id = ${userId} for no key update`.execute(transaction);
+  }
+
+  async clock(transaction: ReservationTransaction) {
+    const { rows: [row] } = await sql<{ time: Date }>`select clock_timestamp() as time`.execute(transaction);
+    return row.time;
+  }
+
+  async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput, userId: string) {
+    const { rows: [slot] } = await sql<{
+      activityName: string; startsAt: Date; endsAt: Date; date: string; min: number; max: number;
+      requiresTraining: boolean; training: boolean; adminApproval: boolean;
+      instructorEndorsement: boolean; instructorId: string | null;
+    }>`
+      select activity.name as "activityName", to_char(slot.date, 'YYYY-MM-DD') as date,
+        (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
+        (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
+        rule.min_participants as min, rule.max_participants as max,
+        rule.requires_training as "requiresTraining", activity.type = 'training' as training,
+        (rule.requires_admin_approval or exists (
+          select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
+          where note.user_id = ${userId} and note.remaining_requests > 0
+        )) as "adminApproval",
+        rule.requires_instructor_endorsement as "instructorEndorsement", instructor.id::text as "instructorId"
+      from ${sql.table(`${schema}.time_slots`)} slot
+      join ${sql.table(`${schema}.activity_rules`)} slot_rule on slot_rule.id = slot.activity_rule_id
+      join ${sql.table(`${schema}.activities`)} activity on activity.id = slot_rule.activity_id
+      join lateral (
+        select * from ${sql.table(`${schema}.activity_rules`)}
+        where activity_id = activity.id order by version desc limit 1
+      ) rule on true
+      left join public.users instructor on instructor.id = rule.instructor_id and instructor.is_active
+      where slot.id = ${input.timeSlotId} and activity.id = ${input.activityId}
+    `.execute(transaction);
+    return slot;
+  }
+
+  async hasOverlap(transaction: ReservationTransaction, userId: string, date: string, startsAt: Date, endsAt: Date, now: Date) {
+    const { rows: laboratories } = await sql<{ schema_name: string }>`
+      select schema_name from public.laboratories
+    `.execute(transaction);
+    for (const { schema_name: schema } of laboratories) {
+      const { rows } = await sql`
+        select 1 from ${sql.table(`${schema}.reservations`)} reservation
+        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+        where reservation.user_id = ${userId} and slot.date = ${date}
+          and (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} < ${endsAt}
+          and (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} > ${startsAt}
+          and (reservation.status in ('confirmed', 'in_progress') or (${approvalHoldActive(schema, now)}))
+        limit 1
+      `.execute(transaction);
+      if (rows.length) return true;
+    }
+    return false;
+  }
+
+  async dailyCount(transaction: ReservationTransaction, schema: string, userId: string, date: string, now: Date) {
+    const { rows: [row] } = await sql<{ count: number }>`
+      select count(*)::integer as count from ${sql.table(`${schema}.reservations`)} reservation
+      join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+      where reservation.user_id = ${userId} and slot.date = ${date}
+        and (reservation.status in ('confirmed', 'in_progress', 'completed', 'no_show')
+          or (${approvalHoldActive(schema, now)})
+          or (reservation.status = 'pending_spot_availability' and exists (
+            select 1 from ${sql.table(`${schema}.waitlist_entries`)} entry
+            where entry.reservation_id = reservation.id and entry.student_id = ${userId}
+              and entry.status in ('waiting', 'notified', 'accepted')
+          )))
+    `.execute(transaction);
+    return row.count;
+  }
+
+  async find(transaction: ReservationTransaction, lab: Laboratory, filter: { id: string; userId?: string } | { operationId: string; userId: string }) {
+    const schema = lab.schema_name;
+    const locator = "id" in filter ? sql`reservation.id = ${filter.id}` : sql`reservation.operation_id = ${filter.operationId}`;
+    const { rows: [row] } = await sql<ReservationReceipt & { operationPayload: string | null }>`
+      select reservation.id::text as id, reservation.reference,
+        case when reservation.status = 'pending_approval' and reservation.approval_expires_at <= statement_timestamp()
+          then 'expired' else reservation.status end as status,
+        reservation.operation_payload as "operationPayload",
+        reservation.created_at as "requestedAt", reservation.confirmed_at as "confirmedAt",
+        reservation.approval_expires_at as "approvalExpiresAt",
+        reservation.cancellation_deadline as "cancellationDeadline", reservation.reschedule_deadline as "rescheduleDeadline",
+        reservation.registered_attendees as attendees, activity.id::text as "activityId",
+        activity.name as "activityName", ${lab.name}::text as "laboratoryName", slot.id::text as "timeSlotId",
+        (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
+        (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
+        array(select request.type from ${sql.table(`${schema}.requests`)} request
+          where request.reservation_id = reservation.id and request.status = 'on_hold'
+            and request.type in ('admin_approval', 'instructor_endorsement') order by request.type)::text[] as reviews
+      from ${sql.table(`${schema}.reservations`)} reservation
+      join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+      join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+      join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
+      where ${locator} and (${filter.userId ?? null}::bigint is null or reservation.user_id = ${filter.userId ?? null})
+    `.execute(transaction);
+    return row;
+  }
+
+  async insert(transaction: ReservationTransaction, schema: string, userId: string, operation: {
+    id: string; payload: string; reference: string;
+  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null) {
+    const { rows: [row] } = await sql<{ id: string }>`
+      insert into ${sql.table(`${schema}.reservations`)}
+        (user_id, time_slot_id, registered_attendees, status, created_at, updated_at, confirmed_at,
+         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference)
+      values (${userId}, ${summary.timeSlotId}, ${summary.attendees}, ${approvalExpiresAt ? "pending_approval" : "confirmed"},
+        ${now}, ${now}, ${approvalExpiresAt ? null : now}, ${approvalExpiresAt},
+        ${summary.cancellationDeadline}, ${summary.rescheduleDeadline}, ${operation.id}, ${operation.payload}, ${operation.reference})
+      returning id::text as id
+    `.execute(transaction);
+    return row.id;
+  }
+
+  async requestReview(transaction: ReservationTransaction, schema: string, reservationId: string, recipientId: string, type: ReviewType, now: Date) {
+    const { rows: [request] } = await sql<{ id: string }>`
+      insert into ${sql.table(`${schema}.requests`)} (reservation_id, recipient_id, type, created_at, updated_at)
+      values (${reservationId}, ${recipientId}, ${type}, ${now}, ${now}) returning id::text as id
+    `.execute(transaction);
+    await sql`
+      insert into ${sql.table(`${schema}.notifications`)} (user_id, message, request_id, reservation_id)
+      values (${recipientId}, ${"Tiene una solicitud de reserva pendiente de revisión."}, ${request.id}, ${reservationId})
+    `.execute(transaction);
+  }
+
+  async audit(transaction: ReservationTransaction, schema: string, actor: string | null, id: string, action: string) {
+    await sql`
+      insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result)
+      values (${actor}, ${action}, 'reservation', ${id}, 'success')
+    `.execute(transaction);
+  }
+
+  async expirePending() {
+    const { rows: laboratories } = await sql<{ id: string; schema_name: string }>`
+      select id::text as id, schema_name from public.laboratories
+    `.execute(this.database.db);
+    for (const { id, schema_name: schema } of laboratories) {
+      await this.transaction(async (transaction) => {
+        await this.laboratory(transaction, id, true);
+        const { rows } = await sql<{ id: string; user_id: string }>`
+          update ${sql.table(`${schema}.reservations`)} set status = 'expired', updated_at = statement_timestamp()
+          where status = 'pending_approval' and approval_expires_at <= statement_timestamp()
+          returning id::text as id, user_id::text as user_id
+        `.execute(transaction);
+        for (const reservation of rows) {
+          await sql`
+            update ${sql.table(`${schema}.requests`)} set status = 'completed', updated_at = statement_timestamp()
+            where reservation_id = ${reservation.id} and status = 'on_hold'
+          `.execute(transaction);
+          await this.audit(transaction, schema, null, reservation.id, "reservation.expired");
+          await sql`
+            insert into ${sql.table(`${schema}.notifications`)} (user_id, message, reservation_id)
+            values (${reservation.user_id}, ${"Su solicitud de reserva se canceló porque venció el plazo de aprobación."}, ${reservation.id})
+          `.execute(transaction);
+        }
+      });
+    }
+  }
+}
