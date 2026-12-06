@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
-import { approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+import { approvalDeadline, approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
 
 export type ReservationTransaction = Transaction<Record<never, never>>;
 export type ReviewType = "admin_approval" | "instructor_endorsement";
@@ -34,6 +34,8 @@ export interface ReservationReceipt extends Omit<ReservationSummary, "attendees"
 export interface OwnReservation extends Pick<ReservationReceipt, "id" | "reference" | "status" | "attendees" |
   "laboratoryName" | "activityName" | "startsAt" | "endsAt" | "cancellationDeadline" | "rescheduleDeadline"> {
   laboratoryId: string;
+  reviews: ReviewType[];
+  outcomeReason: string | null;
 }
 
 export interface Laboratory {
@@ -86,7 +88,17 @@ export class ReservationRepository {
             reservation.cancellation_deadline as "cancellationDeadline", reservation.reschedule_deadline as "rescheduleDeadline",
             case when reservation.status in ('pending_approval', 'pending_training_approval')
               and not (${approvalHoldActive(schema, asOf)}) then 'expired'
-              else reservation.status end as status
+              else reservation.status end as status,
+            array(select distinct request.type from ${sql.table(`${schema}.requests`)} request
+              where request.reservation_id = reservation.id and request.status = 'on_hold'
+                and request.type in ('admin_approval', 'instructor_endorsement')
+                and (${approvalHoldActive(schema, asOf)})) as reviews,
+            case
+              when reservation.status = 'expired' or (reservation.status in ('pending_approval', 'pending_training_approval')
+                and not (${approvalHoldActive(schema, asOf)})) then 'Venció el plazo de aprobación.'
+              when reservation.status = 'rejected' then (select request.recipient_note from ${sql.table(`${schema}.requests`)} request
+                where request.reservation_id = reservation.id and request.status = 'rejected' order by request.id limit 1)
+            end as "outcomeReason"
           from ${sql.table(`${schema}.reservations`)} reservation
           join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
           join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
@@ -228,7 +240,7 @@ export class ReservationRepository {
     `.execute(transaction);
   }
 
-  async expirePending() {
+  async expirePending(enqueue: (transaction: ReservationTransaction, schema: string, id: string, reason: string) => Promise<void>) {
     const { rows: laboratories } = await sql<{ id: string; schema_name: string }>`
       select id::text as id, schema_name from public.laboratories
     `.execute(this.database.db);
@@ -236,15 +248,20 @@ export class ReservationRepository {
       await this.transaction(async (transaction) => {
         await this.laboratory(transaction, id, true);
         const { rows } = await sql<{ id: string; user_id: string }>`
-          update ${sql.table(`${schema}.reservations`)} set status = 'expired', updated_at = statement_timestamp()
-          where status = 'pending_approval' and approval_expires_at <= statement_timestamp()
-          returning id::text as id, user_id::text as user_id
+          update ${sql.table(`${schema}.reservations`)} reservation
+          set status = 'expired', qr_code_hash = null
+          from ${sql.table(`${schema}.time_slots`)} slot
+          where slot.id = reservation.time_slot_id and reservation.status in ('pending_approval', 'pending_training_approval')
+            and ${approvalDeadline(schema)} <= statement_timestamp()
+          returning reservation.id::text as id, reservation.user_id::text as user_id
         `.execute(transaction);
         for (const reservation of rows) {
           await sql`
             update ${sql.table(`${schema}.requests`)} set status = 'completed', updated_at = statement_timestamp()
             where reservation_id = ${reservation.id} and status = 'on_hold'
+              and type in ('admin_approval', 'instructor_endorsement')
           `.execute(transaction);
+          await enqueue(transaction, schema, reservation.id, "Venció el plazo de aprobación.");
           await this.audit(transaction, schema, null, reservation.id, "reservation.expired");
           await sql`
             insert into ${sql.table(`${schema}.notifications`)} (user_id, message, reservation_id)

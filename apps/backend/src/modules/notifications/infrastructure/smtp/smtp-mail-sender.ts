@@ -27,7 +27,7 @@ export class SmtpMailSender extends MailSender {
       subject: email.subject,
       text: email.text,
       html: email.html,
-      icalEvent: { method: email.calendar.method, filename: "reserva.ics", content: email.calendar.content },
+      icalEvent: email.calendar && { method: email.calendar.method, filename: "reserva.ics", content: email.calendar.content },
     });
     if (logOnly) this.logger.log(`SMTP is not configured; email not delivered ("${email.subject}").`);
   }

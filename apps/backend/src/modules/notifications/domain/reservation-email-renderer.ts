@@ -10,7 +10,7 @@ export interface RenderedReservationEmail {
   subject: string;
   text: string;
   html: string;
-  calendar: { method: "REQUEST" | "CANCEL"; content: string };
+  calendar?: { method: "REQUEST" | "CANCEL"; content: string };
 }
 
 const TIME_ZONE = "America/Bogota";
@@ -67,13 +67,19 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   const endsAt = new Date(reservation.endsAt);
   const confirmed = event === "confirmed";
 
-  const headline = confirmed
-    ? "Tu reserva quedó confirmada."
+  const reviewLabels = {
+    admin_approved: ["Aprobación del laboratorio registrada", "El laboratorio aprobó su solicitud. Aún falta el aval de su docente o monitor."],
+    rejected: ["Solicitud rechazada", "El laboratorio rechazó su solicitud de reserva."],
+    expired: ["Solicitud vencida", "Su solicitud se canceló porque venció el plazo de aprobación."],
+  };
+  const review = event === "admin_approved" || event === "rejected" || event === "expired" ? reviewLabels[event] : undefined;
+  const headline = review?.[1] ?? (confirmed
+    ? "Su reserva quedó confirmada."
     : event === "cancelled_by_lab"
-      ? "El laboratorio canceló tu reserva."
-      : "Tu reserva fue cancelada.";
+      ? "El laboratorio canceló su reserva."
+      : "Su reserva fue cancelada.");
   const subject = singleLine(
-    `${confirmed ? "Reserva confirmada" : "Reserva cancelada"}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
+    `${review?.[0] ?? (confirmed ? "Reserva confirmada" : "Reserva cancelada")}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
   );
 
   const rows: Row[] = [
@@ -94,10 +100,10 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     if (reschedule) notes.push(reschedule);
   }
 
-  const calendarHint = confirmed
-    ? "Adjuntamos un archivo de calendario para que agregues la reserva a tu agenda."
-    : "Adjuntamos la actualización del evento para que se retire de tu calendario.";
-  const footer = "Este mensaje es automático; por favor no respondas a este correo.";
+  const calendarHint = review ? "" : confirmed
+    ? "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
+    : "Adjuntamos la actualización del evento para retirarlo de su calendario.";
+  const footer = "Este mensaje es automático. Por favor, no responda a este correo.";
   const greeting = `Hola, ${singleLine(recipient.fullName)}.`;
 
   const text = [
@@ -135,6 +141,8 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     `<p style="margin:0 0 8px;color:#555555;font-size:13px;">${escapeHtml(calendarHint)}</p>` +
     `<p style="margin:0;color:#555555;font-size:13px;">${escapeHtml(footer)}</p>` +
     `</div></body></html>`;
+
+  if (review) return { subject, text, html };
 
   const method = confirmed ? "REQUEST" : "CANCEL";
   const calendarContent = buildCalendarEvent({

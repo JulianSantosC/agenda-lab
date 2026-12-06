@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function CatalogHeader() {
+export function CatalogHeader({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname();
   const [contrast, setContrast] = useState(false);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function CatalogHeader() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/availability/university-crest.png" alt="Universidad Nacional de Colombia" />
         </div>
-        <Link href="/catalog" className="catalog-brand">
+        <Link href={admin ? "/reviews" : "/catalog"} className="catalog-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/availability/calendar-brand.svg" alt="" width="32" height="32" />
           AgendaLab
@@ -49,7 +49,9 @@ export function CatalogHeader() {
           </div>
         </details>
       </header>
-      <nav className="catalog-nav" aria-label="Navegación de estudiante">
+      {admin ? <nav className="catalog-nav" aria-label="Navegación de administrador">
+        <Link href="/reviews" aria-current="page">Solicitudes</Link>
+      </nav> : <nav className="catalog-nav" aria-label="Navegación de estudiante">
         <Link href="/catalog" aria-current={pathname === "/catalog" || pathname.startsWith("/catalog/") ? "page" : undefined}>
           <span className="catalog-nav-icon">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -64,7 +66,8 @@ export function CatalogHeader() {
           </span>
           Mis reservas
         </Link>
-      </nav>
+        <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined}>Notificaciones</Link>
+      </nav>}
     </>
   );
 }
