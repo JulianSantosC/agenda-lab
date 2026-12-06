@@ -2,12 +2,17 @@ import { randomBytes } from "node:crypto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import {
-  type Laboratory, type ReservationInput, type ReservationSummary, type ReservationTransaction,
+  type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
   ReservationRepository,
 } from "../persistence/reservation.repository";
 
 const minute = 60_000;
 const hour = 60 * minute;
+
+type OwnReservationItem = OwnReservation & {
+  cancellationDeadlinePassed: boolean | null;
+  rescheduleDeadlinePassed: boolean | null;
+};
 
 @Injectable()
 export class ReservationService {
@@ -64,6 +69,24 @@ export class ReservationService {
       await this.reservations.audit(transaction, lab.schema_name, actor.userId, receipt.id, "reservation.read");
       return receipt;
     });
+  }
+
+  async listOwn(userId: string) {
+    const { asOf, reservations } = await this.reservations.listOwn(userId);
+    const upcoming: OwnReservationItem[] = [];
+    const past: OwnReservationItem[] = [];
+    for (const reservation of reservations) {
+      const { endsAt, cancellationDeadline, rescheduleDeadline } = reservation;
+      const group = endsAt > asOf ? upcoming : past;
+      group.push({
+        ...reservation,
+        cancellationDeadlinePassed: cancellationDeadline === null ? null : asOf > cancellationDeadline,
+        rescheduleDeadlinePassed: rescheduleDeadline === null ? null : asOf > rescheduleDeadline,
+      });
+    }
+    upcoming.sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime());
+    past.sort((left, right) => right.startsAt.getTime() - left.startsAt.getTime());
+    return { upcoming, past };
   }
 
   expirePending() {

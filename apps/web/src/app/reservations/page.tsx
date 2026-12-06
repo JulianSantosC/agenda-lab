@@ -1,0 +1,198 @@
+"use client";
+
+import Link from "next/link";
+import { type KeyboardEvent, useRef, useState } from "react";
+import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
+import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
+import { useCatalogData } from "../catalog/use-catalog-data";
+
+interface Reservation {
+  id: string;
+  laboratoryId: string;
+  laboratoryName: string;
+  activityName: string;
+  reference: string | null;
+  status: string;
+  attendees: number | null;
+  startsAt: string;
+  endsAt: string;
+  cancellationDeadline: string | null;
+  rescheduleDeadline: string | null;
+  cancellationDeadlinePassed: boolean | null;
+  rescheduleDeadlinePassed: boolean | null;
+}
+
+type Period = "upcoming" | "past";
+
+const periods = [
+  { key: "upcoming", label: "Próximas", empty: "No tiene reservas próximas." },
+  { key: "past", label: "Pasadas", empty: "No tiene reservas pasadas." },
+] as const;
+
+const statuses = new Map<string, { label: string; tone: string; description: string }>([
+  ["pending_approval", { label: "Pendiente de aprobación", tone: "warning", description: "Su solicitud está en revisión." }],
+  ["pending_training_approval", { label: "Pendiente de aprobación de capacitación", tone: "warning", description: "Está pendiente la aprobación relacionada con la capacitación." }],
+  ["pending_spot_availability", { label: "Pendiente de cupo", tone: "warning", description: "Aún se está a la espera de cupo." }],
+  ["confirmed", { label: "Confirmada", tone: "success", description: "Su cupo está confirmado." }],
+  ["in_progress", { label: "En curso", tone: "", description: "La reserva está en curso." }],
+  ["completed", { label: "Finalizada", tone: "neutral", description: "La reserva terminó y se registró como finalizada." }],
+  ["cancelled_by_user", { label: "Cancelada por usted", tone: "neutral", description: "Usted canceló la reserva." }],
+  ["cancelled_by_lab", { label: "Cancelada por el laboratorio", tone: "neutral", description: "El laboratorio canceló la reserva." }],
+  ["rejected", { label: "Rechazada", tone: "error", description: "La solicitud de reserva fue rechazada." }],
+  ["no_show", { label: "Inasistencia", tone: "error", description: "El laboratorio registró una inasistencia." }],
+  ["expired", { label: "Vencida", tone: "neutral", description: "Terminó el plazo de aprobación de la solicitud." }],
+]);
+
+function Deadline({ label, value, passed }: { label: string; value: string | null; passed: boolean | null }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {value ? <>{passed ? "Venció el " : "Hasta el "}<time dateTime={value}>{formatDateTime(value)}</time></> : "Sin plazo registrado"}
+        {passed && <span className="badge reservation-status error">Vencido</span>}
+      </dd>
+    </div>
+  );
+}
+
+function Deadlines({ reservation }: { reservation: Reservation }) {
+  return (
+    <dl className="reservation-deadlines">
+      <Deadline label="Cancelar sin incumplimiento" value={reservation.cancellationDeadline} passed={reservation.cancellationDeadlinePassed} />
+      <Deadline label="Reprogramar sin incumplimiento" value={reservation.rescheduleDeadline} passed={reservation.rescheduleDeadlinePassed} />
+    </dl>
+  );
+}
+
+function DeadlineNotice({ reservation }: { reservation: Reservation }) {
+  const { cancellationDeadlinePassed, rescheduleDeadlinePassed } = reservation;
+  if (reservation.status !== "confirmed" || (!cancellationDeadlinePassed && !rescheduleDeadlinePassed)) return null;
+  return (
+    <div className="reservation-notice deadline-notice">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/availability/deadline-warning.svg" alt="" width="24" height="24" />
+      <div>
+        <strong>{cancellationDeadlinePassed && rescheduleDeadlinePassed
+          ? "Plazos sin incumplimiento vencidos"
+          : "Plazo sin incumplimiento vencido"}</strong>
+        {cancellationDeadlinePassed && <p>Si cancela después del plazo y antes de que empiece la franja, se registra como cancelación tardía.</p>}
+        {rescheduleDeadlinePassed && <p>Una reprogramación fuera del plazo se registra como tardía.</p>}
+      </div>
+    </div>
+  );
+}
+
+function ReservationCard({ reservation, period }: { reservation: Reservation; period: Period }) {
+  const { activityName, laboratoryName, startsAt, endsAt, attendees, reference } = reservation;
+  const status = statuses.get(reservation.status);
+  return (
+    <article className="catalog-card own-reservation">
+      <header className="own-reservation-heading">
+        <h2>{activityName}</h2>
+        <span className={`badge reservation-status ${status?.tone ?? "neutral"}`}>{status?.label ?? "Estado sin clasificar"}</span>
+      </header>
+      <p className="catalog-muted">{laboratoryName}</p>
+      <p className="reservation-slot">
+        <time dateTime={startsAt}>{formatReservationDate(startsAt)}</time> · {formatReservationTimeRange(startsAt, endsAt)}
+      </p>
+      <p className="catalog-muted">
+        {attendees === null ? "Asistentes sin registrar" : `${attendees} ${attendees === 1 ? "asistente" : "asistentes"}`}
+        {reference && <> · Código de referencia <strong>{reference}</strong></>}
+      </p>
+      {period === "upcoming" ? (
+        <>
+          <Deadlines reservation={reservation} />
+          <DeadlineNotice reservation={reservation} />
+        </>
+      ) : (
+        <details className="past-reservation-details">
+          <summary className="catalog-button secondary">Ver detalle<span className="catalog-visually-hidden"> de {activityName}</span></summary>
+          <Deadlines reservation={reservation} />
+        </details>
+      )}
+    </article>
+  );
+}
+
+export default function ReservationsPage() {
+  const [period, setPeriod] = useState<Period>("upcoming");
+  const tabs = useRef<HTMLDivElement>(null);
+  const { data, error, retry } = useCatalogData<Record<Period, Reservation[]>>("me/reservations");
+
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
+    let next: Period;
+    switch (event.key) {
+      case "ArrowLeft":
+      case "ArrowRight":
+        next = period === "upcoming" ? "past" : "upcoming";
+        break;
+      case "Home":
+        next = "upcoming";
+        break;
+      case "End":
+        next = "past";
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setPeriod(next);
+    tabs.current?.querySelector<HTMLButtonElement>(`#reservation-tab-${next}`)?.focus();
+  }
+
+  return (
+    <>
+      <h1>Mis reservas</h1>
+      <p className="catalog-muted">Consulte sus reservas y revise los plazos para cancelar o reprogramar sin incumplimiento.</p>
+      <div className="reservation-help">
+        <details>
+          <summary>¿Qué significa cada estado?</summary>
+          <dl>{Array.from(statuses, ([key, { label, description }]) => (
+            <div key={key}><dt>{label}</dt><dd>{description}</dd></div>
+          ))}</dl>
+        </details>
+        <details>
+          <summary>¿Cómo funcionan los plazos?</summary>
+          <p>Cada plazo indica hasta cuándo puede hacer un cambio sin incumplimiento. Si cancela después del plazo y antes del inicio de la franja, se registra como cancelación tardía. Una reprogramación fuera del plazo se registra como tardía.</p>
+          <p>Use el código de referencia si necesita ayuda con una reserva.</p>
+        </details>
+      </div>
+      <Tricolor />
+      {data ? (
+        <>
+          <div ref={tabs} className="reservation-periods" role="tablist" aria-label="Periodo de las reservas">
+            {periods.map(({ key, label }) => (
+              <button
+                key={key} type="button" role="tab" id={`reservation-tab-${key}`}
+                aria-selected={key === period} aria-controls={`reservation-panel-${key}`} tabIndex={key === period ? 0 : -1}
+                onClick={() => setPeriod(key)} onKeyDown={navigateTabs}
+              >
+                {label} ({data[key].length})
+              </button>
+            ))}
+          </div>
+          {periods.map(({ key, empty }) => (
+            <section key={key} role="tabpanel" id={`reservation-panel-${key}`} aria-labelledby={`reservation-tab-${key}`}
+              tabIndex={0} hidden={period !== key}
+            >
+              {data[key].length ? (
+                <ul className="own-reservation-list">
+                  {data[key].map((reservation) => (
+                    <li key={`${reservation.laboratoryId}-${reservation.id}`}><ReservationCard reservation={reservation} period={key} /></li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="catalog-card empty-reservations">
+                  <p>{empty}</p>
+                  {key === "upcoming" && <Link className="catalog-button secondary" href="/catalog">Consultar el catálogo</Link>}
+                </div>
+              )}
+            </section>
+          ))}
+        </>
+      ) : (
+        <QueryFeedback error={error} retry={retry}>Consultando sus reservas…</QueryFeedback>
+      )}
+    </>
+  );
+}

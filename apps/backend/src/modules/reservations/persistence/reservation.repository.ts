@@ -30,6 +30,12 @@ export interface ReservationReceipt extends Omit<ReservationSummary, "attendees"
   confirmedAt: Date | null;
   approvalExpiresAt: Date | null;
 }
+
+export interface OwnReservation extends Pick<ReservationReceipt, "id" | "reference" | "status" | "attendees" |
+  "laboratoryName" | "activityName" | "startsAt" | "endsAt" | "cancellationDeadline" | "rescheduleDeadline"> {
+  laboratoryId: string;
+}
+
 export interface Laboratory {
   schema_name: string;
   max_capacity: number;
@@ -62,6 +68,40 @@ export class ReservationRepository {
   async clock(transaction: ReservationTransaction) {
     const { rows: [row] } = await sql<{ time: Date }>`select clock_timestamp() as time`.execute(transaction);
     return row.time;
+  }
+
+  listOwn(userId: string) {
+    return this.database.db.transaction().setIsolationLevel("repeatable read").execute(async (transaction) => {
+      const asOf = await this.clock(transaction);
+      const { rows: laboratories } = await sql<{ id: string; name: string; schema_name: string }>`
+        select id::text, name, schema_name from public.laboratories order by id
+      `.execute(transaction);
+      const reservations: OwnReservation[] = [];
+      for (const { id, name, schema_name: schema } of laboratories) {
+        const { rows } = await sql<OwnReservation>`
+          select reservation.id::text as id, ${id}::text as "laboratoryId", ${name}::text as "laboratoryName",
+            activity.name as "activityName", reservation.reference, reservation.registered_attendees as attendees,
+            (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
+            (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
+            reservation.cancellation_deadline as "cancellationDeadline", reservation.reschedule_deadline as "rescheduleDeadline",
+            case when reservation.status in ('pending_approval', 'pending_training_approval')
+              and not (${approvalHoldActive(schema, asOf)}) then 'expired'
+              else reservation.status end as status
+          from ${sql.table(`${schema}.reservations`)} reservation
+          join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+          join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+          join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
+          where reservation.user_id = ${userId}
+          order by reservation.id
+        `.execute(transaction);
+        await sql`
+          insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, result, detail, created_at)
+          values (${userId}, 'reservation.list_read', 'reservation', 'success', '{"scope":"own_reservations"}'::jsonb, ${asOf})
+        `.execute(transaction);
+        for (const row of rows) reservations.push(row);
+      }
+      return { asOf, reservations };
+    });
   }
 
   async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput, userId: string) {

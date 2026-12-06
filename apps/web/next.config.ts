@@ -7,6 +7,7 @@ const config: NextConfig = {
     return [
       { source: "/api/catalog/:path*", destination: `${api}/catalog/:path*` },
       { source: "/api/laboratories/:path*", destination: `${api}/laboratories/:path*` },
+      { source: "/api/me/reservations", destination: `${api}/me/reservations` },
     ];
   },
 };

@@ -50,10 +50,19 @@ export function CatalogHeader() {
         </details>
       </header>
       <nav className="catalog-nav" aria-label="Navegación de estudiante">
-        <Link href="/catalog" aria-current={pathname === "/catalog" ? "page" : undefined}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/availability/catalog.svg" alt="" width="24" height="24" />
+        <Link href="/catalog" aria-current={pathname === "/catalog" || pathname.startsWith("/catalog/") ? "page" : undefined}>
+          <span className="catalog-nav-icon">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/availability/catalog.svg" alt="" width="24" height="24" />
+          </span>
           Catálogo
+        </Link>
+        <Link href="/reservations" aria-current={pathname === "/reservations" ? "page" : undefined}>
+          <span className="catalog-nav-icon">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/availability/reservations.svg" alt="" width="24" height="24" />
+          </span>
+          Mis reservas
         </Link>
       </nav>
     </>
