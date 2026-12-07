@@ -25,7 +25,7 @@ export class ReviewService {
       if ("id" in filter && !rows.length) throw new NotFoundException("No encontramos la solicitud.");
       await this.reviews.audit(transaction, schema, actor.userId,
         "id" in filter ? "review.read" : `review.list_${filter.status}`, "id" in filter ? filter.id : null, now);
-      const results = rows.map(({ userId, ...row }) => {
+      const results = rows.map(({ userId, currentRound: _currentRound, ...row }) => {
         const pending = ["pending_approval", "pending_training_approval"].includes(row.reservationStatus);
         return { ...row, reservationStatus: pending && row.deadline <= now ? "expired" : row.reservationStatus };
       });
@@ -44,6 +44,7 @@ export class ReviewService {
       if (!review) throw new NotFoundException("No encontramos la solicitud.");
       const now = await this.reservations.clock(transaction);
       const status = decision === "approve" ? "approved" : "rejected";
+      if (!review.currentRound) throw new ConflictException("Esta revisión corresponde a una franja anterior.");
       if (review.status === status && review.decidedBy === actor.userId && review.reason === reason) {
         const expired = ["pending_approval", "pending_training_approval"].includes(review.reservationStatus) && review.deadline <= now;
         return { status, reservationStatus: expired ? "expired" : review.reservationStatus };

@@ -62,10 +62,11 @@ interface Row {
 }
 
 export function renderReservationEmail(payload: ReservationEmailPayload, options: RenderOptions): RenderedReservationEmail {
-  const { event, recipient, reservation, reason, cancellation } = payload;
+  const { event, recipient, reservation, reason, cancellation, rescheduling } = payload;
   const startsAt = new Date(reservation.startsAt);
   const endsAt = new Date(reservation.endsAt);
-  const confirmed = event === "confirmed";
+  const confirmed = event === "confirmed" || (event === "rescheduled" && rescheduling?.pending === false);
+  const revision = reservation.calendarRevision ?? 0;
 
   const reviewLabels = {
     admin_approved: ["Aprobación del laboratorio registrada", "El laboratorio aprobó su solicitud. Aún falta el aval de su docente o monitor."],
@@ -73,13 +74,15 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     expired: ["Solicitud vencida", "Su solicitud se canceló porque venció el plazo de aprobación."],
   };
   const review = event === "admin_approved" || event === "rejected" || event === "expired" ? reviewLabels[event] : undefined;
-  const headline = review?.[1] ?? (confirmed
+  const headline = rescheduling
+    ? rescheduling.pending ? "Cambió la franja de su reserva. La nueva franja está pendiente de aprobación." : "Su reserva quedó reprogramada."
+    : review?.[1] ?? (confirmed
     ? "Su reserva quedó confirmada."
     : event === "cancelled_by_lab"
       ? "El laboratorio canceló su reserva."
       : "Su reserva fue cancelada.");
   const subject = singleLine(
-    `${review?.[0] ?? (confirmed ? "Reserva confirmada" : "Reserva cancelada")}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
+    `${rescheduling ? "Reserva reprogramada" : review?.[0] ?? (confirmed ? "Reserva confirmada" : "Reserva cancelada")}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
   );
 
   const rows: Row[] = [
@@ -92,6 +95,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   rows.push({ label: "Código de referencia", value: reservation.referenceCode });
 
   const notes: string[] = [];
+  if (rescheduling?.late) notes.push("La reprogramación fue tardía y cuenta como incumplimiento.");
   if (cancellation) {
     notes.push(cancellation.type === "late"
       ? "La cancelación fue tardía y cuenta como incumplimiento."
@@ -107,7 +111,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
 
   const includeCalendar = !review && cancellation?.includeCalendar !== false;
   const calendarHint = !includeCalendar ? "" : confirmed
-    ? "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
+    ? rescheduling ? "Adjuntamos el nuevo horario para actualizar su calendario." : "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
     : "Adjuntamos la actualización del evento para retirarlo de su calendario.";
   const footer = "Este mensaje es automático. Por favor, no responda a este correo.";
   const greeting = `Hola, ${singleLine(recipient.fullName)}.`;
@@ -154,12 +158,12 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   const calendarContent = buildCalendarEvent({
     method,
     uid: reservation.calendarUid,
-    sequence: confirmed ? 0 : 1,
+    sequence: rescheduling?.pending ? 2 * revision - 1 : 2 * revision + (confirmed ? 0 : 1),
     summary: `${reservation.activityName} · ${reservation.laboratoryName}`,
     location: `${reservation.laboratoryName}, ${reservation.laboratoryLocation}`,
     description: `Código de referencia: ${reservation.referenceCode}\n${reservation.url}`,
-    startsAt,
-    endsAt,
+    startsAt: rescheduling?.pending ? new Date(rescheduling.previousStartsAt) : startsAt,
+    endsAt: rescheduling?.pending ? new Date(rescheduling.previousEndsAt) : endsAt,
     stamp: options.now,
     organizer: { name: "AgendaLab", email: options.organizerEmail },
     attendee: { name: singleLine(recipient.fullName), email: recipient.email },

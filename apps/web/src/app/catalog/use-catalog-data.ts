@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getCatalogData } from "./catalog-api";
 
 interface CatalogResult<T> {
@@ -32,11 +32,12 @@ export function useCatalogData<T>(path: string | null) {
     return () => controller.abort();
   }, [path, attempt]);
 
+  const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
   const current = result?.path === path && result.attempt === attempt ? result : undefined;
   return {
     data: current?.data,
     error: current?.error,
     loading: path !== null && current === undefined,
-    retry: () => setAttempt((previous) => previous + 1),
+    retry,
   };
 }

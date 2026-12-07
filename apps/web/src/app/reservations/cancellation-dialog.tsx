@@ -12,12 +12,14 @@ export interface CancellationResult {
 }
 
 interface CancellationPreview {
+  revision?: number;
   cancellationType: CancellationType;
   cancellationDeadline: string;
 }
 
 interface CancellationTarget {
   id: string;
+  revision?: number;
   laboratoryId: string;
   activityName: string;
   startsAt: string;
@@ -60,6 +62,11 @@ export function CancellationDialog({ reservation, onClose, onSuccess }: {
           setError(body.message ?? "No pudimos consultar el plazo de cancelación. Inténtelo de nuevo.");
           return;
         }
+        if (reservation.revision !== undefined && body.revision !== reservation.revision) {
+          setUnavailable(true);
+          setError("La reserva cambió de franja. Revise el horario antes de cancelar.");
+          return;
+        }
         setPreview(body);
         const remaining = Date.parse(body.cancellationDeadline) - Date.now();
         if (body.cancellationType === "on_time" && remaining >= 0 && remaining < 2_147_483_647) {
@@ -74,7 +81,7 @@ export function CancellationDialog({ reservation, onClose, onSuccess }: {
     }
     void loadPreview();
     return () => { controller.abort(); clearTimeout(deadlineTimer); };
-  }, [path, attempt]);
+  }, [path, attempt, reservation.revision]);
 
   async function confirm() {
     if (!preview || inFlight.current) return;
@@ -86,7 +93,7 @@ export function CancellationDialog({ reservation, onClose, onSuccess }: {
       const response = await fetch(path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedCancellationType: preview.cancellationType }),
+        body: JSON.stringify({ expectedCancellationType: preview.cancellationType, expectedRevision: reservation.revision ?? preview.revision }),
       });
       const body = await response.json();
       if (response.ok) {

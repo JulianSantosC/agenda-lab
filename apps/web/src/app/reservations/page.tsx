@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "./rescheduling-dialog";
 import { CancellationDialog, type CancellationResult, type CancellationType } from "./cancellation-dialog";
 
 interface Reservation {
@@ -22,6 +23,8 @@ interface Reservation {
   rescheduleDeadline: string | null;
   cancellationDeadlinePassed: boolean | null;
   canCancel: boolean;
+  canReschedule: boolean;
+  revision: number;
   cancellationType: CancellationType | null;
   cancelledAt: string | null;
   rescheduleDeadlinePassed: boolean | null;
@@ -89,10 +92,11 @@ function DeadlineNotice({ reservation }: { reservation: Reservation }) {
   );
 }
 
-function ReservationCard({ reservation, period, onCancel }: {
+function ReservationCard({ reservation, period, onCancel, onReschedule }: {
   reservation: Reservation;
   period: Period;
   onCancel: (trigger: HTMLButtonElement) => void;
+  onReschedule: (trigger: HTMLButtonElement) => void;
 }) {
   const { activityName, laboratoryName, startsAt, endsAt, attendees, reference } = reservation;
   const status = statuses.get(reservation.status);
@@ -121,10 +125,14 @@ function ReservationCard({ reservation, period, onCancel }: {
         <>
           <Deadlines reservation={reservation} />
           <DeadlineNotice reservation={reservation} />
+          <div className="reservation-actions own-reservation-actions">
+          {reservation.canReschedule && <button type="button" className="catalog-button secondary"
+            onClick={(event) => onReschedule(event.currentTarget)}>Reprogramar<span className="catalog-visually-hidden"> reserva de {activityName}</span></button>}
           {reservation.canCancel && <button type="button" className="catalog-button secondary cancel-reservation"
             onClick={(event) => onCancel(event.currentTarget)}>Cancelar reserva
             <span className="catalog-visually-hidden"> de {activityName}</span>
           </button>}
+          </div>
         </>
       ) : (
         <details className="past-reservation-details">
@@ -144,6 +152,7 @@ function OwnReservations() {
   const [period, setPeriod] = useState<Period>("upcoming");
   const tabs = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Reservation>();
+  const [moveTarget, setMoveTarget] = useState<Reservation>();
   const trigger = useRef<HTMLButtonElement>(null);
   const [cancellations, setCancellations] = useState<Record<string, CancellationResult>>({});
   const [notice, setNotice] = useState("");
@@ -159,6 +168,24 @@ function OwnReservations() {
   useEffect(() => {
     if (linkedPeriod === period) linkedCard.current?.focus();
   }, [linked, linkedPeriod, period]);
+
+  function announceRescheduling(result: ReschedulingResult) {
+    const outcome = result.status === "pending_approval"
+      ? "La nueva franja quedó pendiente de aprobación." : "Su reserva quedó reprogramada.";
+    setNotice(result.rescheduleType === "late" ? `${outcome} La reprogramación tardía cuenta como incumplimiento.` : outcome);
+    requestAnimationFrame(() => noticeRef.current?.focus());
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void recoverSavedRescheduling(controller.signal).then((saved) => {
+      if (saved && !controller.signal.aborted) {
+        announceRescheduling(saved.result);
+        retry();
+      }
+    }).catch(() => { /* A missing result can be retried from the dialog. */ });
+    return () => controller.abort();
+  }, [retry]);
 
   function completeCancellation(result: CancellationResult) {
     if (!selected) return;
@@ -233,12 +260,15 @@ function OwnReservations() {
                   {data[key].map((reservation) => {
                     const id = `${reservation.laboratoryId}-${reservation.id}`;
                     const cancellation = cancellations[id];
-                    const item = cancellation ? { ...reservation, ...cancellation, canCancel: false, reviews: [] } : reservation;
+                    const item = cancellation ? { ...reservation, ...cancellation, canCancel: false, canReschedule: false, reviews: [] } : reservation;
                     return (
                       <li key={id} {...(linked === id ? { ref: linkedCard, tabIndex: -1 } : {})}>
                         <ReservationCard reservation={item} period={key} onCancel={(button) => {
                           trigger.current = button;
                           setSelected(item);
+                        }} onReschedule={(button) => {
+                          trigger.current = button;
+                          setMoveTarget(item);
                         }} />
                       </li>
                     );
@@ -256,6 +286,18 @@ function OwnReservations() {
       ) : (
         <QueryFeedback error={error} retry={retry}>Consultando sus reservas…</QueryFeedback>
       )}
+      {moveTarget && <ReschedulingDialog reservation={moveTarget} onSuccess={(result) => {
+        setMoveTarget(undefined);
+        announceRescheduling(result);
+        retry();
+      }} onClose={(refresh) => {
+        setMoveTarget(undefined);
+        if (refresh) retry();
+        requestAnimationFrame(() => {
+          if (trigger.current?.isConnected) trigger.current.focus();
+          else document.getElementById("own-reservations-title")?.focus();
+        });
+      }} />}
       {selected && <CancellationDialog reservation={selected} onSuccess={completeCancellation} onClose={(refresh) => {
         setSelected(undefined);
         if (refresh) {

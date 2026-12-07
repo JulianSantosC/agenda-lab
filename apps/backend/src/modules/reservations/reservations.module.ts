@@ -6,11 +6,12 @@ import { SchedulingModule } from "../scheduling/scheduling.module";
 import { ReservationService } from "./domain/reservation.service";
 import { ReservationRepository } from "./persistence/reservation.repository";
 import { OwnReservationsController } from "./transport/own-reservations.controller";
+import { ReschedulingController } from "./transport/rescheduling.controller";
 import { ReservationController } from "./transport/reservation.controller";
 
 @Module({
   imports: [DatabaseModule, IdentityModule, SchedulingModule, NotificationsModule],
-  controllers: [ReservationController, OwnReservationsController],
+  controllers: [ReservationController, OwnReservationsController, ReschedulingController],
   providers: [ReservationService, ReservationRepository],
   exports: [ReservationService, ReservationRepository],
 })

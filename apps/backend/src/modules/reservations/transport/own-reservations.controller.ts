@@ -52,6 +52,12 @@ class OwnReservationResponse {
   @ApiProperty()
   canCancel!: boolean;
 
+  @ApiProperty()
+  canReschedule!: boolean;
+
+  @ApiProperty()
+  revision!: number;
+
   @ApiProperty({ enum: cancellationTypes, nullable: true })
   cancellationType!: CancellationType | null;
 
