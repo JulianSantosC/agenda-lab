@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Param, P
 import {
   ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiTags, OmitType,
 } from "@nestjs/swagger";
-import { IsIn, IsInt, Matches, Max, Min } from "class-validator";
+import { IsIn, IsInt, IsOptional, Matches, Max, Min } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
 import {
   InstitutionalAccessGuard, type InstitutionalRequest, StudentAccessGuard,
@@ -32,9 +32,18 @@ class CancellationBody {
   @ApiProperty({ enum: cancellationTypes })
   @IsIn(cancellationTypes, { message: "Confirme un tipo de cancelación válido." })
   expectedCancellationType!: CancellationType;
+
+  @ApiProperty({ required: false, minimum: 0 })
+  @IsOptional()
+  @IsInt({ message: "La revisión de la reserva debe ser un número entero." })
+  @Min(0, { message: "La revisión de la reserva no es válida." })
+  expectedRevision?: number;
 }
 
 class CancellationPreviewResponse {
+  @ApiProperty()
+  revision!: number;
+
   @ApiProperty({ enum: cancellationTypes })
   cancellationType!: CancellationType;
 
@@ -56,7 +65,7 @@ class CancellationResponse {
   cancelledAt!: Date;
 }
 
-class ReservationEvaluationResponse extends ReservationBody {
+export class ReservationEvaluationResponse extends ReservationBody {
   @ApiProperty()
   laboratoryName!: string;
 
@@ -110,11 +119,11 @@ class ReservationReceiptResponse extends OmitType(ReservationEvaluationResponse,
   approvalExpiresAt!: Date | null;
 }
 
-function validateIds(...ids: string[]) {
+export function validateIds(...ids: string[]) {
   if (!ids.every(isDatabaseIdentifier)) throw new BadRequestException("Seleccione un laboratorio, actividad o franja válidos.");
 }
 
-const operationIdPipe = new ParseUUIDPipe({
+export const operationIdPipe = new ParseUUIDPipe({
   version: "4", exceptionFactory: () => new BadRequestException("La clave de operación de la reserva no es válida."),
 });
 
@@ -189,6 +198,6 @@ export class ReservationController {
   cancel(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string,
     @Body() body: CancellationBody, @Req() request: InstitutionalRequest) {
     validateIds(laboratoryId, id);
-    return this.reservations.cancel(laboratoryId, id, request.actor.userId, body.expectedCancellationType);
+    return this.reservations.cancel(laboratoryId, id, request.actor.userId, body.expectedCancellationType, body.expectedRevision);
   }
 }

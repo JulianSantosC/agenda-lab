@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
@@ -34,7 +34,26 @@ type OwnReservationItem = OwnReservation & {
   cancellationDeadlinePassed: boolean | null;
   rescheduleDeadlinePassed: boolean | null;
   canCancel: boolean;
+  canReschedule: boolean;
 };
+
+type ReschedulingSource = Awaited<ReturnType<ReservationRepository["find"]>>;
+type ReschedulingResult = ReservationSummary & {
+  id: string;
+  revision: number;
+  reference: string | null;
+  status: "confirmed" | "pending_approval";
+  rescheduleType: "on_time" | "late";
+  approvalExpiresAt: Date | null;
+};
+
+function canReschedule(source: Pick<OwnReservation, "status" | "startsAt" | "attendees">, now: Date) {
+  return source.status === "confirmed" && source.startsAt > now && source.attendees !== null;
+}
+
+function reschedulingDeadline(source: Pick<OwnReservation, "startsAt" | "rescheduleDeadline">) {
+  return source.rescheduleDeadline ?? new Date(source.startsAt.getTime() - 12 * hour);
+}
 
 @Injectable()
 export class ReservationService {
@@ -56,7 +75,7 @@ export class ReservationService {
       const payload = JSON.stringify([input.activityId, input.timeSlotId, input.attendees]);
       const existing = await this.reservations.find(transaction, lab, { operationId, userId });
       if (existing) {
-        const { operationPayload, ...receipt } = existing;
+        const { operationPayload, revision: _revision, ...receipt } = existing;
         if (operationPayload !== payload) throw new ConflictException("Esta operación ya se usó con otros datos.");
         await this.reservations.audit(transaction, schema, userId, receipt.id, "reservation.read");
         return { receipt, created: false };
@@ -88,7 +107,7 @@ export class ReservationService {
         : { operationId: locator.operationId, userId: actor.userId };
       const row = await this.reservations.find(transaction, lab, filter);
       if (!row) throw new NotFoundException("No encontramos la reserva.");
-      const { operationPayload: _payload, ...receipt } = row;
+      const { operationPayload: _payload, revision: _revision, ...receipt } = row;
       await this.reservations.audit(transaction, lab.schema_name, actor.userId, receipt.id, "reservation.read");
       return receipt;
     });
@@ -99,7 +118,9 @@ export class ReservationService {
     const upcoming: OwnReservationItem[] = [];
     const past: OwnReservationItem[] = [];
     for (const reservation of reservations) {
-      const { endsAt, rescheduleDeadline } = reservation;
+      const { endsAt } = reservation;
+      const movable = canReschedule(reservation, asOf);
+      const rescheduleDeadline = movable ? reschedulingDeadline(reservation) : reservation.rescheduleDeadline;
       const eligible = canCancel(reservation, asOf);
       const cancellationDeadline = eligible
         ? describeCancellation(reservation, asOf).cancellationDeadline
@@ -109,6 +130,8 @@ export class ReservationService {
         ...reservation,
         cancellationDeadline,
         canCancel: eligible,
+        canReschedule: movable,
+        rescheduleDeadline,
         cancellationDeadlinePassed: cancellationDeadline === null ? null : asOf > cancellationDeadline,
         rescheduleDeadlinePassed: rescheduleDeadline === null ? null : asOf > rescheduleDeadline,
       });
@@ -125,15 +148,18 @@ export class ReservationService {
       const now = await this.reservations.clock(transaction);
       this.checkCancellation(reservation, now);
       await this.reservations.audit(transaction, schema, userId, id, "reservation.cancellation_preview");
-      return describeCancellation(reservation, now);
+      return { ...describeCancellation(reservation, now), revision: reservation.revision };
     });
   }
 
-  cancel(laboratoryId: string, id: string, userId: string, expectedCancellationType: CancellationType) {
+  cancel(laboratoryId: string, id: string, userId: string, expectedCancellationType: CancellationType, expectedRevision?: number) {
     return this.reservations.transaction(async (transaction) => {
       await this.reservations.lockStudent(transaction, userId);
       const schema = (await this.requireLaboratory(transaction, laboratoryId, true)).schema_name;
       const reservation = await this.requireOwnCancellation(transaction, schema, id, userId);
+      if (expectedRevision !== undefined && reservation.revision !== expectedRevision) {
+        throw new ConflictException("La reserva cambió de franja. Revise el horario antes de cancelar.");
+      }
       const status = "cancelled_by_user" as const;
       if (reservation.status === status && reservation.cancelledAt && reservation.cancellationType) {
         await this.reservations.audit(transaction, schema, userId, id, "reservation.cancellation_read");
@@ -157,6 +183,122 @@ export class ReservationService {
       });
       return { id, status, cancelledAt: now, cancellationType };
     });
+  }
+
+  reschedulingAvailability(laboratoryId: string, id: string, userId: string, from: Date, to: Date) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      const source = await this.requireOwnReservation(transaction, lab, id, userId);
+      const now = await this.reservations.clock(transaction);
+      this.checkRescheduling(source, now);
+      const input = { activityId: source.activityId, timeSlotId: source.timeSlotId, attendees: source.attendees! };
+      const current = await this.reservations.slot(transaction, lab.schema_name, input, userId);
+      if (!current || current.requiresTraining || current.training || lab.status !== "active" ||
+          (current.instructorEndorsement && !current.instructorId)) return { slots: [] };
+      const candidates = await this.availability.findSlots(transaction, lab, { ...input, from, to }, now, undefined, source);
+      const slots = [];
+      const dailyCounts = new Map<string, number>();
+      for (const { localDate, ...slot } of candidates) {
+        if (slot.startsAt >= to) break;
+        let count = dailyCounts.get(localDate);
+        if (count === undefined) {
+          count = await this.reservations.dailyCount(transaction, lab.schema_name, userId, localDate, now, id);
+          dailyCounts.set(localDate, count);
+        }
+        if (count >= lab.daily_limit || await this.reservations.hasOverlap(transaction, userId, localDate,
+          slot.startsAt, slot.endsAt, now, { schema: lab.schema_name, id })) continue;
+        slots.push(slot);
+      }
+      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.rescheduling_availability");
+      return { slots };
+    });
+  }
+
+  previewRescheduling(laboratoryId: string, id: string, userId: string, timeSlotId: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      const source = await this.requireOwnReservation(transaction, lab, id, userId);
+      const { preview } = await this.evaluateRescheduling(transaction, lab, userId, source, timeSlotId);
+      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.rescheduling_preview");
+      return preview;
+    });
+  }
+
+  reschedule(laboratoryId: string, id: string, userId: string, timeSlotId: string, operationId: string, previewToken: string) {
+    return this.reservations.transaction(async (transaction) => {
+      await this.reservations.lockStudent(transaction, userId);
+      const lab = await this.requireLaboratory(transaction, laboratoryId, true);
+      const schema = lab.schema_name;
+      const source = await this.requireOwnReservation(transaction, lab, id, userId);
+      const stored = await this.reservations.findRescheduling<ReschedulingResult>(transaction, schema, id, operationId);
+      if (stored) {
+        if (stored.previewToken !== previewToken || stored.targetSlotId !== timeSlotId) {
+          throw new ConflictException("Esta operación ya se usó con otros datos.");
+        }
+        return stored.result;
+      }
+      const { preview, recipients } = await this.evaluateRescheduling(transaction, lab, userId, source, timeSlotId);
+      const now = await this.reservations.clock(transaction);
+      this.checkRescheduling(source, now);
+      const { summary } = preview;
+      if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
+      const late = now > preview.rescheduleDeadline;
+      if (previewToken !== preview.previewToken || late !== (preview.rescheduleType === "late")) {
+        throw new ConflictException({ code: "rescheduling_preview_changed",
+          message: "Cambió el horario, el plazo o las revisiones. Revise la información y confirme de nuevo." });
+      }
+      const revision = source.revision + 1;
+      const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
+      const result: ReschedulingResult = { ...summary, id, revision, reference: source.reference,
+        rescheduleType: preview.rescheduleType, status: expires ? "pending_approval" : "confirmed", approvalExpiresAt: expires };
+      await this.reservations.recordRescheduling(transaction, schema, source, summary,
+        { id: operationId, result, previewToken }, userId, revision, now, expires, late);
+      for (const review of summary.reviews) {
+        await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
+      }
+      await this.email.execute(transaction, { schema, reservationId: id, event: "rescheduled",
+        rescheduling: { late, previousStartsAt: source.startsAt.toISOString(), previousEndsAt: source.endsAt.toISOString() } });
+      return result;
+    });
+  }
+
+  recoverRescheduling(laboratoryId: string, id: string, userId: string, operationId: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      await this.requireOwnReservation(transaction, lab, id, userId);
+      const stored = await this.reservations.findRescheduling<ReschedulingResult>(transaction, lab.schema_name, id, operationId);
+      if (!stored) throw new NotFoundException("No encontramos la reprogramación.");
+      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.rescheduling_read");
+      return stored.result;
+    });
+  }
+
+  private async requireOwnReservation(transaction: ReservationTransaction, lab: Laboratory, id: string, userId: string) {
+    const source = await this.reservations.find(transaction, lab, { id, userId });
+    if (!source) throw new NotFoundException("No encontramos la reserva.");
+    return source;
+  }
+
+  private checkRescheduling(source: ReschedulingSource, now: Date) {
+    if (!canReschedule(source, now)) {
+      throw new ConflictException("Esta reserva ya no se puede reprogramar. Revise su estado, su horario y el número de asistentes.");
+    }
+  }
+
+  private async evaluateRescheduling(transaction: ReservationTransaction, lab: Laboratory, userId: string,
+    source: ReschedulingSource, timeSlotId: string) {
+    const now = await this.reservations.clock(transaction);
+    this.checkRescheduling(source, now);
+    if (timeSlotId === source.timeSlotId) throw new ConflictException("Elija una franja distinta a la actual.");
+    const { summary, recipients } = await this.validate(transaction, lab, userId,
+      { activityId: source.activityId, timeSlotId, attendees: source.attendees! }, source, now);
+    const rescheduleDeadline = reschedulingDeadline(source);
+    const rescheduleType = now > rescheduleDeadline ? "late" as const : "on_time" as const;
+    const previous = { startsAt: source.startsAt, endsAt: source.endsAt };
+    const previewToken = createHash("sha256").update(JSON.stringify([
+      lab.schema_name, source.id, source.revision, previous, summary, rescheduleDeadline, rescheduleType, recipients,
+    ])).digest("hex");
+    return { preview: { previous, summary, rescheduleDeadline, rescheduleType, previewToken }, recipients };
   }
 
   private async requireOwnCancellation(transaction: ReservationTransaction, schema: string, id: string, userId: string) {
@@ -185,8 +327,9 @@ export class ReservationService {
     return lab;
   }
 
-  private async validate(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput) {
-    const now = await this.reservations.clock(transaction);
+  private async validate(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput,
+    exclude?: { id: string; timeSlotId: string }, asOf?: Date) {
+    const now = asOf ?? await this.reservations.clock(transaction);
     const schema = lab.schema_name;
     const slot = await this.reservations.slot(transaction, schema, input, userId);
     if (!slot) throw new NotFoundException("No encontramos esa franja para la actividad.");
@@ -197,13 +340,13 @@ export class ReservationService {
       throw new BadRequestException(`Ingrese un número entero entre ${slot.min} y ${slot.max} asistentes.`);
     }
     const [open] = lab.status === "active" && lab.max_capacity > 0
-      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt }, now, input.timeSlotId)
+      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt }, now, input.timeSlotId, exclude)
       : [];
     if (!open) throw new ConflictException("La franja ya no está disponible. Elija otra franja o cambie el número de asistentes.");
-    if (await this.reservations.hasOverlap(transaction, userId, slot.date, slot.startsAt, slot.endsAt, now)) {
+    if (await this.reservations.hasOverlap(transaction, userId, slot.date, slot.startsAt, slot.endsAt, now, exclude && { schema, id: exclude.id })) {
       throw new ConflictException("Ya tiene una reserva activa que se cruza con esta franja. Elija otra franja.");
     }
-    if (await this.reservations.dailyCount(transaction, schema, userId, slot.date, now) >= lab.daily_limit) {
+    if (await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id) >= lab.daily_limit) {
       throw new ConflictException("Ya alcanzó su límite de reservas para ese día en este laboratorio. Elija otro día.");
     }
     if (slot.instructorEndorsement && !slot.instructorId) {
@@ -212,7 +355,7 @@ export class ReservationService {
     const summary: ReservationSummary = {
       ...input, laboratoryName: lab.name, activityName: slot.activityName, startsAt: slot.startsAt, endsAt: slot.endsAt,
       cancellationDeadline: new Date(slot.startsAt.getTime() - slot.cancellationNoticeMinutes * minute),
-      rescheduleDeadline: new Date(slot.startsAt.getTime() - 12 * hour),
+      rescheduleDeadline: new Date(slot.startsAt.getTime() - slot.rescheduleNoticeMinutes * minute),
       reviews: [],
     };
     if (slot.adminApproval) summary.reviews.push("admin_approval");

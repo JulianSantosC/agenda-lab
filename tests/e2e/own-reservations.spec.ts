@@ -8,6 +8,104 @@ const upcoming = {
   cancellationDeadlinePassed: true, rescheduleDeadlinePassed: true,
 };
 
+for (const width of [360, 1366]) {
+  test(`reschedules an own reservation at ${width}px and recovers the committed result`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 800 });
+    const target = { id: "2", startsAt: "2026-12-10T15:00:00.000Z", endsAt: "2026-12-10T16:00:00.000Z" };
+    const pending = width === 360;
+    const result = { ...target, id: upcoming.id, revision: 1, status: pending ? "pending_approval" : "confirmed",
+      reviews: pending ? ["admin_approval"] : [], timeSlotId: target.id, rescheduleType: pending ? "late" : "on_time" };
+    let committed = false;
+    let key = "";
+    await page.route("**/api/me/reservations", (route) => route.fulfill({ json: {
+      upcoming: [committed ? { ...upcoming, ...result, canReschedule: !pending } : { ...upcoming, canReschedule: true }],
+      past: [],
+    } }));
+    await page.route("**/reschedulings/availability?*", (route) => route.fulfill({ json: { slots: [target] } }));
+    await page.route("**/reschedulings/preview", (route) => route.fulfill({ json: {
+      previous: upcoming, summary: result, rescheduleType: result.rescheduleType, previewToken: "a".repeat(64),
+    } }));
+    await page.route("**/reschedulings", (route) => {
+      expect(route.request().postDataJSON()).toEqual({ timeSlotId: target.id, previewToken: "a".repeat(64) });
+      key = route.request().headers()["idempotency-key"];
+      expect(key).toBeTruthy();
+      committed = true;
+      return pending ? route.abort("failed") : route.fulfill({ json: result });
+    });
+    await page.route("**/reschedulings/by-operation/*", (route) => {
+      expect(route.request().url()).toContain(key);
+      return route.fulfill({ json: result });
+    });
+    await page.goto("/reservations");
+    const trigger = page.getByRole("button", { name: /Reprogramar reserva de/ });
+    await trigger.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Reprogramar reserva" });
+    await expect(dialog.getByRole("heading", { name: "Reprogramar reserva" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.getByRole("button", { name: "Alto contraste" }).click();
+    await trigger.press("Enter");
+    await dialog.getByRole("radio").focus();
+    await page.keyboard.press("Space");
+    await dialog.getByRole("button", { name: "Continuar" }).press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Revise el cambio" })).toBeFocused();
+    await expect(dialog.getByText("Franja actual", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Nueva franja", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Si tiene un código QR", { exact: false })).toBeVisible();
+    if (pending) {
+      await expect(dialog.getByText("cuenta como incumplimiento", { exact: false })).toBeVisible();
+      await expect(dialog.getByText("perderá el cupo", { exact: false })).toBeVisible();
+    }
+    expect(await dialog.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(dialog.getByRole("button", { name: "Confirmar reprogramación" })).toBeInViewport({ ratio: 1 });
+    const screenshot = info.outputPath(`rescheduling-${width}.png`);
+    await page.screenshot({ path: screenshot });
+    await info.attach("rescheduling-dialog", { path: screenshot, contentType: "image/png" });
+    await dialog.getByRole("button", { name: "Confirmar reprogramación" }).press("Enter");
+    if (pending) {
+      await expect(dialog.getByRole("alert")).toContainText("No pudimos comprobar");
+      await page.reload();
+    }
+    const notice = page.getByRole("status").filter({
+      hasText: pending ? "La nueva franja quedó pendiente" : "Su reserva quedó reprogramada",
+    });
+    await expect(notice).toBeFocused();
+    await expect(page.locator(`time[datetime="${target.startsAt}"]`)).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
+}
+
+test("explains an empty week and lets students choose again when a destination fills", async ({ page }) => {
+  const target = { id: "2", startsAt: "2026-12-10T15:00:00Z", endsAt: "2026-12-10T16:00:00Z" };
+  let destinationAvailable = false;
+  await page.route("**/api/me/reservations", (route) => route.fulfill({
+    json: { upcoming: [{ ...upcoming, canReschedule: true }], past: [] },
+  }));
+  await page.route("**/reschedulings/availability?*", (route) =>
+    route.fulfill({ json: { slots: destinationAvailable ? [target] : [] } }));
+  await page.route("**/reschedulings/preview", (route) => route.fulfill({ json: {
+    previous: upcoming, summary: { ...target, timeSlotId: target.id, reviews: [] },
+    rescheduleType: "on_time", previewToken: "a".repeat(64),
+  } }));
+  await page.route("**/reschedulings", (route) => {
+    destinationAvailable = false;
+    return route.fulfill({ status: 409, json: { message: "La franja ya no está disponible. Elija otra franja." } });
+  });
+  await page.goto("/reservations");
+  await page.getByRole("button", { name: /Reprogramar reserva de/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("No hay franjas disponibles")).toBeVisible();
+  destinationAvailable = true;
+  await dialog.getByRole("button", { name: "Semana siguiente" }).click();
+  await dialog.getByRole("radio").check();
+  await dialog.getByRole("button", { name: "Continuar" }).click();
+  await dialog.getByRole("button", { name: "Confirmar reprogramación" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("La franja ya no está disponible");
+  await dialog.getByRole("button", { name: "Volver a consultar franjas" }).click();
+  await expect(dialog.getByText("No hay franjas disponibles")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Continuar" })).toBeDisabled();
+});
+
 const past = {
   id: "1", laboratoryId: "2", laboratoryName: "Laboratorio de prototipos",
   activityName: "Impresión de prueba", reference: null, status: "completed", attendees: null,

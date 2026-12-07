@@ -16,6 +16,7 @@ const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
   admin_approved: "pending_approval",
   rejected: "rejected",
   expired: "expired",
+  rescheduled: "confirmed",
 };
 
 export interface EnqueueReservationEmailInput {
@@ -25,6 +26,7 @@ export interface EnqueueReservationEmailInput {
   // Shown for rejection, expiration and cancellations made by the laboratory.
   reason?: string | null;
   cancellation?: ReservationEmailPayload["cancellation"];
+  rescheduling?: Omit<NonNullable<ReservationEmailPayload["rescheduling"]>, "pending">;
 }
 
 // HU-30 / HU-32. Call it with the SAME transaction that changes the reservation status:
@@ -38,7 +40,9 @@ export class EnqueueReservationEmailUseCase {
 
     const snapshot = await this.outbox.loadReservationSnapshot(executor, input.schema, input.reservationId);
     if (!snapshot) throw new Error(`Reservation ${input.reservationId} does not exist.`);
-    if (snapshot.status !== EXPECTED_STATUS[input.event] && !(input.event === "admin_approved" && snapshot.status === "pending_training_approval")) {
+    if (snapshot.status !== EXPECTED_STATUS[input.event] &&
+        !(input.event === "admin_approved" && snapshot.status === "pending_training_approval") &&
+        !(input.event === "rescheduled" && snapshot.status === "pending_approval")) {
       throw new Error(`Reservation ${input.reservationId} is "${snapshot.status}", not ready for "${input.event}".`);
     }
     if (!snapshot.recipientActive) return false;
@@ -49,6 +53,7 @@ export class EnqueueReservationEmailUseCase {
       reservation: {
         referenceCode: snapshot.reference ?? formatReferenceCode(snapshot.laboratoryCode, input.reservationId),
         calendarUid: buildCalendarUid(input.schema, input.reservationId),
+        calendarRevision: snapshot.revision,
         activityName: snapshot.activityName,
         laboratoryName: snapshot.laboratoryName,
         laboratoryLocation: snapshot.laboratoryLocation,
@@ -61,10 +66,11 @@ export class EnqueueReservationEmailUseCase {
       },
       reason: input.reason?.trim() || null,
       cancellation: input.cancellation,
+      rescheduling: input.rescheduling && { ...input.rescheduling, pending: snapshot.status === "pending_approval" },
     };
 
     return this.outbox.enqueue(executor, input.schema, {
-      dedupeKey: `reservation:${input.reservationId}:${input.event}`,
+      dedupeKey: `reservation:${input.reservationId}:${input.event}${snapshot.revision ? `:${snapshot.revision}` : ""}`,
       event: input.event,
       reservationId: input.reservationId,
       payload,

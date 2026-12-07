@@ -69,7 +69,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
 
   beforeAll(async () => {
     const url = new URL(connectionString!);
-    if (!["/availability_fixture", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final"].includes(url.pathname) ||
+    if (!["/availability_fixture", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final", "/hu18_integration", "/hu18_final"].includes(url.pathname) ||
         !["127.0.0.1", "localhost"].includes(url.hostname)) {
       throw new Error("Use an isolated local database for reservation integration tests.");
     }
@@ -714,9 +714,9 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       await http.get(`/laboratories/900000/reservations/${reservation.id}/cancellations/preview`)
         .set("Cookie", cookie).expect(404);
       await http.post(path).set("Cookie", cookie).send({ expectedCancellationType: "on_time" }).expect(403);
-      await preview().expect(200, { cancellationDeadline: deadline.toISOString(), cancellationType: "on_time" });
+      await preview().expect(200, { cancellationDeadline: deadline.toISOString(), cancellationType: "on_time", revision: 0 });
       clock.mockResolvedValue(deadline);
-      await preview().expect(200, { cancellationDeadline: deadline.toISOString(), cancellationType: "on_time" });
+      await preview().expect(200, { cancellationDeadline: deadline.toISOString(), cancellationType: "on_time", revision: 0 });
       clock.mockResolvedValue(startsAt);
       await cancel("late").expect(409);
       clock.mockResolvedValue(after);
@@ -812,6 +812,139 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
   });
 
+  it("moves a reservation once, rechecks rules and starts a distinct review round", async () => {
+    const { rows: [fixture] } = await sql<{ activityId: string; ruleId: string; student: string }>`
+      with activity as (
+        insert into availability_fixture.activities (code, name) values ('hu18-move', 'Rescheduling fixture') returning id
+      ), rule as (
+        insert into availability_fixture.activity_rules
+          (activity_id, version, duration, min_participants, max_participants, reschedule_notice_minutes)
+        select id, 1, 60, 1, 4, 180 from activity returning id, activity_id
+      ), student as (
+        insert into public.users (public_id, full_name, email, google_sub, role_id)
+        select gen_random_uuid(), 'Rescheduling Student', 'hu18-student@unal.edu.co', 'hu18-student', id
+        from public.roles where name = 'Estudiante' returning id
+      ), acceptance as (
+        insert into public.policy_acceptances (user_id, data_policy_id)
+        select student.id, policy.id from student, public.data_policies policy where policy.is_current
+      )
+      select activity_id::text as "activityId", rule.id::text as "ruleId", student.id::text as student from rule, student
+    `.execute(database.db);
+    const from = await createSlot(fixture.ruleId, nextDate, "21:00", "22:00");
+    const target = await createSlot(fixture.ruleId, nextDate, "21:30", "22:30", 1);
+    const cookie = await sessionCookie(fixture.student);
+    const { body: original } = await reserve(cookie, fixture.activityId, from, randomUUID(), 1).expect(201);
+    const { rows: [prior] } = await sql<{ id: string }>`
+      insert into availability_fixture.requests (reservation_id, recipient_id, type, status)
+      values (${original.id}, ${userId}, 'admin_approval', 'approved') returning id
+    `.execute(database.db);
+    await sql`update availability_fixture.reservations set reschedule_deadline = null,
+      qr_code_hash = ${"a".repeat(64)} where id = ${original.id}`.execute(database.db);
+    await sql`update availability_fixture.activity_rules set requires_admin_approval = true where id = ${fixture.ruleId}`.execute(database.db);
+    const http = request(app.getHttpServer());
+    const reservationPath = `/laboratories/${laboratoryId}/reservations/${original.id}`;
+    const path = `${reservationPath}/reschedulings`;
+    const preview = (slot: string) => http.post(`${path}/preview`).set("Cookie", cookie).set("Origin", webOrigin)
+      .send({ timeSlotId: slot });
+    const post = (previewToken: string, key: string) => http.post(path).set("Cookie", cookie).set("Origin", webOrigin)
+      .set("Idempotency-Key", key).send({ timeSlotId: target, previewToken });
+    const deadline = at(nextDate, "09:00");
+    const clock = jest.spyOn(app.get(ReservationRepository), "clock").mockResolvedValue(deadline);
+    try {
+      await http.get(`${path}/availability`).query({ from: date, to: outOfWindowDate }).expect(401);
+      await http.get(`${path}/availability`).set("Cookie", await sessionCookie(studentId))
+        .query({ from: date, to: outOfWindowDate }).expect(404);
+      const { body: available } = await http.get(`${path}/availability`).set("Cookie", cookie)
+        .query({ from: date, to: outOfWindowDate }).expect(200);
+      expect(available.slots.map(({ id }: { id: string }) => id)).toEqual([target]);
+      await preview(from).expect(409);
+      const { body: onTime } = await preview(target).expect(200);
+      expect(onTime).toMatchObject({ rescheduleType: "on_time", rescheduleDeadline: deadline.toISOString() });
+      clock.mockResolvedValue(new Date(deadline.getTime() + 1));
+      await post(onTime.previewToken, randomUUID()).expect(409);
+      const { body: late } = await preview(target).expect(200);
+      const key = randomUUID();
+      const outbox = jest.spyOn(app.get(EnqueueReservationEmailUseCase), "execute").mockRejectedValueOnce(new Error("Fixture outbox failure"));
+      try { await post(late.previewToken, key).expect(500); } finally { outbox.mockRestore(); }
+      await http.get(`${reservationPath}`).set("Cookie", cookie).expect(({ body }) => {
+        expect(body).toMatchObject({ status: "confirmed", timeSlotId: from });
+      });
+      const { body: moved } = await post(late.previewToken, key).expect(200);
+      expect(moved).toMatchObject({ id: original.id, reference: original.reference, timeSlotId: target, rescheduleType: "late",
+        revision: 1, status: "pending_approval", approvalExpiresAt: at(nextDate, "21:30").toISOString(),
+        rescheduleDeadline: at(nextDate, "18:30").toISOString() });
+      await Promise.all(Array.from({ length: 10 }, () => post(late.previewToken, key).expect(200, moved)));
+      await http.get(`${path}/by-operation/${key}`).set("Cookie", cookie).expect(200, moved);
+      await http.post(`${reservationPath}/cancellations`).set("Cookie", cookie).set("Origin", webOrigin)
+        .send({ expectedCancellationType: "on_time", expectedRevision: 0 }).expect(409);
+      const { rows: [effects] } = await sql`
+        select reservation.qr_code_hash,
+          (select count(*)::int from availability_fixture.infractions where reservation_id = reservation.id and type = 'late_reschedule') as infractions,
+          (select count(*)::int from availability_fixture.notifications where reservation_id = reservation.id and user_id = ${fixture.student}) as notices,
+          (select count(*)::int from availability_fixture.reservation_reschedulings where reservation_id = reservation.id) as moves
+        from availability_fixture.reservations reservation where id = ${original.id}
+      `.execute(database.db);
+      expect(effects).toEqual({ qr_code_hash: null, infractions: 1, notices: 1, moves: 1 });
+      const admin = await sessionCookie(userId);
+      const { rows: [review] } = await sql<{ id: string }>`
+        select id from availability_fixture.requests where reservation_id = ${original.id} and reservation_revision = 1
+      `.execute(database.db);
+      const decide = (id: string) => http.post(`/laboratories/${laboratoryId}/reviews/${id}/decisions`)
+        .set("Cookie", admin).set("Origin", webOrigin).send({ decision: "approve" });
+      await decide(prior.id).expect(409);
+      await decide(review.id).expect(200, { status: "approved", reservationStatus: "confirmed" });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("moves at most one of two reservations competing for the last use of a destination", async () => {
+    const { rows: [rule] } = await sql<{ id: string }>`
+      with activity as (
+        insert into availability_fixture.activities (code, name) values ('hu18-race', 'Rescheduling race') returning id
+      )
+      insert into availability_fixture.activity_rules
+        (activity_id, version, duration, min_participants, max_participants)
+      select id, 1, 60, 1, 4 from activity returning id
+    `.execute(database.db);
+    const { rows: students } = await sql<{ id: string }>`
+      insert into public.users (public_id, full_name, email, google_sub, role_id)
+      select gen_random_uuid(), 'Race Student', 'hu18-race-' || n || '@unal.edu.co', 'hu18-race-' || n, role.id
+      from generate_series(1, 2) n cross join public.roles role where role.name = 'Estudiante' returning id
+    `.execute(database.db);
+    await sql`insert into public.policy_acceptances (user_id, data_policy_id)
+      select student.id, policy.id from unnest(array[${students[0].id}::bigint, ${students[1].id}::bigint]) as student(id)
+      cross join public.data_policies policy where policy.is_current`.execute(database.db);
+    const original = await createSlot(rule.id, date, "19:00", "20:00");
+    const target = await createSlot(rule.id, nextDate, "19:00", "20:00", 1);
+    const http = request(app.getHttpServer());
+    const clock = jest.spyOn(app.get(ReservationRepository), "clock").mockResolvedValue(at(date, "06:00"));
+    try {
+      const moves = await Promise.all(students.map(async ({ id }) => {
+        const { rows: [reservation] } = await sql<{ id: string }>`
+          insert into availability_fixture.reservations (user_id, time_slot_id, registered_attendees, status)
+          values (${id}, ${original}, 2, 'confirmed') returning id
+        `.execute(database.db);
+        const cookie = await sessionCookie(id);
+        const path = `/laboratories/${laboratoryId}/reservations/${reservation.id}/reschedulings`;
+        const { body } = await http.post(`${path}/preview`).set("Cookie", cookie).set("Origin", webOrigin)
+          .send({ timeSlotId: target }).expect(200);
+        return { path, cookie, token: body.previewToken };
+      }));
+      const results = await Promise.all(moves.map(({ path, cookie, token }) =>
+        http.post(path).set("Cookie", cookie).set("Origin", webOrigin).set("Idempotency-Key", randomUUID())
+          .send({ timeSlotId: target, previewToken: token })));
+      expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+      const { rows } = await sql<{ slot: string }>`
+        select time_slot_id::text as slot from availability_fixture.reservations
+        where time_slot_id in (${original}, ${target}) order by time_slot_id
+      `.execute(database.db);
+      expect(rows).toEqual([{ slot: original }, { slot: target }]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("snapshots the activity cancellation notice when creating a reservation", async () => {
     const { rows: [fixture] } = await sql<{ activityId: string; ruleId: string; date: string }>`
       with activity as (
@@ -836,7 +969,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     `.execute(database.db);
     await request(app.getHttpServer())
       .get(`/laboratories/${laboratoryId}/reservations/${body.id}/cancellations/preview`)
-      .set("Cookie", cookie).expect(200, { cancellationDeadline: expected, cancellationType: "on_time" });
+      .set("Cookie", cookie).expect(200, { cancellationDeadline: expected, cancellationType: "on_time", revision: 0 });
   });
 
 });

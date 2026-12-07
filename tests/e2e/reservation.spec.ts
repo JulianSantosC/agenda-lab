@@ -68,6 +68,34 @@ for (const [index, width] of [360, 1366].entries()) {
     const saved = page.getByRole("article").filter({ hasText: reference });
     await expect(saved).toContainText("Confirmada");
     await expect(saved).toContainText("2 asistentes");
+    const originalStart = await saved.locator(".reservation-slot time").getAttribute("datetime");
+    await saved.getByRole("button", { name: /Reprogramar reserva de/ }).press("Enter");
+    const move = page.getByRole("dialog", { name: "Reprogramar reserva" });
+    const empty = move.getByText("No hay franjas disponibles");
+    const alternative = move.getByRole("radio").first();
+    for (let week = 0; week < 3; week += 1) {
+      await expect(empty.or(alternative)).toBeVisible();
+      if (await alternative.isVisible()) break;
+      await move.getByRole("button", { name: "Semana siguiente" }).click();
+      await expect(empty).toBeHidden();
+    }
+    await alternative.check();
+    await move.getByRole("button", { name: "Continuar" }).press("Enter");
+    if (width === 360) {
+      await page.route("**/reschedulings", async (route) => {
+        expect((await route.fetch()).status()).toBe(200);
+        await route.abort();
+      }, { times: 1 });
+    }
+    await move.getByRole("button", { name: "Confirmar reprogramación" }).press("Enter");
+    if (width === 360) {
+      await expect(move.getByRole("alert")).toContainText("No pudimos comprobar el resultado");
+      await page.reload();
+    }
+    await expect(page.getByRole("status").filter({ hasText: "Su reserva quedó reprogramada" })).toBeVisible();
+    await expect(saved).toContainText("Confirmada");
+    await expect(saved.locator(".reservation-slot time")).not.toHaveAttribute("datetime", originalStart!);
+
     await saved.getByRole("button", { name: /Cancelar reserva de/ }).press("Enter");
     const cancellation = page.getByRole("dialog", { name: "¿Cancelar su reserva?" });
     const cancel = cancellation.getByRole("button", { name: /Sí, cancelar reserva|Cancelar de todos modos/ });

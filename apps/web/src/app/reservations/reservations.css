@@ -106,6 +106,56 @@
 .empty-reservations .catalog-button { margin-block-start: 12px; }
 .cancel-reservation { margin-block-start: 16px; }
 
+.rescheduling-dialog {
+  width: min(40rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.rescheduling-dialog > p + .reservation-notice,
+.rescheduling-dialog > .reservation-notice + .reservation-notice,
+.rescheduling-dialog > .reservation-notice + p {
+  margin-block-start: 0.5rem;
+}
+
+.rescheduling-dialog > .reservation-actions:last-child {
+  margin-block-start: 0.75rem;
+}
+
+@media (max-width: 38rem) {
+  .rescheduling-dialog { padding: 1rem; }
+  .rescheduling-dialog .reservation-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .rescheduling-dialog .reservation-actions > button {
+    min-inline-size: 0;
+    padding-inline: 0.5rem;
+  }
+  .rescheduling-dialog .reservation-actions > .catalog-button:not(.secondary) {
+    grid-column: 1 / -1;
+  }
+}
+
+.rescheduling-slots {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin-block: 1rem;
+}
+
+.rescheduling-slots label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 44px;
+}
+
+.own-reservation-actions {
+  justify-content: start;
+}
+
 .cancellation-dialog { width: min(35rem, calc(100% - 2rem)); }
 .cancellation-dialog h2 { margin: 0 0 12px; }
 .cancellation-dialog > p { margin: 0 0 16px; }
