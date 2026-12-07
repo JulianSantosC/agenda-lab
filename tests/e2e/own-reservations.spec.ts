@@ -1,4 +1,15 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+
+const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
+const session = fixturePath
+  ? (JSON.parse(readFileSync(fixturePath, "utf8")) as { tokens: string[] }).tokens[0]
+  : undefined;
+
+test.beforeEach(async ({ context, baseURL }) => {
+  test.skip(!session, "Set AVAILABILITY_STUDENT_FIXTURE for an authenticated browser session.");
+  await context.addCookies([{ name: "agenda_lab_session", value: session!, url: baseURL!, httpOnly: true }]);
+});
 
 const upcoming = {
   id: "1", laboratoryId: "1", laboratoryName: "Laboratorio de manufactura",
@@ -11,7 +22,9 @@ const upcoming = {
 for (const width of [360, 1366]) {
   test(`reschedules an own reservation at ${width}px and recovers the committed result`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 800 });
-    const target = { id: "2", startsAt: "2026-12-10T15:00:00.000Z", endsAt: "2026-12-10T16:00:00.000Z" };
+    await page.clock.setFixedTime(new Date("2026-12-07T14:00:00Z"));
+    const target = { id: "2", startsAt: "2026-12-10T15:00:00.000Z", endsAt: "2026-12-10T16:00:00.000Z", availableAttendees: 2 };
+    const earlier = { id: "3", startsAt: "2026-12-09T15:00:00.000Z", endsAt: "2026-12-09T16:00:00.000Z", availableAttendees: 4 };
     const pending = width === 360;
     const result = { ...target, id: upcoming.id, revision: 1, status: pending ? "pending_approval" : "confirmed",
       reviews: pending ? ["admin_approval"] : [], timeSlotId: target.id, rescheduleType: pending ? "late" : "on_time" };
@@ -21,7 +34,7 @@ for (const width of [360, 1366]) {
       upcoming: [committed ? { ...upcoming, ...result, canReschedule: !pending } : { ...upcoming, canReschedule: true }],
       past: [],
     } }));
-    await page.route("**/reschedulings/availability?*", (route) => route.fulfill({ json: { slots: [target] } }));
+    await page.route("**/reschedulings/availability?*", (route) => route.fulfill({ json: { slots: [earlier, target] } }));
     await page.route("**/reschedulings/preview", (route) => route.fulfill({ json: {
       previous: upcoming, summary: result, rescheduleType: result.rescheduleType, previewToken: "a".repeat(64),
     } }));
@@ -45,8 +58,23 @@ for (const width of [360, 1366]) {
     await expect(trigger).toBeFocused();
     await page.getByRole("button", { name: "Alto contraste" }).click();
     await trigger.press("Enter");
-    await dialog.getByRole("radio").focus();
-    await page.keyboard.press("Space");
+    const days = dialog.getByRole("group", { name: "Días de la semana" });
+    const earlierDay = days.getByRole("button", { name: "miércoles, 9 de diciembre de 2026" });
+    const targetDay = days.getByRole("button", { name: "jueves, 10 de diciembre de 2026" });
+    await expect(earlierDay).toHaveAttribute("aria-pressed", "true");
+    await expect(days.getByRole("button", { name: "viernes, 11 de diciembre de 2026" })).toBeDisabled();
+    const slots = dialog.getByRole("region", { name: "Franjas disponibles", exact: true });
+    await slots.getByRole("button", { name: /Quedan 4 cupos/ }).press("Space");
+    await expect(dialog.getByRole("button", { name: "Continuar" })).toBeVisible();
+    await targetDay.press("Enter");
+    await expect(targetDay).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.getByRole("button", { name: "Continuar" })).toHaveCount(0);
+    await expect(slots.getByRole("button", { name: /Quedan 4 cupos/ })).toHaveCount(0);
+    const pickerScreenshot = info.outputPath("rescheduling-picker-" + width + ".png");
+    await page.screenshot({ path: pickerScreenshot });
+    await info.attach("rescheduling-picker", { path: pickerScreenshot, contentType: "image/png" });
+    await slots.getByRole("button", { name: /Quedan 2 cupos/ }).press("Space");
+    await expect(dialog.getByText("Franja seleccionada")).toBeVisible();
     await dialog.getByRole("button", { name: "Continuar" }).press("Enter");
     await expect(dialog.getByRole("heading", { name: "Revise el cambio" })).toBeFocused();
     await expect(dialog.getByText("Franja actual", { exact: true })).toBeVisible();
@@ -76,7 +104,8 @@ for (const width of [360, 1366]) {
 }
 
 test("explains an empty week and lets students choose again when a destination fills", async ({ page }) => {
-  const target = { id: "2", startsAt: "2026-12-10T15:00:00Z", endsAt: "2026-12-10T16:00:00Z" };
+  await page.clock.setFixedTime(new Date("2026-12-07T14:00:00Z"));
+  const target = { id: "2", startsAt: "2026-12-17T15:00:00Z", endsAt: "2026-12-17T16:00:00Z", availableAttendees: 2 };
   let destinationAvailable = false;
   await page.route("**/api/me/reservations", (route) => route.fulfill({
     json: { upcoming: [{ ...upcoming, canReschedule: true }], past: [] },
@@ -97,13 +126,14 @@ test("explains an empty week and lets students choose again when a destination f
   await expect(dialog.getByText("No hay franjas disponibles")).toBeVisible();
   destinationAvailable = true;
   await dialog.getByRole("button", { name: "Semana siguiente" }).click();
-  await dialog.getByRole("radio").check();
+  await dialog.getByRole("region", { name: "Franjas disponibles", exact: true })
+    .getByRole("button", { name: /Quedan 2 cupos/ }).click();
   await dialog.getByRole("button", { name: "Continuar" }).click();
   await dialog.getByRole("button", { name: "Confirmar reprogramación" }).click();
   await expect(dialog.getByRole("alert")).toContainText("La franja ya no está disponible");
   await dialog.getByRole("button", { name: "Volver a consultar franjas" }).click();
   await expect(dialog.getByText("No hay franjas disponibles")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Continuar" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Continuar" })).toHaveCount(0);
 });
 
 const past = {
@@ -258,7 +288,7 @@ for (const width of [360, 1366]) {
     await info.attach("past-reservations", { path: pastScreenshot, contentType: "image/png" });
 
     await page.getByRole("button", { name: "Alto contraste" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-catalog-high-contrast", "");
+    await expect(page.locator("html")).toHaveAttribute("data-high-contrast", "");
     await expect(pastCard.getByText("Finalizada", { exact: true })).toHaveCSS("color", "rgb(255, 255, 255)");
     if (width === 360) {
       const activeIcon = page.getByRole("link", { name: "Mis reservas" }).locator(".catalog-nav-icon");
@@ -266,7 +296,7 @@ for (const width of [360, 1366]) {
       expect(await activeIcon.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(24);
     }
     await page.getByRole("link", { name: "Catálogo", exact: true }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-catalog-high-contrast", "");
+    await expect(page.locator("html")).toHaveAttribute("data-high-contrast", "");
   });
 }
 

@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
-
-type Slot = { id: string; startsAt: string; endsAt: string };
+import type { AvailableSlot } from "../catalog/catalog-api";
+import { SlotPicker, useSlotWeek } from "../catalog/slot-picker";
 type Target = { id: string; laboratoryId: string; activityName: string; startsAt: string; attendees: number | null };
 type Summary = { timeSlotId: string; startsAt: string; endsAt: string; reviews: string[] };
-type Preview = { previous: Pick<Slot, "startsAt" | "endsAt">; summary: Summary; previewToken: string; rescheduleType: "on_time" | "late" };
+type Preview = { previous: Pick<AvailableSlot, "startsAt" | "endsAt">; summary: Summary; previewToken: string; rescheduleType: "on_time" | "late" };
 export type ReschedulingResult = Summary & {
   id: string; revision: number; status: "confirmed" | "pending_approval"; rescheduleType: Preview["rescheduleType"];
   cancellationDeadline: string; rescheduleDeadline: string;
@@ -15,14 +15,8 @@ type Operation = { path: string; key: string; timeSlotId: string; previewToken: 
 
 const recoveryKey = "agendalab-rescheduling";
 const colombianDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", dateStyle: "short" });
-const slotLabel = (slot: Pick<Slot, "startsAt" | "endsAt">) =>
+const slotLabel = (slot: Pick<AvailableSlot, "startsAt" | "endsAt">) =>
   `${formatReservationDate(slot.startsAt)} · ${formatReservationTimeRange(slot.startsAt, slot.endsAt)}`;
-
-function addDays(value: string, days: number) {
-  const date = new Date(`${value}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 function savedOperation(): Operation | null {
   try {
@@ -83,12 +77,14 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
   onSuccess: (result: ReschedulingResult) => void;
 }) {
   const path = `/api/laboratories/${reservation.laboratoryId}/reservations/${reservation.id}/reschedulings`;
-  const today = colombianDate.format(new Date());
-  const [week, setWeek] = useState(today);
-  const [slots, setSlots] = useState<Slot[]>([]);
+  const [today] = useState(() => colombianDate.format(new Date()));
+  const calendar = useSlotWeek(today);
+  const { week, end } = calendar;
+  const [availability, setAvailability] = useState<{ slots: AvailableSlot[] }>();
+  const [availabilityError, setAvailabilityError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState<string>();
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,8 +97,6 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
   const title = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const inFlight = useRef(false);
-  const lastDay = addDays(week, 6);
-  const end = addDays(week, 7);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -114,15 +108,16 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
     if (awaitingResult) return;
     const controller = new AbortController();
     setLoading(true);
-    setSlots([]);
+    setAvailability(undefined);
+    setAvailabilityError(undefined);
     setError("");
     const query = new URLSearchParams({ from: week, to: end });
-    void request<{ slots: Slot[] }>(`${path}/availability?${query}`,
+    void request<{ slots: AvailableSlot[] }>(`${path}/availability?${query}`,
       "No pudimos consultar las franjas.", { signal: controller.signal }).then((body) => {
-      if (!controller.signal.aborted) setSlots(body.slots);
+      if (!controller.signal.aborted) setAvailability(body);
     }).catch((failure: Error) => {
       if (!controller.signal.aborted) {
-        setError(failure.message);
+        setAvailabilityError(failure.message);
         setNeedsRefresh(failure instanceof RequestError && [401, 403, 404, 409].includes(failure.status));
       }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -180,7 +175,7 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
         saveOperation(null);
         setOperation(undefined);
         setPreview(undefined);
-        setSelected("");
+        setSelected(undefined);
         if (failure.code === "rescheduling_preview_changed") {
           inFlight.current = false;
           await evaluate(pending.timeSlotId);
@@ -199,9 +194,9 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
     }
   }
 
-  function changeWeek(days: number) {
-    setWeek(addDays(week, days));
-    setSelected("");
+  function retryAvailability() {
+    setSelected(undefined);
+    setAttempt((count) => count + 1);
   }
 
   return (
@@ -230,38 +225,23 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
       ) : (
         <>
           <p>Franja actual · {formatDateTime(reservation.startsAt)}</p>
-          <div className="reservation-actions">
-            <button type="button" className="catalog-button secondary" disabled={week === today || busy} onClick={() => changeWeek(-7)}>Semana anterior</button>
-            <button type="button" className="catalog-button secondary" disabled={busy} onClick={() => changeWeek(7)}>Semana siguiente</button>
-          </div>
-          <p role="status">{formatReservationDate(`${week}T12:00:00-05:00`)} a {formatReservationDate(`${lastDay}T12:00:00-05:00`)}</p>
-          {loading && <p role="status">Consultando franjas disponibles…</p>}
-          {!loading && slots.length === 0 && !error && <p>No hay franjas disponibles en estas fechas.</p>}
-          {!!slots.length && (
-            <fieldset className="rescheduling-slots">
-              <legend>Franjas disponibles</legend>
-              {slots.map((slot) => <label key={slot.id}>
-                <input type="radio" name="rescheduling-slot" value={slot.id} checked={selected === slot.id}
-                  disabled={busy} onChange={() => setSelected(slot.id)} />
-                {slotLabel(slot)}
-              </label>)}
-            </fieldset>
-          )}
-          {error && <button type="button" className="catalog-button secondary" onClick={() => {
-            setSelected(""); setAttempt((count) => count + 1);
-          }}>Volver a consultar franjas</button>}
+          <SlotPicker calendar={calendar} attendees={reservation.attendees ?? 0} data={availability}
+            error={availabilityError} loading={loading} retry={retryAvailability}
+            selectedSlot={selected} setSelectedSlot={setSelected} disabled={busy}
+            continueLabel={busy ? "Revisando la franja…" : "Continuar"} onContinue={(slot) => evaluate(slot.id)} />
+          {error && <button type="button" className="catalog-button secondary" disabled={busy}
+            onClick={retryAvailability}>Volver a consultar franjas</button>}
         </>
       )}
       <div className="reservation-actions">
         <button type="button" className="catalog-button secondary" aria-disabled={busy} onClick={close}>{operation ? "Cerrar" : "Mantener reserva"}</button>
         {preview && !operation && <button type="button" className="catalog-button secondary" disabled={busy}
           onClick={() => { setPreview(undefined); setError(""); title.current?.focus(); }}>Elegir otra franja</button>}
-        {preview || operation ? (
+        {(preview || operation) && (
           <button type="button" className="catalog-button" disabled={busy} onClick={confirm}>
             {busy ? "Consultando el resultado…" : operation ? "Consultar resultado" : "Confirmar reprogramación"}
           </button>
-        ) : <button type="button" className="catalog-button" disabled={!selected || loading || busy}
-          onClick={() => evaluate(selected)}>{busy ? "Revisando la franja…" : "Continuar"}</button>}
+        )}
       </div>
     </dialog>
   );

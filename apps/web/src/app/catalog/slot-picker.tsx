@@ -1,0 +1,198 @@
+"use client";
+
+import { type ReactNode, type Ref, useId, useRef, useState } from "react";
+import type { AvailableSlot } from "./catalog-api";
+import { QueryFeedback } from "./catalog-parts";
+
+const bogota = "America/Bogota";
+const localDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: bogota, year: "numeric", month: "2-digit", day: "2-digit",
+});
+const longDate = new Intl.DateTimeFormat("es-CO", { dateStyle: "full", timeZone: "UTC" });
+const shortDate = new Intl.DateTimeFormat("es-CO", { month: "short", day: "numeric", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", timeZone: "UTC" });
+const dayHeading = new Intl.DateTimeFormat("es-CO", {
+  weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+});
+const time = new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", timeZone: bogota });
+
+function calendarDate(value: string): Date {
+  return new Date(`${value}T00:00:00Z`);
+}
+
+function shiftDate(value: string, days: number): string {
+  const shifted = calendarDate(value);
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted.toISOString().slice(0, 10);
+}
+
+function monday(value: string): string {
+  return shiftDate(value, -((calendarDate(value).getUTCDay() + 6) % 7));
+}
+
+function slotsForDay(data: { slots: AvailableSlot[] }, date: string) {
+  return data.slots.filter((slot) => localDate.format(new Date(slot.startsAt)) === date);
+}
+
+
+export function useSlotWeek(today: string) {
+  const initialWeek = monday(today);
+  const [week, setWeek] = useState(initialWeek);
+  const [preferredDay, setPreferredDay] = useState(today);
+  const rangeHeading = useRef<HTMLHeadingElement>(null);
+  const end = shiftDate(week, 7);
+
+  function showWeek(start: string, day = start) {
+    setWeek(start);
+    setPreferredDay(day);
+  }
+
+  return { week, initialWeek, end, preferredDay, setPreferredDay, showWeek, rangeHeading };
+}
+
+export function SlotPicker({ calendar, attendees, data, error, loading, retry, selectedSlot, setSelectedSlot,
+  onContinue, continueLabel, continueButton, disabled = false, emptyHint, emptyAction }: {
+  calendar: ReturnType<typeof useSlotWeek>;
+  attendees: number;
+  data?: { slots: AvailableSlot[]; nextAvailableDate?: string | null };
+  error?: string;
+  loading: boolean;
+  retry: () => void;
+  selectedSlot: string | undefined;
+  setSelectedSlot: (id: string | undefined) => void;
+  onContinue: (slot: AvailableSlot) => void;
+  continueLabel: string;
+  continueButton?: Ref<HTMLButtonElement>;
+  disabled?: boolean;
+  emptyHint?: string;
+  emptyAction?: ReactNode;
+}) {
+  const { week, end, initialWeek, preferredDay, setPreferredDay, rangeHeading } = calendar;
+  const slotsHeadingId = useId();
+  const emptyHeadingId = useId();
+  const days = Array.from({ length: 7 }, (_, offset) => shiftDate(week, offset));
+  const availableDay = data?.slots[0] ? localDate.format(new Date(data.slots[0].startsAt)) : undefined;
+  const activeDay = data && slotsForDay(data, preferredDay).length > 0 ? preferredDay : availableDay;
+  const selection = data?.slots.find(({ id }) => id === selectedSlot);
+
+  function showWeek(start: string, day = start) {
+    calendar.showWeek(start, day);
+    setSelectedSlot(undefined);
+  }
+
+  return (
+    <>
+      <div className="week-controls" role="group" aria-label="Semana de consulta">
+        <button className="week-arrow" type="button" aria-label="Semana anterior" disabled={disabled || week === initialWeek}
+          onClick={() => {
+            const previous = shiftDate(week, -7);
+            showWeek(previous);
+            if (previous === initialWeek) rangeHeading.current?.focus();
+          }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/availability/previous.svg" alt="" width="18" height="18" />
+        </button>
+        <h2 ref={rangeHeading} tabIndex={-1} aria-live="polite">
+          {shortDate.formatRange(calendarDate(week), calendarDate(shiftDate(end, -1)))} {calendarDate(week).getUTCFullYear()}
+        </h2>
+        <button className="week-arrow" type="button" aria-label="Semana siguiente" disabled={disabled} onClick={() => showWeek(end)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/availability/next.svg" alt="" width="18" height="18" />
+        </button>
+      </div>
+
+      {activeDay && data ? (
+        <>
+          <div className="day-selector" role="group" aria-label="Días de la semana">
+            {days.map((day) => {
+              const available = slotsForDay(data, day).length > 0;
+              return (
+                <button key={day} type="button" aria-label={longDate.format(calendarDate(day))}
+                  aria-pressed={day === activeDay} disabled={disabled || !available}
+                  onClick={() => { setPreferredDay(day); setSelectedSlot(undefined); }}>
+                  {weekday.format(calendarDate(day))}
+                </button>
+              );
+            })}
+          </div>
+          <section className="slot-calendar" aria-labelledby={slotsHeadingId}>
+            <h2 id={slotsHeadingId} className="catalog-visually-hidden">Franjas disponibles</h2>
+            <p className="catalog-visually-hidden" role="status">
+              Franjas para {attendees} {attendees === 1 ? "asistente" : "asistentes"}.
+            </p>
+            {days.map((day, index) => {
+              const slots = slotsForDay(data, day);
+              if (index > 4 && !slots.length) return null;
+              return (
+                <section className={`day-panel catalog-card${day === activeDay ? " active-day" : ""}`} key={day}>
+                  <h3 aria-label={longDate.format(calendarDate(day))}>{dayHeading.format(calendarDate(day))}</h3>
+                  {slots.length === 0 ? <p className="catalog-muted">Sin franjas disponibles</p> : (
+                    <ul className="slot-list">
+                      {slots.map((slot) => (
+                        <li key={slot.id}>
+                          <button type="button" className="available-slot" disabled={disabled} aria-pressed={selectedSlot === slot.id}
+                            onClick={() => setSelectedSlot(slot.id)}>
+                            <strong>{time.formatRange(new Date(slot.startsAt), new Date(slot.endsAt))}</strong>
+                            <span>
+                              {selectedSlot === slot.id && "Seleccionada · "}
+                              {slot.availableAttendees === 1 ? "Queda 1 cupo" : `Quedan ${slot.availableAttendees} cupos`}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </section>
+          {selection && (
+            <div className="catalog-card slot-selection">
+              <div role="status">
+              <p className="catalog-muted">Franja seleccionada</p>
+              <strong>
+                {longDate.format(calendarDate(localDate.format(new Date(selection.startsAt))))} ·{" "}
+                {time.formatRange(new Date(selection.startsAt), new Date(selection.endsAt))}
+              </strong>
+              </div>
+              <button className="catalog-button" ref={continueButton} type="button"
+                disabled={disabled} onClick={() => onContinue(selection)}>{continueLabel}</button>
+            </div>
+          )}
+        </>
+      ) : data ? (
+        <section className="catalog-card empty-week" aria-labelledby={emptyHeadingId}>
+          <span className="empty-icon">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/availability/calendar-empty.svg" alt="" width="34" height="34" />
+          </span>
+          <div role="status">
+            <h2 id={emptyHeadingId}>No hay franjas disponibles esta semana</h2>
+            <p className="catalog-muted">
+              {attendees === 1 ? "No encontramos franjas para 1 asistente." : `No encontramos franjas para ${attendees} asistentes.`}
+            </p>
+            {(data.nextAvailableDate || emptyHint) && <p className="next-availability">
+              {data.nextAvailableDate
+                ? <>Próxima fecha con disponibilidad. <strong>{longDate.format(calendarDate(data.nextAvailableDate))}</strong></>
+                : emptyHint}
+            </p>}
+          </div>
+          {(data.nextAvailableDate || emptyAction) && <div className="empty-actions">
+            {data.nextAvailableDate && (
+              <button type="button" className="catalog-button" disabled={disabled} onClick={() => {
+                const date = data.nextAvailableDate!;
+                showWeek(monday(date), date);
+                rangeHeading.current?.focus();
+              }}>
+                Ver franjas del {shortDate.format(calendarDate(data.nextAvailableDate))}
+              </button>
+            )}
+            {emptyAction}
+          </div>}
+        </section>
+      ) : (
+        <QueryFeedback error={error} retry={retry}>{loading && "Consultando franjas disponibles…"}</QueryFeedback>
+      )}
+    </>
+  );
+}

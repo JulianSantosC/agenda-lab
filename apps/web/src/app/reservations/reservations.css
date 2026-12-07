@@ -138,19 +138,9 @@
   }
 }
 
-.rescheduling-slots {
-  display: grid;
-  gap: 0.5rem;
-  min-inline-size: 0;
-  margin-block: 1rem;
-}
-
-.rescheduling-slots label {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-block-size: 44px;
-}
+.rescheduling-dialog .day-selector { display: flex; }
+.rescheduling-dialog .slot-calendar { grid-template-columns: minmax(0, 1fr); }
+.rescheduling-dialog .day-panel:not(.active-day) { display: none; }
 
 .own-reservation-actions {
   justify-content: start;

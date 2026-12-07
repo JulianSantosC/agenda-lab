@@ -72,14 +72,14 @@ for (const [index, width] of [360, 1366].entries()) {
     await saved.getByRole("button", { name: /Reprogramar reserva de/ }).press("Enter");
     const move = page.getByRole("dialog", { name: "Reprogramar reserva" });
     const empty = move.getByText("No hay franjas disponibles");
-    const alternative = move.getByRole("radio").first();
+    const alternative = move.getByRole("region", { name: "Franjas disponibles", exact: true }).getByRole("button").first();
     for (let week = 0; week < 3; week += 1) {
       await expect(empty.or(alternative)).toBeVisible();
       if (await alternative.isVisible()) break;
       await move.getByRole("button", { name: "Semana siguiente" }).click();
       await expect(empty).toBeHidden();
     }
-    await alternative.check();
+    await alternative.press("Enter");
     await move.getByRole("button", { name: "Continuar" }).press("Enter");
     if (width === 360) {
       await page.route("**/reschedulings", async (route) => {
