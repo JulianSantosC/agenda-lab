@@ -31,7 +31,10 @@ export class InstitutionalAccessGuard implements CanActivate {
     if (!role) throw new ForbiddenException("Su cuenta no tiene un rol válido.");
     this.validateRole(role.name);
     if (!await this.policies.acceptedCurrentPolicy(userId)) {
-      throw new ForbiddenException("Debe aceptar la política vigente de tratamiento de datos para continuar.");
+      throw new ForbiddenException({
+        code: "POLICY_ACCEPTANCE_REQUIRED",
+        message: "Debe aceptar la política vigente de tratamiento de datos para continuar.",
+      });
     }
     request.actor = { userId, role: role.name };
     return true;
