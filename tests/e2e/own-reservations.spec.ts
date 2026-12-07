@@ -17,6 +17,86 @@ const past = {
 };
 
 for (const width of [360, 1366]) {
+  for (const cancellationType of ["on_time", "late"] as const) {
+    test(`confirms a ${cancellationType} cancellation at ${width}px`, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.route("**/api/me/reservations", (route) => route.fulfill({
+        json: { upcoming: [{
+          ...upcoming, canCancel: true, cancellationDeadlinePassed: cancellationType === "late", rescheduleDeadlinePassed: false,
+        }], past: [past] },
+      }));
+      await page.route("**/api/laboratories/1/reservations/1/cancellations/preview", (route) =>
+        route.fulfill({ json: { cancellationType, cancellationDeadline: upcoming.cancellationDeadline } }));
+      let confirmations = 0;
+      await page.route("**/api/laboratories/1/reservations/1/cancellations", (route) => {
+        confirmations += 1;
+        expect(route.request().postDataJSON()).toEqual({ expectedCancellationType: cancellationType });
+        return route.fulfill({ json: { status: "cancelled_by_user", cancellationType, cancelledAt: upcoming.cancellationDeadline } });
+      });
+
+      await page.goto("/reservations");
+      const trigger = page.getByRole("button", { name: /Cancelar reserva de/ });
+      await trigger.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "¿Cancelar su reserva?" });
+      await expect(dialog.getByRole("button", { name: "Mantener reserva" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      expect(confirmations).toBe(0);
+
+      await trigger.press("Enter");
+      const alert = dialog.getByRole("status").filter({
+        hasText: cancellationType === "late" ? "cuenta como incumplimiento" : "El cupo quedará disponible",
+      });
+      await expect(alert).toBeVisible();
+      const screenshot = info.outputPath(`cancellation-${cancellationType}-${width}.png`);
+      await page.screenshot({ path: screenshot });
+      await info.attach("cancellation-dialog", { path: screenshot, contentType: "image/png" });
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Alto contraste" }).click();
+      await trigger.press("Enter");
+      await expect(alert).toHaveCSS("background-color", "rgb(0, 0, 0)");
+      expect(await dialog.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
+      await dialog.getByRole("button", { name: cancellationType === "late" ? "Cancelar de todos modos" : "Sí, cancelar reserva" }).press("Enter");
+      await expect(page.getByText(cancellationType === "late" ? "Cancelada · Tardía" : "Cancelada · Oportuna")).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Canceló su reserva" })).toBeFocused();
+      await expect(trigger).toHaveCount(0);
+      expect(confirmations).toBe(1);
+    });
+  }
+}
+
+test("requires new confirmation after a deadline change and retries a lost response", async ({ page }) => {
+  await page.route("**/api/me/reservations", (route) =>
+    route.fulfill({ json: { upcoming: [{ ...upcoming, canCancel: true }], past: [] } }));
+  await page.route("**/api/laboratories/1/reservations/1/cancellations/preview", (route) =>
+    route.fulfill({ json: { cancellationType: "on_time", cancellationDeadline: upcoming.cancellationDeadline } }));
+  const attempts: string[] = [];
+  await page.route("**/api/laboratories/1/reservations/1/cancellations", (route) => {
+    attempts.push(route.request().postDataJSON().expectedCancellationType);
+    if (attempts.length === 1) return route.fulfill({ status: 409, json: {
+      code: "cancellation_type_changed", message: "Cambió el tipo de cancelación.",
+      cancellationType: "late", cancellationDeadline: upcoming.cancellationDeadline,
+    } });
+    if (attempts.length === 2) return route.abort("failed");
+    return route.fulfill({ json: { status: "cancelled_by_user", cancellationType: "late", cancelledAt: upcoming.cancellationDeadline } });
+  });
+
+  await page.goto("/reservations");
+  await page.getByRole("button", { name: /Cancelar reserva de/ }).click();
+  await page.getByRole("button", { name: "Sí, cancelar reserva" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Cambió el tipo de cancelación." })).toBeVisible();
+  expect(attempts).toEqual(["on_time"]);
+  await expect(page.getByRole("button", { name: "Mantener reserva" })).toBeFocused();
+  const confirm = page.getByRole("button", { name: "Cancelar de todos modos" });
+  await confirm.click();
+  await expect(page.getByRole("alert").filter({ hasText: "No pudimos comprobar el resultado" })).toBeVisible();
+  await expect(page.getByText("Cancelada · Tardía")).toHaveCount(0);
+  await confirm.click();
+  await expect(page.getByText("Cancelada · Tardía")).toBeVisible();
+  expect(attempts).toEqual(["on_time", "late", "late"]);
+});
+
+for (const width of [360, 1366]) {
   test(`shows own reservations and keyboard-accessible details at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 800 });
     await page.route("**/api/catalog/activities", (route) => route.fulfill({ json: [] }));

@@ -24,6 +24,7 @@ export interface EnqueueReservationEmailInput {
   event: ReservationEmailEvent;
   // Shown for rejection, expiration and cancellations made by the laboratory.
   reason?: string | null;
+  cancellation?: ReservationEmailPayload["cancellation"];
 }
 
 // HU-30 / HU-32. Call it with the SAME transaction that changes the reservation status:
@@ -59,6 +60,7 @@ export class EnqueueReservationEmailUseCase {
         url: `${readAppBaseUrl()}/reservations?laboratoryId=${snapshot.laboratoryId}&reservationId=${input.reservationId}`,
       },
       reason: input.reason?.trim() || null,
+      cancellation: input.cancellation,
     };
 
     return this.outbox.enqueue(executor, input.schema, {
