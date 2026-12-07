@@ -1,4 +1,4 @@
-export const RESERVATION_EMAIL_EVENTS = ["confirmed", "cancelled_by_user", "cancelled_by_lab"] as const;
+export const RESERVATION_EMAIL_EVENTS = ["confirmed", "cancelled_by_user", "cancelled_by_lab", "admin_approved", "rejected", "expired", "rescheduled"] as const;
 
 export type ReservationEmailEvent = (typeof RESERVATION_EMAIL_EVENTS)[number];
 
@@ -8,6 +8,7 @@ export interface ReservationEmailPayload {
   reservation: {
     referenceCode: string;
     calendarUid: string;
+    calendarRevision?: number;
     activityName: string;
     laboratoryName: string;
     laboratoryLocation: string;
@@ -19,6 +20,8 @@ export interface ReservationEmailPayload {
     url: string;
   };
   reason: string | null;
+  rescheduling?: { late: boolean; pending: boolean; previousStartsAt: string; previousEndsAt: string };
+  cancellation?: { type: "on_time" | "late"; includeCalendar: boolean };
 }
 
 export function formatReferenceCode(laboratoryCode: string, reservationId: string): string {

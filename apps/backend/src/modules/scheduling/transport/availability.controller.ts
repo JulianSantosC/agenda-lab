@@ -5,7 +5,7 @@ import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infras
 import { StudentAccessGuard } from "../../identity/transport/student-access.guard";
 import { AvailabilityService } from "../domain/availability.service";
 
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+export const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 class AvailabilityParameters {
   @Matches(databaseIdentifierPattern, { message: "Seleccione una actividad válida." })
   @ApiProperty({ example: "1" })
@@ -25,7 +25,7 @@ class AvailabilityParameters {
   attendees?: string;
 }
 
-class AvailableSlotResponse {
+export class AvailableSlotResponse {
   @ApiProperty({ example: "1" })
   id!: string;
 
@@ -47,7 +47,7 @@ class AvailabilityResponse {
   nextAvailableDate!: string | null;
 }
 
-function bogotaMidnight(value: string): Date {
+export function bogotaMidnight(value: string): Date {
   const date = new Date(`${value}T00:00:00-05:00`);
   if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(value)) {
     throw new BadRequestException("Ingrese fechas válidas para consultar las franjas.");

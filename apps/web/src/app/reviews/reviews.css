@@ -1,0 +1,29 @@
+.review-page { max-width: 1060px; margin-inline: auto; }
+.review-filters { display: flex; border-bottom: 1px solid var(--divider); margin-block: 24px; }
+.review-filters button { min-height: 48px; padding-inline: 16px; background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.review-filters button[aria-pressed="true"] { border-bottom: 3px solid currentColor; color: var(--brand); font-weight: 700; }
+.review-page .review-banner { max-width: none; padding: 12px 16px; border: 1px solid var(--divider); border-radius: 4px; background: var(--selected); }
+.review-page .review-result { background: var(--info); border-color: var(--focus); }
+.review-page .review-follow-up { max-width: none; padding: 10px 12px; border-inline-start: 3px solid var(--line); border-radius: 4px; background: var(--background); }
+.review-list { display: grid; gap: 20px; padding: 0; list-style: none; }
+.review-card { padding: 20px; overflow-wrap: anywhere; }
+.review-card header, .review-states, .review-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.review-card header { justify-content: space-between; }
+.review-card h2, .review-dialog h2 { margin: 0; }
+.review-actions { justify-content: flex-end; margin-top: 16px; }
+.review-lab { display: grid; gap: 4px; max-width: 28rem; }
+.review-dialog { width: min(34rem, calc(100% - 32px)); padding: 24px; max-height: calc(100dvh - 32px); overflow: auto; border-radius: 12px; }
+.review-dialog::backdrop { background: rgb(0 0 0 / 48%); }
+.review-dialog textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; padding: 10px; color: inherit; background: inherit; border: 1px solid #747775; font: inherit; }
+.admin-shell > .catalog-nav { grid-area: admin-nav; flex-direction: column; align-items: stretch; }
+@media (min-width: 800px) {
+  .admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "admin-nav main"; }
+  .admin-shell > .catalog-main { grid-area: main; width: 100%; }
+  .admin-shell > .catalog-nav { min-width: 0; width: 100%; padding: 58px 16px 24px; }
+  .admin-shell > .catalog-nav a[aria-current="page"] { background: var(--selected); border: 1px solid var(--divider); border-radius: 4px; padding-inline: 12px; }
+}
+@media (max-width: 799px) {
+  .admin-shell > .catalog-nav { flex-direction: row; }
+  .review-actions > button { flex: 1 1 auto; }
+  .review-dialog .review-actions { flex-direction: column-reverse; align-items: stretch; }
+}

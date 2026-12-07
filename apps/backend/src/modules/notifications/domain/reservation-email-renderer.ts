@@ -10,7 +10,7 @@ export interface RenderedReservationEmail {
   subject: string;
   text: string;
   html: string;
-  calendar: { method: "REQUEST" | "CANCEL"; content: string };
+  calendar?: { method: "REQUEST" | "CANCEL"; content: string };
 }
 
 const TIME_ZONE = "America/Bogota";
@@ -62,18 +62,27 @@ interface Row {
 }
 
 export function renderReservationEmail(payload: ReservationEmailPayload, options: RenderOptions): RenderedReservationEmail {
-  const { event, recipient, reservation, reason } = payload;
+  const { event, recipient, reservation, reason, cancellation, rescheduling } = payload;
   const startsAt = new Date(reservation.startsAt);
   const endsAt = new Date(reservation.endsAt);
-  const confirmed = event === "confirmed";
+  const confirmed = event === "confirmed" || (event === "rescheduled" && rescheduling?.pending === false);
+  const revision = reservation.calendarRevision ?? 0;
 
-  const headline = confirmed
-    ? "Tu reserva quedó confirmada."
+  const reviewLabels = {
+    admin_approved: ["Aprobación del laboratorio registrada", "El laboratorio aprobó su solicitud. Aún falta el aval de su docente o monitor."],
+    rejected: ["Solicitud rechazada", "El laboratorio rechazó su solicitud de reserva."],
+    expired: ["Solicitud vencida", "Su solicitud se canceló porque venció el plazo de aprobación."],
+  };
+  const review = event === "admin_approved" || event === "rejected" || event === "expired" ? reviewLabels[event] : undefined;
+  const headline = rescheduling
+    ? rescheduling.pending ? "Cambió la franja de su reserva. La nueva franja está pendiente de aprobación." : "Su reserva quedó reprogramada."
+    : review?.[1] ?? (confirmed
+    ? "Su reserva quedó confirmada."
     : event === "cancelled_by_lab"
-      ? "El laboratorio canceló tu reserva."
-      : "Tu reserva fue cancelada.";
+      ? "El laboratorio canceló su reserva."
+      : "Su reserva fue cancelada.");
   const subject = singleLine(
-    `${confirmed ? "Reserva confirmada" : "Reserva cancelada"}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
+    `${rescheduling ? "Reserva reprogramada" : review?.[0] ?? (confirmed ? "Reserva confirmada" : "Reserva cancelada")}: ${reservation.activityName} · ${dayMonthFormat.format(startsAt)}`,
   );
 
   const rows: Row[] = [
@@ -86,18 +95,25 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   rows.push({ label: "Código de referencia", value: reservation.referenceCode });
 
   const notes: string[] = [];
+  if (rescheduling?.late) notes.push("La reprogramación fue tardía y cuenta como incumplimiento.");
+  if (cancellation) {
+    notes.push(cancellation.type === "late"
+      ? "La cancelación fue tardía y cuenta como incumplimiento."
+      : "La cancelación se registró dentro del plazo.");
+  }
   if (!confirmed && reason) notes.push(`Motivo: ${reason}`);
-  if (confirmed) {
-    const cancellation = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
+  if (confirmed || cancellation) {
+    const cancellationDeadline = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
     const reschedule = describeDeadline("Plazo para reprogramar", reservation.rescheduleDeadline, options.now);
-    if (cancellation) notes.push(cancellation);
+    if (cancellationDeadline) notes.push(cancellationDeadline);
     if (reschedule) notes.push(reschedule);
   }
 
-  const calendarHint = confirmed
-    ? "Adjuntamos un archivo de calendario para que agregues la reserva a tu agenda."
-    : "Adjuntamos la actualización del evento para que se retire de tu calendario.";
-  const footer = "Este mensaje es automático; por favor no respondas a este correo.";
+  const includeCalendar = !review && cancellation?.includeCalendar !== false;
+  const calendarHint = !includeCalendar ? "" : confirmed
+    ? rescheduling ? "Adjuntamos el nuevo horario para actualizar su calendario." : "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
+    : "Adjuntamos la actualización del evento para retirarlo de su calendario.";
+  const footer = "Este mensaje es automático. Por favor, no responda a este correo.";
   const greeting = `Hola, ${singleLine(recipient.fullName)}.`;
 
   const text = [
@@ -136,16 +152,18 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     `<p style="margin:0;color:#555555;font-size:13px;">${escapeHtml(footer)}</p>` +
     `</div></body></html>`;
 
+  if (!includeCalendar) return { subject, text, html };
+
   const method = confirmed ? "REQUEST" : "CANCEL";
   const calendarContent = buildCalendarEvent({
     method,
     uid: reservation.calendarUid,
-    sequence: confirmed ? 0 : 1,
+    sequence: rescheduling?.pending ? 2 * revision - 1 : 2 * revision + (confirmed ? 0 : 1),
     summary: `${reservation.activityName} · ${reservation.laboratoryName}`,
     location: `${reservation.laboratoryName}, ${reservation.laboratoryLocation}`,
     description: `Código de referencia: ${reservation.referenceCode}\n${reservation.url}`,
-    startsAt,
-    endsAt,
+    startsAt: rescheduling?.pending ? new Date(rescheduling.previousStartsAt) : startsAt,
+    endsAt: rescheduling?.pending ? new Date(rescheduling.previousEndsAt) : endsAt,
     stamp: options.now,
     organizer: { name: "AgendaLab", email: options.organizerEmail },
     attendee: { name: singleLine(recipient.fullName), email: recipient.email },

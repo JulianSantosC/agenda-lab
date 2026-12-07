@@ -39,7 +39,7 @@ export class UserIdentityService {
     private readonly rolesRepository: RolesRepository,
   ) {}
 
-  async resolveUser(identity: GoogleIdentity): Promise<User> {
+  async resolveUser(identity: GoogleIdentity): Promise<{ user: User; isNewUser: boolean }> {
     // Normalize the email before performing database operations.
     const email = identity.email.trim().toLowerCase();
 
@@ -52,6 +52,7 @@ export class UserIdentityService {
 
     // Google sub is the stable identifier of the Google account.
     let user = await this.usersRepository.findByGoogleSub(identity.sub);
+    let isNewUser = false;
 
     if (!user) {
       // Prevent linking an existing email to a different Google identity.
@@ -84,6 +85,8 @@ export class UserIdentityService {
         roleId: defaultRole.id,
       });
 
+      isNewUser = Boolean(user);
+
       // Another request may have registered the user concurrently.
         if (!user) {
         // Recover the user using their stable Google identifier.
@@ -113,7 +116,7 @@ export class UserIdentityService {
     // Record the successful authentication.
     await this.usersRepository.updateLastLogin(user.id);
 
-    return user;
+    return { user, isNewUser };
   }
 
   // Retrieves the authenticated user's current profile.

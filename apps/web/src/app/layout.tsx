@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppHeader } from "./shell/app-header";
 import "./globals.css";
+import "./shell/app.css";
 
 export const metadata: Metadata = {
   title: "AgendaLab",
@@ -10,7 +13,17 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es-CO">
-      <body>{children}</body>
+      <body>
+        <div className="app-shell">
+          <AppHeader />
+          {children}
+          <footer className="app-footer">
+            <span className="app-copyright">© 2026 AgendaLab · Algunos derechos reservados</span>
+            <span>Facultad de Ingeniería &nbsp;|&nbsp; <Link href="/help">¿Necesita ayuda?</Link></span>
+            <span>Versión 1.0 · <Link href="/privacy">Tratamiento de datos personales</Link></span>
+          </footer>
+        </div>
+      </body>
     </html>
   );
 }

@@ -5,8 +5,14 @@ const config: NextConfig = {
   async rewrites() {
     const api = process.env.INTERNAL_API_URL ?? "http://127.0.0.1:3001";
     return [
+      { source: "/auth/google/:path*", destination: `${api}/auth/google/:path*` },
+      { source: "/api/me/aceptaciones-politica", destination: `${api}/me/aceptaciones-politica` },
+      { source: "/api/auth/me", destination: `${api}/auth/me` },
       { source: "/api/catalog/:path*", destination: `${api}/catalog/:path*` },
       { source: "/api/laboratories/:path*", destination: `${api}/laboratories/:path*` },
+      { source: "/api/me/reservations", destination: `${api}/me/reservations` },
+      { source: "/api/me/notifications", destination: `${api}/me/notifications` },
+      { source: "/api/me/review-laboratories", destination: `${api}/me/review-laboratories` },
     ];
   },
 };

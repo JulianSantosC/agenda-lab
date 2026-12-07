@@ -13,14 +13,20 @@ const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
   confirmed: "confirmed",
   cancelled_by_user: "cancelled_by_user",
   cancelled_by_lab: "cancelled_by_lab",
+  admin_approved: "pending_approval",
+  rejected: "rejected",
+  expired: "expired",
+  rescheduled: "confirmed",
 };
 
 export interface EnqueueReservationEmailInput {
   schema: string;
   reservationId: string;
   event: ReservationEmailEvent;
-  // Only used for cancellations made by the laboratory (HU-32).
+  // Shown for rejection, expiration and cancellations made by the laboratory.
   reason?: string | null;
+  cancellation?: ReservationEmailPayload["cancellation"];
+  rescheduling?: Omit<NonNullable<ReservationEmailPayload["rescheduling"]>, "pending">;
 }
 
 // HU-30 / HU-32. Call it with the SAME transaction that changes the reservation status:
@@ -34,7 +40,9 @@ export class EnqueueReservationEmailUseCase {
 
     const snapshot = await this.outbox.loadReservationSnapshot(executor, input.schema, input.reservationId);
     if (!snapshot) throw new Error(`Reservation ${input.reservationId} does not exist.`);
-    if (snapshot.status !== EXPECTED_STATUS[input.event]) {
+    if (snapshot.status !== EXPECTED_STATUS[input.event] &&
+        !(input.event === "admin_approved" && snapshot.status === "pending_training_approval") &&
+        !(input.event === "rescheduled" && snapshot.status === "pending_approval")) {
       throw new Error(`Reservation ${input.reservationId} is "${snapshot.status}", not ready for "${input.event}".`);
     }
     if (!snapshot.recipientActive) return false;
@@ -43,8 +51,9 @@ export class EnqueueReservationEmailUseCase {
       event: input.event,
       recipient: { email: snapshot.recipientEmail, fullName: snapshot.recipientName },
       reservation: {
-        referenceCode: formatReferenceCode(snapshot.laboratoryCode, input.reservationId),
+        referenceCode: snapshot.reference ?? formatReferenceCode(snapshot.laboratoryCode, input.reservationId),
         calendarUid: buildCalendarUid(input.schema, input.reservationId),
+        calendarRevision: snapshot.revision,
         activityName: snapshot.activityName,
         laboratoryName: snapshot.laboratoryName,
         laboratoryLocation: snapshot.laboratoryLocation,
@@ -53,13 +62,15 @@ export class EnqueueReservationEmailUseCase {
         attendees: snapshot.attendees,
         cancellationDeadline: snapshot.cancellationDeadline?.toISOString() ?? null,
         rescheduleDeadline: snapshot.rescheduleDeadline?.toISOString() ?? null,
-        url: `${readAppBaseUrl()}/reservations/${input.reservationId}`,
+        url: `${readAppBaseUrl()}/reservations?laboratoryId=${snapshot.laboratoryId}&reservationId=${input.reservationId}`,
       },
-      reason: input.event === "cancelled_by_lab" ? input.reason?.trim() || null : null,
+      reason: input.reason?.trim() || null,
+      cancellation: input.cancellation,
+      rescheduling: input.rescheduling && { ...input.rescheduling, pending: snapshot.status === "pending_approval" },
     };
 
     return this.outbox.enqueue(executor, input.schema, {
-      dedupeKey: `reservation:${input.reservationId}:${input.event}`,
+      dedupeKey: `reservation:${input.reservationId}:${input.event}${snapshot.revision ? `:${snapshot.revision}` : ""}`,
       event: input.event,
       reservationId: input.reservationId,
       payload,

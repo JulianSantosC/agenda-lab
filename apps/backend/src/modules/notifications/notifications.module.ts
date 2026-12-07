@@ -11,6 +11,7 @@ import { NotificationsRepository } from "./domain/repositories/notifications.rep
 import { EmailOutboxRepository } from "./persistence/email-outbox.repository";
 import { KyselyNotificationsRepository } from "./persistence/kysely-notifications.repository";
 import { NotificationController } from "./transport/notification.controller";
+import { IdentityModule } from "../identity/identity.module";
 
 @Module({
   imports: [DatabaseModule, IdentityModule],

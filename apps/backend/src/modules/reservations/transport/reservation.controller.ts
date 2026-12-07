@@ -2,12 +2,13 @@ import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Param, P
 import {
   ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiTags, OmitType,
 } from "@nestjs/swagger";
-import { IsInt, Matches, Max, Min } from "class-validator";
+import { IsIn, IsInt, IsOptional, Matches, Max, Min } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
 import {
   InstitutionalAccessGuard, type InstitutionalRequest, StudentAccessGuard,
 } from "../../identity/transport/student-access.guard";
 import { ReservationService } from "../domain/reservation.service";
+import { cancellationTypes, type CancellationType } from "../persistence/reservation.repository";
 
 class ReservationBody {
   @ApiProperty({ example: "1" })
@@ -27,7 +28,44 @@ class ReservationBody {
 
 const dateTime = { type: String, format: "date-time" };
 
-class ReservationEvaluationResponse extends ReservationBody {
+class CancellationBody {
+  @ApiProperty({ enum: cancellationTypes })
+  @IsIn(cancellationTypes, { message: "Confirme un tipo de cancelación válido." })
+  expectedCancellationType!: CancellationType;
+
+  @ApiProperty({ required: false, minimum: 0 })
+  @IsOptional()
+  @IsInt({ message: "La revisión de la reserva debe ser un número entero." })
+  @Min(0, { message: "La revisión de la reserva no es válida." })
+  expectedRevision?: number;
+}
+
+class CancellationPreviewResponse {
+  @ApiProperty()
+  revision!: number;
+
+  @ApiProperty({ enum: cancellationTypes })
+  cancellationType!: CancellationType;
+
+  @ApiProperty(dateTime)
+  cancellationDeadline!: Date;
+}
+
+class CancellationResponse {
+  @ApiProperty({ example: "123" })
+  id!: string;
+
+  @ApiProperty({ enum: ["cancelled_by_user"] })
+  status!: "cancelled_by_user";
+
+  @ApiProperty({ enum: cancellationTypes })
+  cancellationType!: CancellationType;
+
+  @ApiProperty(dateTime)
+  cancelledAt!: Date;
+}
+
+export class ReservationEvaluationResponse extends ReservationBody {
   @ApiProperty()
   laboratoryName!: string;
 
@@ -81,11 +119,11 @@ class ReservationReceiptResponse extends OmitType(ReservationEvaluationResponse,
   approvalExpiresAt!: Date | null;
 }
 
-function validateIds(...ids: string[]) {
+export function validateIds(...ids: string[]) {
   if (!ids.every(isDatabaseIdentifier)) throw new BadRequestException("Seleccione un laboratorio, actividad o franja válidos.");
 }
 
-const operationIdPipe = new ParseUUIDPipe({
+export const operationIdPipe = new ParseUUIDPipe({
   version: "4", exceptionFactory: () => new BadRequestException("La clave de operación de la reserva no es válida."),
 });
 
@@ -138,5 +176,28 @@ export class ReservationController {
   get(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string, @Req() request: InstitutionalRequest) {
     validateIds(laboratoryId, id);
     return this.reservations.get(laboratoryId, request.actor, { id });
+  }
+
+  @Get(":reservationId/cancellations/preview")
+  @UseGuards(StudentAccessGuard)
+  @ApiParam({ name: "reservationId", example: "123" })
+  @ApiOkResponse({ type: CancellationPreviewResponse })
+  @ApiConflictResponse({ description: "The reservation can no longer be cancelled." })
+  previewCancellation(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string,
+    @Req() request: InstitutionalRequest) {
+    validateIds(laboratoryId, id);
+    return this.reservations.previewCancellation(laboratoryId, id, request.actor.userId);
+  }
+
+  @Post(":reservationId/cancellations")
+  @HttpCode(200)
+  @UseGuards(StudentAccessGuard)
+  @ApiParam({ name: "reservationId", example: "123" })
+  @ApiOkResponse({ type: CancellationResponse })
+  @ApiConflictResponse({ description: "The reservation cannot be cancelled or the cancellation type changed. A type change returns code, cancellationType and cancellationDeadline." })
+  cancel(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string,
+    @Body() body: CancellationBody, @Req() request: InstitutionalRequest) {
+    validateIds(laboratoryId, id);
+    return this.reservations.cancel(laboratoryId, id, request.actor.userId, body.expectedCancellationType, body.expectedRevision);
   }
 }

@@ -4,15 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function CatalogHeader() {
+export function AppHeader() {
   const pathname = usePathname();
+  const home = pathname === "/reviews" ? "/reviews"
+    : pathname === "/reservations" || pathname === "/notifications" || pathname.startsWith("/catalog")
+      ? "/catalog"
+      : "/";
   const [contrast, setContrast] = useState(false);
   useEffect(() => {
     setContrast(localStorage.getItem("agendalab-high-contrast") === "true");
   }, []);
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-catalog-high-contrast", contrast);
-    return () => document.documentElement.removeAttribute("data-catalog-high-contrast");
+    document.documentElement.toggleAttribute("data-high-contrast", contrast);
+    return () => document.documentElement.removeAttribute("data-high-contrast");
   }, [contrast]);
 
   function toggleContrast() {
@@ -22,13 +26,13 @@ export function CatalogHeader() {
 
   return (
     <>
-      <a className="catalog-skip" href="#catalog-main">Saltar al contenido principal</a>
+      <a className="catalog-skip" href="#main-content">Saltar al contenido principal</a>
       <header className="catalog-header">
         <div className="crest">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/availability/university-crest.png" alt="Universidad Nacional de Colombia" />
         </div>
-        <Link href="/catalog" className="catalog-brand">
+        <Link href={home} className="catalog-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/availability/calendar-brand.svg" alt="" width="32" height="32" />
           AgendaLab
@@ -49,13 +53,6 @@ export function CatalogHeader() {
           </div>
         </details>
       </header>
-      <nav className="catalog-nav" aria-label="Navegación de estudiante">
-        <Link href="/catalog" aria-current={pathname === "/catalog" ? "page" : undefined}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/availability/catalog.svg" alt="" width="24" height="24" />
-          Catálogo
-        </Link>
-      </nav>
     </>
   );
 }

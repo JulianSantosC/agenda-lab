@@ -62,6 +62,61 @@ for (const [index, width] of [360, 1366].entries()) {
     const receiptScreenshot = info.outputPath("reservation-receipt.png");
     await page.screenshot({ path: receiptScreenshot, fullPage: true });
     await info.attach("reservation-receipt", { path: receiptScreenshot, contentType: "image/png" });
+    const reference = await page.locator(".reservation-reference").innerText();
+    await page.getByRole("link", { name: "Ir a mis reservas" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Mis reservas" })).toBeVisible();
+    const saved = page.getByRole("article").filter({ hasText: reference });
+    await expect(saved).toContainText("Confirmada");
+    await expect(saved).toContainText("2 asistentes");
+    const originalStart = await saved.locator(".reservation-slot time").getAttribute("datetime");
+    await saved.getByRole("button", { name: /Reprogramar reserva de/ }).press("Enter");
+    const move = page.getByRole("dialog", { name: "Reprogramar reserva" });
+    const empty = move.getByText("No hay franjas disponibles");
+    const alternative = move.getByRole("region", { name: "Franjas disponibles", exact: true }).getByRole("button").first();
+    for (let week = 0; week < 3; week += 1) {
+      await expect(empty.or(alternative)).toBeVisible();
+      if (await alternative.isVisible()) break;
+      await move.getByRole("button", { name: "Semana siguiente" }).click();
+      await expect(empty).toBeHidden();
+    }
+    await alternative.press("Enter");
+    await move.getByRole("button", { name: "Continuar" }).press("Enter");
+    if (width === 360) {
+      await page.route("**/reschedulings", async (route) => {
+        expect((await route.fetch()).status()).toBe(200);
+        await route.abort();
+      }, { times: 1 });
+    }
+    await move.getByRole("button", { name: "Confirmar reprogramación" }).press("Enter");
+    if (width === 360) {
+      await expect(move.getByRole("alert")).toContainText("No pudimos comprobar el resultado");
+      await page.reload();
+    }
+    await expect(page.getByRole("status").filter({ hasText: "Su reserva quedó reprogramada" })).toBeVisible();
+    await expect(saved).toContainText("Confirmada");
+    await expect(saved.locator(".reservation-slot time")).not.toHaveAttribute("datetime", originalStart!);
+
+    await saved.getByRole("button", { name: /Cancelar reserva de/ }).press("Enter");
+    const cancellation = page.getByRole("dialog", { name: "¿Cancelar su reserva?" });
+    const cancel = cancellation.getByRole("button", { name: /Sí, cancelar reserva|Cancelar de todos modos/ });
+    await expect(cancel).toBeVisible();
+    const late = await cancel.textContent() === "Cancelar de todos modos";
+    if (width === 360) {
+      await page.route("**/cancellations", async (route) => {
+        expect((await route.fetch()).status()).toBe(200);
+        await route.abort();
+      }, { times: 1 });
+    }
+    await cancel.press("Enter");
+    if (width === 360) {
+      await expect(cancellation.getByRole("alert")).toContainText("No pudimos comprobar el resultado");
+      await cancel.press("Enter");
+    }
+    const cancelledStatus = late ? "Cancelada · Tardía" : "Cancelada · Oportuna";
+    await expect(saved).toContainText(cancelledStatus);
+    await page.reload();
+    await expect(saved).toContainText(cancelledStatus);
+    await expect(saved.getByRole("button", { name: /Cancelar reserva de/ })).toHaveCount(0);
   });
 
   test(`shows the actual pending review and deadline at ${width}px`, async ({ context, page, baseURL }, info) => {

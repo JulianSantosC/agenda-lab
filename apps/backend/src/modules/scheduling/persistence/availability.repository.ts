@@ -14,14 +14,18 @@ interface AvailableSlotRow extends AvailableSlot {
 
 export const laboratoryTimeZone = "America/Bogota";
 
+export function approvalDeadline(schema: string) {
+  return sql`least((slot.date + slot.start_time) at time zone ${laboratoryTimeZone},
+    coalesce(reservation.approval_expires_at, coalesce((
+      select min(request.created_at) from ${sql.table(`${schema}.requests`)} request
+      where request.reservation_id = reservation.id and request.reservation_revision = reservation.revision
+        and request.type in ('admin_approval', 'instructor_endorsement')
+    ), reservation.created_at) + interval '24 hours'))`;
+}
+
 export function approvalHoldActive(schema: string, asOf: Date) {
   return sql`reservation.status in ('pending_approval', 'pending_training_approval')
-    and (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} > ${asOf}
-    and ${asOf} < coalesce(reservation.approval_expires_at, coalesce((
-      select min(request.created_at) from ${sql.table(`${schema}.requests`)} request
-      where request.reservation_id = reservation.id
-        and request.type in ('admin_approval', 'instructor_endorsement')
-    ), reservation.created_at) + interval '24 hours')`;
+    and ${asOf} < ${approvalDeadline(schema)}`;
 }
 
 @Injectable()
@@ -48,7 +52,7 @@ export class AvailabilityRepository {
   async findSlots(
     transaction: Transaction<Record<never, never>>, laboratory: Laboratory,
     { activityId, from, to, attendees }: Omit<AvailabilityQuery, "laboratoryId">,
-    asOf: Date, timeSlotId?: string,
+    asOf: Date, timeSlotId?: string, exclude?: { id: string; timeSlotId: string },
   ): Promise<AvailableSlotRow[]> {
         const { schema_name: schema, max_capacity: capacity } = laboratory;
         const activities = sql.table(`${schema}.activities`);
@@ -76,7 +80,7 @@ export class AvailabilityRepository {
               select (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as starts_at,
                      (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as ends_at
             ) times
-            where slot.is_active
+            where slot.is_active and slot.id is distinct from ${exclude?.timeSlotId ?? null}::bigint
               and (${timeSlotId ?? null}::bigint is null or slot.id = ${timeSlotId ?? null}::bigint)
               and rule.group_size between rule.min_participants and rule.max_participants
               and times.starts_at >= ${from}
@@ -97,6 +101,7 @@ export class AvailabilityRepository {
             join ${rules} rule on rule.id = slot.activity_rule_id
             join ${reservations} reservation on reservation.time_slot_id = slot.id
             where slot.date in (select date from candidates)
+              and reservation.id is distinct from ${exclude?.id ?? null}::bigint
               and (
                 reservation.status in ('confirmed', 'in_progress')
                 or (${approvalHoldActive(schema, asOf)})
