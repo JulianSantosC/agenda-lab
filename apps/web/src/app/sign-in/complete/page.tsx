@@ -61,7 +61,7 @@ export default function FirstSignInPage() {
       <SignInNotice tone="info" title="Sobre su rol">
         Si usted es docente o administrador, el administrador actualizará su rol.
       </SignInNotice>
-      <Link className="catalog-button" href="/catalog">Continuar</Link>
+      <Link className="catalog-button" href="/privacy/accept">Continuar</Link>
     </SignInCard>
   );
 }
