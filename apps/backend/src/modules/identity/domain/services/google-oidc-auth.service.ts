@@ -30,6 +30,12 @@ import { SessionService } from './session.service';
 // Each login attempt remains valid for five minutes.
 const OIDC_TRANSACTION_TTL_MS = 5 * 60 * 1000;
 
+export class GoogleAccountRejected extends UnauthorizedException {
+  constructor(readonly reason: 'invalid-domain' | 'unverified-email') {
+    super(reason);
+  }
+}
+
 @Injectable()
 export class GoogleOidcAuthService {
   /* the constructor injects the dependencies needed for the service to
@@ -120,31 +126,19 @@ export class GoogleOidcAuthService {
       },
     );
 
-    // Resolve the verified Google identity into a local AgendaLab user.
-    // Existing users retain their assigned role, while new users
-    // receive the default student role.
-    // const user = await this.userIdentityService.resolveUser(claims);
-    
-    // Validate the required identity claims before resolving the local user.
-    if (
-      typeof claims.email !== 'string' ||
-      typeof claims.name !== 'string' ||
-      claims.email_verified !== true
-    ) {
-      throw new UnauthorizedException(
-        'Missing or invalid Google identity claims.',
-      );
+    if (typeof claims.email !== 'string' || typeof claims.name !== 'string') {
+      throw new UnauthorizedException('Missing Google identity claims.');
     }
 
-    // Ensure the Google identity belongs to the institutional domain (extra validation).
-    if (claims.hd !== 'unal.edu.co') {
-      throw new UnauthorizedException(
-        'Debes iniciar sesión con una cuenta institucional de la UNAL.',
-      );
+    if (claims.hd !== 'unal.edu.co' || !claims.email.trim().toLowerCase().endsWith('@unal.edu.co')) {
+      throw new GoogleAccountRejected('invalid-domain');
     }
 
-    // Map Google's OIDC claims to our internal identity model.
-    const user = await this.userIdentityService.resolveUser({
+    if (claims.email_verified !== true) {
+      throw new GoogleAccountRejected('unverified-email');
+    }
+
+    const { user, isNewUser } = await this.userIdentityService.resolveUser({
       sub: claims.sub,
       email: claims.email,
       emailVerified: claims.email_verified,
@@ -161,6 +155,7 @@ export class GoogleOidcAuthService {
     return {
       user,
       session,
+      isNewUser,
     };
 
   }

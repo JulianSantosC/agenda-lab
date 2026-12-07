@@ -17,10 +17,8 @@
 .review-dialog textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; padding: 10px; color: inherit; background: inherit; border: 1px solid #747775; font: inherit; }
 .admin-shell > .catalog-nav { grid-area: admin-nav; flex-direction: column; align-items: stretch; }
 @media (min-width: 800px) {
-  .admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto 1fr auto; grid-template-areas: "header header" "admin-nav main" "footer footer"; }
-  .admin-shell > .catalog-header { grid-area: header; }
+  .admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "admin-nav main"; }
   .admin-shell > .catalog-main { grid-area: main; width: 100%; }
-  .admin-shell > .catalog-footer { grid-area: footer; }
   .admin-shell > .catalog-nav { min-width: 0; width: 100%; padding: 58px 16px 24px; }
   .admin-shell > .catalog-nav a[aria-current="page"] { background: var(--selected); border: 1px solid var(--divider); border-radius: 4px; padding-inline: 12px; }
 }
