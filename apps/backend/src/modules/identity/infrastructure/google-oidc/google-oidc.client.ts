@@ -67,6 +67,7 @@ export class GoogleOidcClient {
                 hd: hostedDomain, // Include the hosted domain parameter in the authorization request
                 redirect_uri: config.redirectUri.href,
                 scope: 'openid email profile',
+                prompt: 'select_account',
                 response_type: 'code',
                 code_challenge: codeChallenge,
                 code_challenge_method: 'S256',

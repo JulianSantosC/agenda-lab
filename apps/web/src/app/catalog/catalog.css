@@ -26,13 +26,13 @@
   --error-background: #fdecee;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  flex: 1;
   background: var(--background);
   color: var(--ink);
   font-family: "Ancizar Sans", system-ui, sans-serif;
 }
 
-[data-catalog-high-contrast] .catalog-shell {
+[data-high-contrast] .catalog-shell {
   --brand: #ffe14d;
   --action: #ffe14d;
   --on-brand: #000;
@@ -160,8 +160,8 @@
   box-shadow: 0 2px 8px #0003;
 }
 
-[data-catalog-high-contrast] .contrast-button img,
-[data-catalog-high-contrast] .catalog-brand img { filter: brightness(0); }
+[data-high-contrast] .contrast-button img,
+[data-high-contrast] .catalog-brand img { filter: brightness(0); }
 
 .catalog-nav {
   display: flex;
@@ -336,9 +336,9 @@
 
 .week-arrow:disabled { border-color: var(--divider); }
 .week-arrow:disabled img { opacity: 0.5; }
-[data-catalog-high-contrast] .week-arrow img,
-[data-catalog-high-contrast] .catalog-nav img,
-[data-catalog-high-contrast] .empty-icon img { filter: brightness(0) invert(1); }
+[data-high-contrast] .week-arrow img,
+[data-high-contrast] .catalog-nav img,
+[data-high-contrast] .empty-icon img { filter: brightness(0) invert(1); }
 
 .day-selector { display: none; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .day-selector button {
@@ -397,7 +397,6 @@
 
 @media (max-width: 650px) {
   html:has(.catalog-shell) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .catalog-shell { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
   .catalog-header { min-height: 64px; border-radius: 0 0 24px; padding: 8px 16px 8px 84px; gap: 8px; }
   .crest { width: 54px; height: 64px; left: 14px; border-radius: 0 0 27px 27px; }
   .crest img { width: 36px; height: 46px; }
