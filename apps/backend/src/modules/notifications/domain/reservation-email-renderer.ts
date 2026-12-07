@@ -62,7 +62,7 @@ interface Row {
 }
 
 export function renderReservationEmail(payload: ReservationEmailPayload, options: RenderOptions): RenderedReservationEmail {
-  const { event, recipient, reservation, reason } = payload;
+  const { event, recipient, reservation, reason, cancellation } = payload;
   const startsAt = new Date(reservation.startsAt);
   const endsAt = new Date(reservation.endsAt);
   const confirmed = event === "confirmed";
@@ -92,15 +92,21 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   rows.push({ label: "Código de referencia", value: reservation.referenceCode });
 
   const notes: string[] = [];
+  if (cancellation) {
+    notes.push(cancellation.type === "late"
+      ? "La cancelación fue tardía y cuenta como incumplimiento."
+      : "La cancelación se registró dentro del plazo.");
+  }
   if (!confirmed && reason) notes.push(`Motivo: ${reason}`);
-  if (confirmed) {
-    const cancellation = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
+  if (confirmed || cancellation) {
+    const cancellationDeadline = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
     const reschedule = describeDeadline("Plazo para reprogramar", reservation.rescheduleDeadline, options.now);
-    if (cancellation) notes.push(cancellation);
+    if (cancellationDeadline) notes.push(cancellationDeadline);
     if (reschedule) notes.push(reschedule);
   }
 
-  const calendarHint = review ? "" : confirmed
+  const includeCalendar = !review && cancellation?.includeCalendar !== false;
+  const calendarHint = !includeCalendar ? "" : confirmed
     ? "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
     : "Adjuntamos la actualización del evento para retirarlo de su calendario.";
   const footer = "Este mensaje es automático. Por favor, no responda a este correo.";
@@ -142,7 +148,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     `<p style="margin:0;color:#555555;font-size:13px;">${escapeHtml(footer)}</p>` +
     `</div></body></html>`;
 
-  if (review) return { subject, text, html };
+  if (!includeCalendar) return { subject, text, html };
 
   const method = confirmed ? "REQUEST" : "CANCEL";
   const calendarContent = buildCalendarEvent({

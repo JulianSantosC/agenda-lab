@@ -68,6 +68,27 @@ for (const [index, width] of [360, 1366].entries()) {
     const saved = page.getByRole("article").filter({ hasText: reference });
     await expect(saved).toContainText("Confirmada");
     await expect(saved).toContainText("2 asistentes");
+    await saved.getByRole("button", { name: /Cancelar reserva de/ }).press("Enter");
+    const cancellation = page.getByRole("dialog", { name: "¿Cancelar su reserva?" });
+    const cancel = cancellation.getByRole("button", { name: /Sí, cancelar reserva|Cancelar de todos modos/ });
+    await expect(cancel).toBeVisible();
+    const late = await cancel.textContent() === "Cancelar de todos modos";
+    if (width === 360) {
+      await page.route("**/cancellations", async (route) => {
+        expect((await route.fetch()).status()).toBe(200);
+        await route.abort();
+      }, { times: 1 });
+    }
+    await cancel.press("Enter");
+    if (width === 360) {
+      await expect(cancellation.getByRole("alert")).toContainText("No pudimos comprobar el resultado");
+      await cancel.press("Enter");
+    }
+    const cancelledStatus = late ? "Cancelada · Tardía" : "Cancelada · Oportuna";
+    await expect(saved).toContainText(cancelledStatus);
+    await page.reload();
+    await expect(saved).toContainText(cancelledStatus);
+    await expect(saved.getByRole("button", { name: /Cancelar reserva de/ })).toHaveCount(0);
   });
 
   test(`shows the actual pending review and deadline at ${width}px`, async ({ context, page, baseURL }, info) => {

@@ -679,4 +679,164 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     `.execute(database.db);
     expect(expiry).toEqual([{ event: "expired" }]);
   });
+  it("cancels an owned reservation exactly once and requires new consent after the deadline", async () => {
+    const slot = await createSlot(otherRuleId, nextDate, "17:00", "18:00", 1);
+    const startsAt = at(nextDate, "17:00");
+    const deadline = new Date(startsAt.getTime() - 24 * 60 * 60_000);
+    const { rows: [reservation] } = await sql<{ id: string }>`
+      insert into availability_fixture.reservations
+        (user_id, time_slot_id, status, registered_attendees, cancellation_deadline, qr_code_hash)
+      values (${studentId}, ${slot}, 'confirmed', 60, ${deadline}, repeat('a', 64))
+      returning id::text
+    `.execute(database.db);
+    const cookie = await sessionCookie(studentId);
+    const http = request(app.getHttpServer());
+    const path = `/laboratories/${laboratoryId}/reservations/${reservation.id}/cancellations`;
+    const cancel = (expectedCancellationType: string) => http.post(path).set("Cookie", cookie).set("Origin", webOrigin)
+      .send({ expectedCancellationType });
+    const preview = () => http.get(`${path}/preview`).set("Cookie", cookie);
+    const repository = app.get(ReservationRepository);
+    const before = new Date(deadline.getTime() - 1);
+    const after = new Date(deadline.getTime() + 1);
+    const clock = jest.spyOn(repository, "clock").mockResolvedValue(before);
+    const count = () => repository.transaction((transaction) =>
+      repository.dailyCount(transaction, "availability_fixture", studentId, nextDate, before));
+    const slots = () => availability.list({
+      laboratoryId, activityId: otherActivityId, from: startsAt,
+      to: at(nextDate, "18:00"), attendees: 2,
+    });
+    try {
+      await http.get(`${path}/preview`).expect(401);
+      await http.get(`${path}/preview`).set("Cookie", await sessionCookie(userId)).expect(403);
+      const foreign = await createReservation(slot, 2, "cancelled_by_user");
+      await http.post(`/laboratories/${laboratoryId}/reservations/${foreign}/cancellations`)
+        .set("Cookie", cookie).set("Origin", webOrigin).send({ expectedCancellationType: "late" }).expect(404);
+      await http.get(`/laboratories/900000/reservations/${reservation.id}/cancellations/preview`)
+        .set("Cookie", cookie).expect(404);
+      await http.post(path).set("Cookie", cookie).send({ expectedCancellationType: "on_time" }).expect(403);
+      await preview().expect(200, { cancellationDeadline: deadline.toISOString(), cancellationType: "on_time" });
+      clock.mockResolvedValue(deadline);
+      await preview().expect(200, { cancellationDeadline: deadline.toISOString(), cancellationType: "on_time" });
+      clock.mockResolvedValue(startsAt);
+      await cancel("late").expect(409);
+      clock.mockResolvedValue(after);
+      const stale = await cancel("on_time").expect(409);
+      expect(stale.body).toMatchObject({ code: "cancellation_type_changed", cancellationType: "late" });
+      const reservedCount = await count();
+      expect((await slots()).slots).toEqual([]);
+      const enqueue = jest.spyOn(app.get(EnqueueReservationEmailUseCase), "execute")
+        .mockRejectedValueOnce(new Error("Test transaction rollback"));
+      try {
+        await cancel("late").expect(500);
+      } finally {
+        enqueue.mockRestore();
+      }
+      expect(await count()).toBe(reservedCount);
+      expect((await slots()).slots).toEqual([]);
+      const receipt = { id: reservation.id, status: "cancelled_by_user", cancellationType: "late", cancelledAt: after.toISOString() };
+      await cancel("late").expect(200, receipt);
+      clock.mockResolvedValue(startsAt);
+      await Promise.all(Array.from({ length: 10 }, () => cancel("on_time").expect(200, receipt)));
+      expect(await count()).toBe(reservedCount - 1);
+      expect((await slots()).slots).toEqual([expect.objectContaining({ id: slot })]);
+      const { rows: [effects] } = await sql`
+        select qr_code_hash,
+          (select count(*)::int from availability_fixture.audit_logs where entity_id = reservation.id
+            and action = 'reservation.cancelled_by_user' and user_id = ${studentId}
+            and created_at = ${after} and detail->>'cancellationType' = 'late') as audit,
+          (select count(*)::int from availability_fixture.infractions where reservation_id = reservation.id
+            and type = 'late_cancellation') as infractions,
+          (select count(*)::int from availability_fixture.notifications where reservation_id = reservation.id) as notices,
+          (select count(*)::int from availability_fixture.email_outbox where reservation_id = reservation.id
+            and payload->'cancellation' = '{"type":"late","includeCalendar":true}'::jsonb) as emails
+        from availability_fixture.reservations reservation where id = ${reservation.id}
+      `.execute(database.db);
+      expect(effects).toEqual({ qr_code_hash: null, audit: 1, infractions: 1, notices: 1, emails: 1 });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("cancels a pending hold and serializes cancellation with approval and expiration", async () => {
+    const startsAt = at(nextDate, "20:30");
+    const slot = await createSlot(otherRuleId, nextDate, "20:30", "21:30");
+    const cookie = await sessionCookie(studentId);
+    const admin = await sessionCookie(userId);
+    const http = request(app.getHttpServer());
+    const service = app.get(ReservationService);
+
+    for (const scenario of ["cancel", "approve", "expire"]) {
+      const expiring = scenario === "expire";
+      const expires = expiring ? new Date(Date.now() - 60_000) : startsAt;
+      const { rows: [row] } = await sql<{ id: string; reviewId: string }>`
+        with reservation as (
+          insert into availability_fixture.reservations
+            (user_id, time_slot_id, status, registered_attendees, approval_expires_at)
+          values (${studentId}, ${slot}, 'pending_approval', 2, ${expires}) returning id
+        ), review as (
+          insert into availability_fixture.requests (reservation_id, type, recipient_id)
+          select id, 'admin_approval', ${userId} from reservation returning id, reservation_id
+        )
+        select reservation_id::text as id, id::text as "reviewId" from review
+      `.execute(database.db);
+      const path = `/laboratories/${laboratoryId}/reservations/${row.id}/cancellations`;
+      const cancel = () => http.post(path).set("Cookie", cookie).set("Origin", webOrigin)
+        .send({ expectedCancellationType: "on_time" });
+      if (expiring) {
+        await Promise.all([cancel().expect(409), service.expirePending()]);
+      } else if (scenario === "approve") {
+        const [cancelled, reviewed] = await Promise.all([
+          cancel().expect(200),
+          http.post(`/laboratories/${laboratoryId}/reviews/${row.reviewId}/decisions`)
+            .set("Cookie", admin).set("Origin", webOrigin).send({ decision: "approve" }),
+        ]);
+        expect([200, 409]).toContain(reviewed.status);
+        expect(cancelled.body).toMatchObject({ status: "cancelled_by_user", cancellationType: "on_time" });
+      } else {
+        await cancel().expect(200).expect(({ body }) => {
+          expect(body).toMatchObject({ status: "cancelled_by_user", cancellationType: "on_time" });
+        });
+      }
+      const { rows: [effect] } = await sql`
+        select reservation.status, review.status as "reviewStatus",
+          (select count(*)::int from availability_fixture.infractions where reservation_id = ${row.id}) as infractions,
+          (select payload->'cancellation'->>'includeCalendar' from availability_fixture.email_outbox
+            where reservation_id = ${row.id} and event = 'cancelled_by_user') as "includeCalendar"
+        from availability_fixture.reservations reservation
+        join availability_fixture.requests review on review.reservation_id = reservation.id
+        where reservation.id = ${row.id}
+      `.execute(database.db);
+      expect(effect).toMatchObject({ status: expiring ? "expired" : "cancelled_by_user", infractions: 0 });
+      expect(["completed", "approved"]).toContain(effect.reviewStatus);
+      expect(effect.includeCalendar).toBe(expiring ? null : String(effect.reviewStatus === "approved"));
+    }
+  });
+
+  it("snapshots the activity cancellation notice when creating a reservation", async () => {
+    const { rows: [fixture] } = await sql<{ activityId: string; ruleId: string; date: string }>`
+      with activity as (
+        insert into availability_fixture.activities (code, name) values ('hu17-notice', 'Cancellation notice') returning id
+      ), rule as (
+        insert into availability_fixture.activity_rules
+          (activity_id, version, duration, min_participants, max_participants, cancellation_notice_minutes)
+        select id, 1, 60, 1, 4, 360 from activity returning id, activity_id
+      )
+      select activity_id::text as "activityId", id::text as "ruleId",
+        to_char((now() at time zone 'America/Bogota')::date + 1, 'YYYY-MM-DD') as date from rule
+    `.execute(database.db);
+    const slot = await createSlot(fixture.ruleId, fixture.date, "22:00", "23:00");
+    const cookie = await sessionCookie(studentId);
+    const expected = at(fixture.date, "16:00").toISOString();
+    const { body } = await reserve(cookie, fixture.activityId, slot, randomUUID(), 1).expect(201);
+    expect(body.cancellationDeadline).toBe(expected);
+    await sql`
+      insert into availability_fixture.activity_rules
+        (activity_id, version, duration, min_participants, max_participants, cancellation_notice_minutes)
+      values (${fixture.activityId}, 2, 60, 1, 4, 120)
+    `.execute(database.db);
+    await request(app.getHttpServer())
+      .get(`/laboratories/${laboratoryId}/reservations/${body.id}/cancellations/preview`)
+      .set("Cookie", cookie).expect(200, { cancellationDeadline: expected, cancellationType: "on_time" });
+  });
+
 });

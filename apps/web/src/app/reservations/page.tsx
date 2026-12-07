@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { CancellationDialog, type CancellationResult, type CancellationType } from "./cancellation-dialog";
 
 interface Reservation {
   id: string;
@@ -20,6 +21,9 @@ interface Reservation {
   cancellationDeadline: string | null;
   rescheduleDeadline: string | null;
   cancellationDeadlinePassed: boolean | null;
+  canCancel: boolean;
+  cancellationType: CancellationType | null;
+  cancelledAt: string | null;
   rescheduleDeadlinePassed: boolean | null;
   reviews: string[];
   outcomeReason: string | null;
@@ -85,14 +89,20 @@ function DeadlineNotice({ reservation }: { reservation: Reservation }) {
   );
 }
 
-function ReservationCard({ reservation, period }: { reservation: Reservation; period: Period }) {
+function ReservationCard({ reservation, period, onCancel }: {
+  reservation: Reservation;
+  period: Period;
+  onCancel: (trigger: HTMLButtonElement) => void;
+}) {
   const { activityName, laboratoryName, startsAt, endsAt, attendees, reference } = reservation;
   const status = statuses.get(reservation.status);
+  const cancelled = reservation.status === "cancelled_by_user" && reservation.cancellationType;
+  const label = cancelled ? (cancelled === "late" ? "Cancelada · Tardía" : "Cancelada · Oportuna") : status?.label;
   return (
     <article className="catalog-card own-reservation">
       <header className="own-reservation-heading">
         <h2>{activityName}</h2>
-        <span className={`badge reservation-status ${status?.tone ?? "neutral"}`}>{status?.label ?? "Estado sin clasificar"}</span>
+        <span className={`badge reservation-status ${status?.tone ?? "neutral"}`}>{label ?? "Estado sin clasificar"}</span>
       </header>
       <p className="catalog-muted">{laboratoryName}</p>
       <p className="reservation-slot">
@@ -105,10 +115,16 @@ function ReservationCard({ reservation, period }: { reservation: Reservation; pe
       {Boolean(reservation.reviews?.length) && <p>Revisiones pendientes: {reservation.reviews.map((review) =>
         review === "admin_approval" ? "Aprobación del administrador" : "Aval docente").join(" · ")}</p>}
       {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
+      {reservation.cancelledAt && <p>Cancelada el <time dateTime={reservation.cancelledAt}>
+        {formatDateTime(reservation.cancelledAt)}</time></p>}
       {period === "upcoming" ? (
         <>
           <Deadlines reservation={reservation} />
           <DeadlineNotice reservation={reservation} />
+          {reservation.canCancel && <button type="button" className="catalog-button secondary cancel-reservation"
+            onClick={(event) => onCancel(event.currentTarget)}>Cancelar reserva
+            <span className="catalog-visually-hidden"> de {activityName}</span>
+          </button>}
         </>
       ) : (
         <details className="past-reservation-details">
@@ -127,6 +143,11 @@ export default function ReservationsPage() {
 function OwnReservations() {
   const [period, setPeriod] = useState<Period>("upcoming");
   const tabs = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<Reservation>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [cancellations, setCancellations] = useState<Record<string, CancellationResult>>({});
+  const [notice, setNotice] = useState("");
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const { data, error, retry } = useCatalogData<Record<Period, Reservation[]>>("me/reservations");
   const search = useSearchParams();
   const linked = `${search.get("laboratoryId")}-${search.get("reservationId")}`;
@@ -138,6 +159,17 @@ function OwnReservations() {
   useEffect(() => {
     if (linkedPeriod === period) linkedCard.current?.focus();
   }, [linked, linkedPeriod, period]);
+
+  function completeCancellation(result: CancellationResult) {
+    if (!selected) return;
+    const key = `${selected.laboratoryId}-${selected.id}`;
+    setCancellations((current) => ({ ...current, [key]: result }));
+    setNotice(result.cancellationType === "late"
+      ? `Canceló su reserva de ${selected.activityName}. La cancelación fue tardía y cuenta como incumplimiento.`
+      : `Canceló su reserva de ${selected.activityName} dentro del plazo.`);
+    setSelected(undefined);
+    requestAnimationFrame(() => noticeRef.current?.focus());
+  }
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
     let next: Period;
@@ -162,7 +194,7 @@ function OwnReservations() {
 
   return (
     <>
-      <h1>Mis reservas</h1>
+      <h1 id="own-reservations-title" tabIndex={-1}>Mis reservas</h1>
       <p className="catalog-muted">Consulte sus reservas y revise los plazos para cancelar o reprogramar sin incumplimiento.</p>
       <div className="reservation-help">
         <details>
@@ -178,6 +210,7 @@ function OwnReservations() {
         </details>
       </div>
       <Tricolor />
+      <p ref={noticeRef} tabIndex={-1} role="status" className={notice ? "cancellation-success" : "catalog-visually-hidden"}>{notice}</p>
       {data ? (
         <>
           <div ref={tabs} className="reservation-periods" role="tablist" aria-label="Periodo de las reservas">
@@ -197,12 +230,19 @@ function OwnReservations() {
             >
               {data[key].length ? (
                 <ul className="own-reservation-list">
-                  {data[key].map((reservation) => (
-                    <li key={`${reservation.laboratoryId}-${reservation.id}`}
-                      {...(linked === `${reservation.laboratoryId}-${reservation.id}` ? { ref: linkedCard, tabIndex: -1 } : {})}>
-                      <ReservationCard reservation={reservation} period={key} />
-                    </li>
-                  ))}
+                  {data[key].map((reservation) => {
+                    const id = `${reservation.laboratoryId}-${reservation.id}`;
+                    const cancellation = cancellations[id];
+                    const item = cancellation ? { ...reservation, ...cancellation, canCancel: false, reviews: [] } : reservation;
+                    return (
+                      <li key={id} {...(linked === id ? { ref: linkedCard, tabIndex: -1 } : {})}>
+                        <ReservationCard reservation={item} period={key} onCancel={(button) => {
+                          trigger.current = button;
+                          setSelected(item);
+                        }} />
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <div className="catalog-card empty-reservations">
@@ -216,6 +256,15 @@ function OwnReservations() {
       ) : (
         <QueryFeedback error={error} retry={retry}>Consultando sus reservas…</QueryFeedback>
       )}
+      {selected && <CancellationDialog reservation={selected} onSuccess={completeCancellation} onClose={(refresh) => {
+        setSelected(undefined);
+        if (refresh) {
+          retry();
+          requestAnimationFrame(() => document.getElementById("own-reservations-title")?.focus());
+        } else {
+          trigger.current?.focus();
+        }
+      }} />}
     </>
   );
 }

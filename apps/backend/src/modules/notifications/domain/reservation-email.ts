@@ -19,6 +19,7 @@ export interface ReservationEmailPayload {
     url: string;
   };
   reason: string | null;
+  cancellation?: { type: "on_time" | "late"; includeCalendar: boolean };
 }
 
 export function formatReferenceCode(laboratoryCode: string, reservationId: string): string {

@@ -2,6 +2,7 @@ import { Controller, Get, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOkResponse, ApiProperty, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { type InstitutionalRequest, StudentAccessGuard } from "../../identity/transport/student-access.guard";
 import { ReservationService } from "../domain/reservation.service";
+import { cancellationTypes, type CancellationType } from "../persistence/reservation.repository";
 
 const dateTime = { type: String, format: "date-time" };
 
@@ -47,6 +48,15 @@ class OwnReservationResponse {
 
   @ApiProperty({ type: Boolean, nullable: true })
   cancellationDeadlinePassed!: boolean | null;
+
+  @ApiProperty()
+  canCancel!: boolean;
+
+  @ApiProperty({ enum: cancellationTypes, nullable: true })
+  cancellationType!: CancellationType | null;
+
+  @ApiProperty({ ...dateTime, nullable: true })
+  cancelledAt!: Date | null;
 
   @ApiProperty({ type: Boolean, nullable: true })
   rescheduleDeadlinePassed!: boolean | null;

@@ -3,16 +3,37 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import {
-  type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
+  type CancellationType, type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
   ReservationRepository,
 } from "../persistence/reservation.repository";
 
 const minute = 60_000;
 const hour = 60 * minute;
+const defaultCancellationNotice = 24 * hour;
+const pendingApproval = ["pending_approval", "pending_training_approval"];
+
+interface CancellationCandidate {
+  status: string;
+  startsAt: Date;
+  cancellationDeadline: Date | null;
+}
+
+function canCancel(reservation: CancellationCandidate, now: Date) {
+  return reservation.startsAt > now &&
+    (reservation.status === "confirmed" || pendingApproval.includes(reservation.status));
+}
+
+function describeCancellation(reservation: CancellationCandidate, now: Date) {
+  const cancellationDeadline = reservation.cancellationDeadline ??
+    new Date(reservation.startsAt.getTime() - defaultCancellationNotice);
+  const cancellationType: CancellationType = now > cancellationDeadline ? "late" : "on_time";
+  return { cancellationDeadline, cancellationType };
+}
 
 type OwnReservationItem = OwnReservation & {
   cancellationDeadlinePassed: boolean | null;
   rescheduleDeadlinePassed: boolean | null;
+  canCancel: boolean;
 };
 
 @Injectable()
@@ -78,10 +99,16 @@ export class ReservationService {
     const upcoming: OwnReservationItem[] = [];
     const past: OwnReservationItem[] = [];
     for (const reservation of reservations) {
-      const { endsAt, cancellationDeadline, rescheduleDeadline } = reservation;
+      const { endsAt, rescheduleDeadline } = reservation;
+      const eligible = canCancel(reservation, asOf);
+      const cancellationDeadline = eligible
+        ? describeCancellation(reservation, asOf).cancellationDeadline
+        : reservation.cancellationDeadline;
       const group = endsAt > asOf ? upcoming : past;
       group.push({
         ...reservation,
+        cancellationDeadline,
+        canCancel: eligible,
         cancellationDeadlinePassed: cancellationDeadline === null ? null : asOf > cancellationDeadline,
         rescheduleDeadlinePassed: rescheduleDeadline === null ? null : asOf > rescheduleDeadline,
       });
@@ -89,6 +116,61 @@ export class ReservationService {
     upcoming.sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime());
     past.sort((left, right) => right.startsAt.getTime() - left.startsAt.getTime());
     return { upcoming, past };
+  }
+
+  previewCancellation(laboratoryId: string, id: string, userId: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const schema = (await this.requireLaboratory(transaction, laboratoryId)).schema_name;
+      const reservation = await this.requireOwnCancellation(transaction, schema, id, userId);
+      const now = await this.reservations.clock(transaction);
+      this.checkCancellation(reservation, now);
+      await this.reservations.audit(transaction, schema, userId, id, "reservation.cancellation_preview");
+      return describeCancellation(reservation, now);
+    });
+  }
+
+  cancel(laboratoryId: string, id: string, userId: string, expectedCancellationType: CancellationType) {
+    return this.reservations.transaction(async (transaction) => {
+      await this.reservations.lockStudent(transaction, userId);
+      const schema = (await this.requireLaboratory(transaction, laboratoryId, true)).schema_name;
+      const reservation = await this.requireOwnCancellation(transaction, schema, id, userId);
+      const status = "cancelled_by_user" as const;
+      if (reservation.status === status && reservation.cancelledAt && reservation.cancellationType) {
+        await this.reservations.audit(transaction, schema, userId, id, "reservation.cancellation_read");
+        return { id, status, cancelledAt: reservation.cancelledAt, cancellationType: reservation.cancellationType };
+      }
+      const now = await this.reservations.clock(transaction);
+      this.checkCancellation(reservation, now);
+      const { cancellationType, cancellationDeadline } = describeCancellation(reservation, now);
+      if (cancellationType !== expectedCancellationType) {
+        throw new ConflictException({
+          code: "cancellation_type_changed",
+          message: "Cambió el tipo de cancelación. Revise el aviso y confirme de nuevo.",
+          cancellationType,
+          cancellationDeadline,
+        });
+      }
+      await this.reservations.recordCancellation(transaction, schema, id, userId, cancellationType, now, cancellationDeadline);
+      await this.email.execute(transaction, {
+        schema, reservationId: id, event: status,
+        cancellation: { type: cancellationType, includeCalendar: reservation.status === "confirmed" },
+      });
+      return { id, status, cancelledAt: now, cancellationType };
+    });
+  }
+
+  private async requireOwnCancellation(transaction: ReservationTransaction, schema: string, id: string, userId: string) {
+    const row = await this.reservations.findOwnCancellation(transaction, schema, id, userId);
+    if (!row) throw new NotFoundException("No encontramos la reserva.");
+    return row;
+  }
+
+  private checkCancellation(reservation: CancellationCandidate & { approvalDeadline: Date }, now: Date) {
+    if (reservation.startsAt <= now) throw new ConflictException("La franja ya comenzó. Esta reserva no se puede cancelar.");
+    if (pendingApproval.includes(reservation.status) && reservation.approvalDeadline <= now) {
+      throw new ConflictException("El plazo de aprobación venció. Esta reserva no se puede cancelar.");
+    }
+    if (!canCancel(reservation, now)) throw new ConflictException("El estado de esta reserva ya no permite cancelarla.");
   }
 
   expirePending() {
@@ -129,7 +211,7 @@ export class ReservationService {
     }
     const summary: ReservationSummary = {
       ...input, laboratoryName: lab.name, activityName: slot.activityName, startsAt: slot.startsAt, endsAt: slot.endsAt,
-      cancellationDeadline: new Date(slot.startsAt.getTime() - 24 * hour),
+      cancellationDeadline: new Date(slot.startsAt.getTime() - slot.cancellationNoticeMinutes * minute),
       rescheduleDeadline: new Date(slot.startsAt.getTime() - 12 * hour),
       reviews: [],
     };
