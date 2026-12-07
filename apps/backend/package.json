@@ -2,6 +2,7 @@
   "name": "@agendalab/backend",
   "private": true,
   "scripts": {
+    "seed:policy": "node --env-file=../../.env seeders/central-policy/seed-initial-policy.mjs",
     "build": "tsc --project tsconfig.build.json",
     "dev:api": "node --env-file-if-exists=../../.env --watch --require ts-node/register src/main.ts",
     "dev:worker": "node --env-file-if-exists=../../.env --watch --require ts-node/register src/worker.ts",
