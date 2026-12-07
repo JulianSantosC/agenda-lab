@@ -78,7 +78,7 @@
 .reservation-status.success { color: var(--success); background: var(--success-background); }
 .reservation-status.neutral { color: var(--muted); background: var(--background); }
 .reservation-status.error { color: var(--error); background: var(--error-background); }
-[data-catalog-high-contrast] .reservation-status { border-color: currentColor; }
+[data-high-contrast] .reservation-status { border-color: currentColor; }
 
 .reservation-deadlines {
   display: grid;
@@ -97,7 +97,7 @@
 .deadline-notice { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; padding: 16px; }
 .deadline-notice strong { font-size: 18px; }
 .deadline-notice p { color: var(--ink); margin-top: 4px; }
-[data-catalog-high-contrast] .deadline-notice img { filter: brightness(0) invert(1); }
+[data-high-contrast] .deadline-notice img { filter: brightness(0) invert(1); }
 
 .past-reservation-details { margin-top: 16px; text-align: end; }
 .past-reservation-details summary { cursor: pointer; }
@@ -122,7 +122,7 @@
   color: var(--success);
   background: var(--success-background);
 }
-[data-catalog-high-contrast] .cancellation-notice img { filter: brightness(0) invert(1); }
+[data-high-contrast] .cancellation-notice img { filter: brightness(0) invert(1); }
 
 @media (max-width: 650px) {
   .own-reservation-list { gap: 16px; }

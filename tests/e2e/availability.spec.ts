@@ -94,7 +94,7 @@ for (const width of [360, 1366]) {
     await expect(page.getByText("Por ahora no hay una próxima fecha habilitada para reservar.")).toBeVisible();
 
     await page.getByRole("button", { name: "Alto contraste" }).press("Enter");
-    await expect(page.locator("html")).toHaveAttribute("data-catalog-high-contrast");
+    await expect(page.locator("html")).toHaveAttribute("data-high-contrast");
     await page.reload();
     await expect(page.getByRole("button", { name: "Alto contraste" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".catalog-shell")).toHaveCSS("background-color", "rgb(0, 0, 0)");

@@ -1,0 +1,98 @@
+.sign-in-main {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  padding: 24px 16px;
+}
+
+.sign-in-card.catalog-card {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 480px);
+  padding: 32px;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.sign-in-card h1,
+.sign-in-card .tricolor,
+.sign-in-card p + p { margin: 0; }
+
+.sign-in-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sign-in-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.app-shell .sign-in-google { font-weight: 600; text-decoration: none; }
+.sign-in-google:hover { background: var(--selected); }
+.sign-in-caption { font-size: 14px; }
+
+.sign-in-help {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 48px;
+  padding: 8px 24px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sign-in-help:hover { text-decoration: underline; }
+
+.sign-in-notice {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid var(--notice-color);
+  border-radius: 4px;
+  background: var(--notice-background);
+}
+
+.sign-in-notice.error { --notice-color: var(--error); --notice-background: var(--error-background); }
+.sign-in-notice.warning { --notice-color: var(--warning); --notice-background: var(--warning-background); }
+.sign-in-notice.info { --notice-color: var(--focus); --notice-background: var(--info); }
+.sign-in-notice img { flex: none; }
+.sign-in-notice h2 { color: var(--notice-color); font-size: 18px; line-height: 24px; }
+[data-high-contrast] .sign-in-notice img,
+[data-high-contrast] .sign-in-brand img { filter: brightness(0) invert(1); }
+
+.sign-in-profile { display: grid; gap: 8px; margin: 0; }
+.sign-in-profile dt, .sign-in-profile dd { display: inline; }
+.sign-in-profile dd { margin-inline-start: 4px; }
+
+.sign-in-progress {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in-progress img { animation: sign-in-spin 1s linear infinite; }
+}
+
+@keyframes sign-in-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 650px) {
+  .sign-in-main { padding-block: 24px; }
+  .sign-in-card.catalog-card { padding: 24px; }
+}

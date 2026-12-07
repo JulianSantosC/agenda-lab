@@ -21,9 +21,15 @@ Inicia cada proceso en una terminal separada.
 
 | Proceso | Comando | Comprobación |
 | --- | --- | --- |
-| Web | `npm run dev:web` | [Inicio](http://127.0.0.1:3000) |
+| Web | `npm run dev:web` | [Inicio](http://localhost:3000) |
 | API | `npm run dev:api` | [Salud](http://127.0.0.1:3001/health), [conexión a PostgreSQL](http://127.0.0.1:3001/health/ready) y [OpenAPI](http://127.0.0.1:3001/openapi.json) |
 | Worker | `npm run dev:worker` | Registra la disponibilidad de PostgreSQL y procesa el vencimiento de las solicitudes pendientes. |
+
+### Ingreso con Google
+
+Abra la web en `http://localhost:3000` cuando el callback de Google use `localhost`. La web y el callback deben compartir el nombre de host para que el navegador envíe la cookie de inicio de sesión. Mantenga `GOOGLE_REDIRECT_URI` igual a la URI registrada en Google. Si apunta a la API en `http://localhost:3001/auth/google/callback`, configure `AUTH_WEB_ORIGIN=http://localhost:3000` en el entorno de la API. Si apunta a la web, Next reenvía el callback a la API.
+
+Configure `PRIVACY_POLICY_URL` en el entorno del proceso web cuando esté disponible la URL del PDF aprobado.
 
 Detén los procesos con `Ctrl+C`. `docker compose down` detiene PostgreSQL y conserva su volumen. Para ejecutar la compilación, usa `npm run build` y luego `npm run start:web`, `npm run start:api` y `npm run start:worker` en terminales separadas.
 
