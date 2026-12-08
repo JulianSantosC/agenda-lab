@@ -2,7 +2,7 @@ import { BadRequestException, Controller, Get, Param, Query, UseGuards } from "@
 import { ApiCookieAuth, ApiOkResponse, ApiParam, ApiProperty, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
 import { IsOptional, Matches } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
-import { StudentAccessGuard } from "../../identity/transport/student-access.guard";
+import { BookingAccessGuard } from "../../identity/transport/student-access.guard";
 import { AvailabilityService } from "../domain/availability.service";
 
 export const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,7 +57,7 @@ export function bogotaMidnight(value: string): Date {
 
 @ApiTags("Availability")
 @ApiCookieAuth()
-@UseGuards(StudentAccessGuard)
+@UseGuards(BookingAccessGuard)
 @Controller("laboratories/:laboratoryId/availability")
 export class AvailabilityController {
   constructor(private readonly availability: AvailabilityService) {}

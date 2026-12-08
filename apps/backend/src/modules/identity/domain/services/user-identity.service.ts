@@ -23,6 +23,13 @@ import { RolesRepository } from '../repositories/roles.repository';
 
 // Default role assigned to newly registered users.
 export const STUDENT_ROLE_NAME = 'Estudiante';
+export const INSTRUCTOR_ROLE_NAME = 'Docente/Monitor';
+
+export type InstitutionalActor = { userId: string; role: string };
+
+export function isLaboratoryAdmin(role: string) {
+  return role === 'Administrador del laboratorio' || role === 'laboratory_admin';
+}
 
 export type GoogleIdentity = {
   sub: string;

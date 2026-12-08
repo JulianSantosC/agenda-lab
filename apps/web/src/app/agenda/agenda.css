@@ -1,0 +1,43 @@
+.agenda-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-block: 20px;
+}
+
+.agenda-field { display: grid; align-content: start; min-width: 0; gap: 6px; }
+.agenda-field label { font-weight: 600; }
+.agenda-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+
+.agenda-field textarea { resize: vertical; }
+.agenda-field :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--error); }
+.agenda-field p { margin: 0; }
+.rescheduling-cause { margin-block: 12px; }
+.agenda-slot { margin-block: 20px; }
+.agenda-slot h2 { font-size: 18px; color: var(--focus); }
+.agenda-reservation { display: flex; align-items: center; justify-content: space-between; gap: 16px; overflow-wrap: anywhere; }
+.agenda-reservation h3 { margin: 0; font-size: 18px; }
+.agenda-reservation p { margin: 4px 0 8px; }
+.agenda-reservation .badge { display: inline-block; }
+.agenda-reservation .agenda-actions { justify-content: flex-end; margin: 0; flex-shrink: 0; }
+
+@media (max-width: 1000px) {
+  .agenda-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agenda-reservation .agenda-actions { flex-shrink: 1; }
+}
+
+@media (max-width: 650px) {
+  .agenda-filters { grid-template-columns: minmax(0, 1fr); }
+  .agenda-reservation { flex-direction: column; align-items: stretch; }
+  .agenda-reservation .agenda-actions { justify-content: flex-start; }
+}

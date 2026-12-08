@@ -7,7 +7,7 @@ export default async function AcceptPolicyPage({ searchParams }: {
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const { next } = await searchParams;
-  const destination = typeof next === "string" && /^\/(catalog|reviews|reservations|notifications)(?:[/?]|$)/.test(next)
+  const destination = typeof next === "string" && /^\/(catalog|reviews|reservations|practices|notifications|agenda)(?:[/?]|$)/.test(next)
     && !next.includes("\\") && !/[\u0000-\u001f]/.test(next) ? next : "/catalog";
   const session = (await cookies()).get("agenda_lab_session");
   if (!session) redirect("/");

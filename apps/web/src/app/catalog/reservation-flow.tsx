@@ -9,9 +9,10 @@ import { formatDateTime, formatReservationDate, formatReservationTimeRange } fro
 type Review = "admin_approval" | "instructor_endorsement";
 type Summary = {
   activityId: string; timeSlotId: string; attendees: number; activityName: string; laboratoryName: string;
+  courseGroup?: string | null;
   startsAt: string; endsAt: string; cancellationDeadline: string; rescheduleDeadline: string; reviews: Review[];
 };
-type Receipt = Summary & { reference: string; status: string; approvalExpiresAt: string | null };
+type Receipt = Summary & { reference: string; status: string; approvalExpiresAt: string | null; outcomeReason?: string | null };
 type Operation = { key: string; summary: Summary };
 
 const reviewNames: Record<Review, string> = {
@@ -33,21 +34,22 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     typeof message === "string" ? message : "No pudimos consultar AgendaLab. Inténtelo de nuevo.");
 }
 
-function post(body: Pick<Summary, "activityId" | "timeSlotId" | "attendees">, key?: string): RequestInit {
-  const { activityId, timeSlotId, attendees } = body;
+function post(body: Pick<Summary, "activityId" | "timeSlotId" | "attendees" | "courseGroup">, key?: string): RequestInit {
+  const { activityId, timeSlotId, attendees, courseGroup } = body;
   return {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}) },
-    body: JSON.stringify({ activityId, timeSlotId, attendees }),
+    body: JSON.stringify({ activityId, timeSlotId, attendees, ...(courseGroup && { courseGroup }) }),
   };
 }
 
 function Details({ summary }: {
-  summary: Pick<Summary, "activityName" | "laboratoryName" | "startsAt" | "endsAt" | "attendees">;
+  summary: Pick<Summary, "activityName" | "laboratoryName" | "startsAt" | "endsAt" | "attendees" | "courseGroup">;
 }) {
   return (
     <dl className="reservation-details">
       <div><dt>Actividad</dt><dd>{summary.activityName}</dd></div>
+      {summary.courseGroup && <div><dt>Curso o grupo</dt><dd>{summary.courseGroup}</dd></div>}
       <div><dt>Laboratorio</dt><dd>{summary.laboratoryName}</dd></div>
       <div><dt>Fecha</dt><dd>{formatReservationDate(summary.startsAt)}</dd></div>
       <div><dt>Hora</dt><dd>{formatReservationTimeRange(summary.startsAt, summary.endsAt)}</dd></div>
@@ -57,11 +59,15 @@ function Details({ summary }: {
 }
 
 export function ReservationFlow({ activity, slot, initialAttendees, onBack, onActiveChange }: {
-  activity: Activity; slot?: AvailableSlot; initialAttendees: number; onBack: () => void; onActiveChange: (active: boolean) => void;
+  activity: Activity; slot?: AvailableSlot; initialAttendees: number;
+  onBack: (updatedAttendees?: number) => void; onActiveChange: (active: boolean) => void;
 }) {
   const endpoint = `/api/laboratories/${activity.laboratoryId}/reservations`;
-  const storageKey = `agendalab:reservation:${activity.laboratoryId}:${activity.id}`;
+  const groupBooking = activity.bookingForGroup === true;
+  const storageKey = `agendalab:reservation:${activity.laboratoryId}:${activity.id}${groupBooking ? ":group" : ""}`;
   const [draft, setDraft] = useState(String(initialAttendees));
+  const [course, setCourse] = useState("");
+  const [courseError, setCourseError] = useState("");
   const [error, setError] = useState("");
   const [attendeeError, setAttendeeError] = useState("");
   const [operation, setOperation] = useState<Operation>();
@@ -74,6 +80,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const courseInput = useRef<HTMLInputElement>(null);
   const active = Boolean(slot || receipt || operation || error);
 
   useEffect(() => { onActiveChange(active); }, [active, onActiveChange]);
@@ -111,6 +118,11 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
   async function evaluate() {
     if (!slot || inFlight.current) return;
     const attendees = Number(draft);
+    if (groupBooking && !course.trim()) {
+      setCourseError("Ingrese el curso o grupo.");
+      courseInput.current?.focus();
+      return;
+    }
     if (!/^\d+$/.test(draft) || attendees < activity.minAttendees || attendees > activity.maxAttendees) {
       setAttendeeError(`Ingrese un número entero entre ${activity.minAttendees} y ${activity.maxAttendees} asistentes.`);
       input.current?.focus();
@@ -120,7 +132,9 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
     setError("");
     setBusy(true);
     try {
-      setSummary(await request<Summary>(`${endpoint}/evaluations`, post({ activityId: activity.id, timeSlotId: slot.id, attendees })));
+      setSummary(await request<Summary>(`${endpoint}/evaluations`, post({
+        activityId: activity.id, timeSlotId: slot.id, attendees, courseGroup: groupBooking ? course.trim() : undefined,
+      })));
     } catch (failure) {
       setError(failure instanceof ReservationError ? failure.message : "No pudimos revisar la reserva. Inténtelo de nuevo.");
     } finally {
@@ -182,7 +196,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
       <Breadcrumbs activity={activity} availability current={receipt ? "Resultado" : "Confirmar"} />
       <h1 id="reservation-heading" tabIndex={-1} ref={heading}>
         {receipt ? confirmed ? "Reserva confirmada" : pending ? "Solicitud enviada" : titles[receipt.status] ?? "Estado de su reserva" :
-          operation ? "Compruebe el resultado de su solicitud" : "Confirme su reserva"}
+          operation ? "Compruebe el resultado de su solicitud" : groupBooking ? "Reserve para su grupo" : "Confirme su reserva"}
       </h1>
       <Tricolor />
       {error && <p className="reservation-error" role="alert">{error}</p>}
@@ -198,9 +212,12 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
             <ul>{receipt.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul>
           </div>}
           <Details summary={receipt} />
+          {receipt.outcomeReason && <p>Motivo: {receipt.outcomeReason}</p>}
           <div className="reservation-actions">
             <Link className="catalog-button secondary" href="/catalog" onClick={clearOperation}>Volver al catálogo</Link>
-            <Link className="catalog-button" href="/reservations" onClick={clearOperation}>Ir a mis reservas</Link>
+            <Link className="catalog-button" href={groupBooking ? "/practices" : "/reservations"} onClick={clearOperation}>
+              {groupBooking ? "Ir a Mis prácticas" : "Ir a mis reservas"}
+            </Link>
           </div>
         </article>
       ) : operation ? (
@@ -214,7 +231,14 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
       ) : slot ? (
         <form className="reservation-grid" noValidate onSubmit={(event) => { event.preventDefault(); void evaluate(); }}>
           <div className="catalog-card reservation-card">
-            <label htmlFor="reservation-attendees"><strong>Número de asistentes (incluido usted)</strong></label>
+            {groupBooking && <div className="reservation-course">
+              <label htmlFor="reservation-course"><strong>Curso o grupo</strong></label>
+              <input id="reservation-course" ref={courseInput} required maxLength={160} value={course}
+                aria-invalid={Boolean(courseError)} aria-describedby={courseError ? "reservation-course-error" : undefined}
+                onChange={(event) => { setCourse(event.target.value); setCourseError(""); }} />
+              {courseError && <p className="form-error" id="reservation-course-error" role="alert">{courseError}</p>}
+            </div>}
+            <label htmlFor="reservation-attendees"><strong>{groupBooking ? "Número de estudiantes del grupo" : "Número de asistentes (incluido usted)"}</strong></label>
             <div className="attendee-stepper">
               <button type="button" aria-label="Disminuir el número de asistentes" disabled={Number(draft) <= activity.minAttendees}
                 onClick={() => { setDraft(String(Math.max(activity.minAttendees, Number(draft) - 1))); setAttendeeError(""); }}>−</button>
@@ -235,12 +259,14 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           <div className="catalog-card reservation-card">
             <h2>Resumen</h2>
             <Details summary={{
-              attendees: Number(draft),
+              attendees: Number(draft), courseGroup: groupBooking ? course.trim() : undefined,
               activityName: activity.name, laboratoryName: activity.laboratoryName, startsAt: slot.startsAt, endsAt: slot.endsAt,
             }} />
             <button ref={trigger} className="catalog-button" type="submit" disabled={busy || activity.requiresTraining}>Confirmar reserva</button>
             <button className="catalog-button secondary" type="button" onClick={() => {
-              setError(""); setAttendeeError(""); onBack();
+              const count = Number(draft);
+              setError(""); setAttendeeError("");
+              onBack(/^\d+$/.test(draft) && count >= activity.minAttendees && count <= activity.maxAttendees ? count : undefined);
             }}>Cambiar franja</button>
           </div>
         </form>
@@ -251,7 +277,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           <h2 id="confirm-reservation-title">¿Confirma esta reserva?</h2>
           <Details summary={summary} />
           <p>Cancelar sin incumplimiento hasta el {formatDateTime(summary.cancellationDeadline)}</p>
-          <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>
+          {!groupBooking && <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>}
           {summary.reviews.length ? <ul>{summary.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul> :
             <p>Confirmación inmediata si la franja sigue disponible.</p>}
           <div className="reservation-actions">

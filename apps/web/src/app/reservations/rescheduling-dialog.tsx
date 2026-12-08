@@ -4,33 +4,35 @@ import { useEffect, useRef, useState } from "react";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import type { AvailableSlot } from "../catalog/catalog-api";
 import { SlotPicker, useSlotWeek } from "../catalog/slot-picker";
-type Target = { id: string; laboratoryId: string; activityName: string; startsAt: string; attendees: number | null };
+type Target = { id: string; laboratoryId: string; activityName: string; startsAt: string; attendees: number | null; responsibleName?: string };
+type Cause = "requester" | "laboratory";
 type Summary = { timeSlotId: string; startsAt: string; endsAt: string; reviews: string[] };
 type Preview = { previous: Pick<AvailableSlot, "startsAt" | "endsAt">; summary: Summary; previewToken: string; rescheduleType: "on_time" | "late" };
 export type ReschedulingResult = Summary & {
   id: string; revision: number; status: "confirmed" | "pending_approval"; rescheduleType: Preview["rescheduleType"];
   cancellationDeadline: string; rescheduleDeadline: string;
 };
-type Operation = { path: string; key: string; timeSlotId: string; previewToken: string };
+type Operation = { path: string; key: string; timeSlotId: string; previewToken: string; cause?: Cause };
 
 const recoveryKey = "agendalab-rescheduling";
 const colombianDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", dateStyle: "short" });
 const slotLabel = (slot: Pick<AvailableSlot, "startsAt" | "endsAt">) =>
   `${formatReservationDate(slot.startsAt)} · ${formatReservationTimeRange(slot.startsAt, slot.endsAt)}`;
 
-function savedOperation(): Operation | null {
+function savedOperation(administrative: boolean): Operation | null {
   try {
-    const value = JSON.parse(sessionStorage.getItem(recoveryKey) ?? "null") as Operation | null;
+    const value = JSON.parse(sessionStorage.getItem(administrative ? `${recoveryKey}:agenda` : recoveryKey) ?? "null") as Operation | null;
     return value && /^\/api\/laboratories\/\d+\/reservations\/\d+\/reschedulings$/.test(value.path) ? value : null;
   } catch {
     return null;
   }
 }
 
-function saveOperation(operation: Operation | null) {
+function saveOperation(operation: Operation | null, administrative: boolean) {
   try {
-    if (operation) sessionStorage.setItem(recoveryKey, JSON.stringify(operation));
-    else sessionStorage.removeItem(recoveryKey);
+    const key = administrative ? `${recoveryKey}:agenda` : recoveryKey;
+    if (operation) sessionStorage.setItem(key, JSON.stringify(operation));
+    else sessionStorage.removeItem(key);
   } catch {
     // The dialog can still retry in memory when browser storage is unavailable.
   }
@@ -60,21 +62,23 @@ function post(body: object, key?: string): RequestInit {
 async function recover(operation: Operation, signal?: AbortSignal) {
   const result = await request<ReschedulingResult>(`${operation.path}/by-operation/${operation.key}`,
     "No pudimos consultar el resultado del cambio.", { signal });
-  if (savedOperation()?.key === operation.key) saveOperation(null);
+  const administrative = Boolean(operation.cause);
+  if (savedOperation(administrative)?.key === operation.key) saveOperation(null, administrative);
   return result;
 }
 
-export async function recoverSavedRescheduling(signal: AbortSignal) {
-  const operation = savedOperation();
+export async function recoverSavedRescheduling(signal: AbortSignal, administrative = false) {
+  const operation = savedOperation(administrative);
   if (!operation) return;
   const result = await recover(operation, signal);
   return { result, laboratoryId: operation.path.split("/")[3] };
 }
 
-export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
+export function ReschedulingDialog({ reservation, onClose, onSuccess, administrative = false }: {
   reservation: Target;
   onClose: (refresh: boolean) => void;
   onSuccess: (result: ReschedulingResult) => void;
+  administrative?: boolean;
 }) {
   const path = `/api/laboratories/${reservation.laboratoryId}/reservations/${reservation.id}/reschedulings`;
   const [today] = useState(() => colombianDate.format(new Date()));
@@ -87,15 +91,17 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
   const [selected, setSelected] = useState<string>();
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
+  const [cause, setCause] = useState<Cause | "">("");
   const [busy, setBusy] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [operation, setOperation] = useState(() => {
-    const saved = savedOperation();
+    const saved = savedOperation(administrative);
     return saved?.path === path ? saved : undefined;
   });
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const causeInput = useRef<HTMLSelectElement>(null);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -132,11 +138,16 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
 
   async function evaluate(timeSlotId: string) {
     if (inFlight.current) return;
+    if (administrative && !cause) {
+      setError("Seleccione la causa del cambio.");
+      causeInput.current?.focus();
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError("");
     try {
-      setPreview(await request<Preview>(`${path}/preview`, "No pudimos revisar la franja.", post({ timeSlotId })));
+      setPreview(await request<Preview>(`${path}/preview`, "No pudimos revisar la franja.", post({ timeSlotId, cause: cause || undefined })));
       requestAnimationFrame(() => heading.current?.focus());
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "No pudimos revisar la franja.");
@@ -147,18 +158,21 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
   }
 
   function finish(result: ReschedulingResult) {
-    saveOperation(null);
+    saveOperation(null, administrative);
     dialog.current?.close();
     onSuccess(result);
   }
 
   async function confirm() {
     if ((!preview && !operation) || inFlight.current) return;
-    const pending = operation ?? { path, key: crypto.randomUUID(), timeSlotId: preview!.summary.timeSlotId, previewToken: preview!.previewToken };
+    const pending = operation ?? {
+      path, key: crypto.randomUUID(), timeSlotId: preview!.summary.timeSlotId, previewToken: preview!.previewToken,
+      cause: cause || undefined,
+    };
     inFlight.current = true;
     setBusy(true);
     setError("");
-    saveOperation(pending);
+    saveOperation(pending, administrative);
     try {
       if (operation) {
         try {
@@ -169,16 +183,17 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
         }
       }
       finish(await request<ReschedulingResult>(path, "No pudimos confirmar el cambio.",
-        post({ timeSlotId: pending.timeSlotId, previewToken: pending.previewToken }, pending.key)));
+        post({ timeSlotId: pending.timeSlotId, previewToken: pending.previewToken, cause: pending.cause }, pending.key)));
     } catch (failure) {
       if (failure instanceof RequestError && [400, 409].includes(failure.status)) {
-        saveOperation(null);
+        saveOperation(null, administrative);
         setOperation(undefined);
         setPreview(undefined);
         setSelected(undefined);
+        if (pending.cause) setCause(pending.cause);
         if (failure.code === "rescheduling_preview_changed") {
           inFlight.current = false;
-          await evaluate(pending.timeSlotId);
+          if (!operation) await evaluate(pending.timeSlotId);
           setError(failure.message);
           return;
         }
@@ -203,6 +218,7 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
     <dialog ref={dialog} className="reservation-dialog rescheduling-dialog" aria-labelledby="rescheduling-title"
       onCancel={(event) => { event.preventDefault(); close(); }}>
       <h2 id="rescheduling-title" ref={title} tabIndex={-1}>Reprogramar reserva</h2>
+      {administrative && <p className="catalog-muted">Responsable: {reservation.responsibleName}</p>}
       <p>{reservation.activityName} · {reservation.attendees} {reservation.attendees === 1 ? "asistente" : "asistentes"}</p>
       {error && <p className="reservation-error" role="alert">{error}</p>}
       {operation ? (
@@ -214,17 +230,32 @@ export function ReschedulingDialog({ reservation, onClose, onSuccess }: {
             <div><dt>Franja actual</dt><dd>{slotLabel(preview.previous)}</dd></div>
             <div><dt>Nueva franja</dt><dd>{slotLabel(preview.summary)}</dd></div>
           </dl>
+          {administrative && <p>Causa del cambio: {cause === "laboratory" ? "Necesidad del laboratorio" : "Solicitud de la persona responsable"}</p>}
           {preview.rescheduleType === "late" && <p className="reservation-notice">La reprogramación se registrará como tardía y cuenta como incumplimiento.</p>}
           {preview.summary.reviews.length > 0 && <p className="reservation-notice">
-            Al confirmar, perderá el cupo de la franja actual. La nueva franja quedará pendiente de revisión
+            {administrative ? "Al confirmar, se liberará el cupo de la franja actual."
+              : "Al confirmar, perderá el cupo de la franja actual."} La nueva franja quedará pendiente de revisión
             ({preview.summary.reviews.map((review) => review === "admin_approval" ? "aprobación del laboratorio" : "aval docente").join(" y ")}).
             Si la solicitud se rechaza o vence, se liberará el nuevo cupo.
           </p>}
-          <p>Si tiene un código QR para la franja actual, dejará de ser válido.</p>
+          <p>{administrative ? "El código QR de la franja actual dejará de ser válido."
+            : "Si tiene un código QR para la franja actual, dejará de ser válido."}</p>
+          {administrative && <p>La persona responsable recibirá el nuevo horario en AgendaLab y por correo.</p>}
         </>
       ) : (
         <>
           <p>Franja actual · {formatDateTime(reservation.startsAt)}</p>
+          {administrative && <div className="agenda-field rescheduling-cause">
+            <label htmlFor="rescheduling-cause">Causa del cambio</label>
+            <select id="rescheduling-cause" ref={causeInput} value={cause} required disabled={busy}
+              aria-describedby="rescheduling-cause-help" aria-invalid={!cause && Boolean(error) ? true : undefined}
+              onChange={(event) => { setCause(event.target.value as Cause | ""); setError(""); }}>
+              <option value="">Seleccione una causa</option>
+              <option value="requester">Solicitud de la persona responsable</option>
+              <option value="laboratory">Necesidad del laboratorio</option>
+            </select>
+            <p id="rescheduling-cause-help" className="catalog-muted">Los cambios por necesidad del laboratorio no cuentan como tardíos.</p>
+          </div>}
           <SlotPicker calendar={calendar} attendees={reservation.attendees ?? 0} data={availability}
             error={availabilityError} loading={loading} retry={retryAvailability}
             selectedSlot={selected} setSelectedSlot={setSelected} disabled={busy}

@@ -37,8 +37,9 @@ export default function CatalogPage() {
                 <p>{activity.description}</p>
                 <p className="catalog-muted">{activity.laboratoryName} · {activitySummary(activity)}</p>
                 <ActivityRequirements activity={activity} />
-                <Link className="catalog-card-link" href={activityPath(activity)} aria-label={`Ver requisitos y franjas de ${activity.name}`}>
-                  Ver requisitos y franjas <span aria-hidden="true">›</span>
+                <Link className="catalog-card-link" href={activityPath(activity)}
+                  aria-label={activity.bookingForGroup ? `Reservar ${activity.name} para un grupo` : `Ver requisitos y franjas de ${activity.name}`}>
+                  {activity.bookingForGroup ? "Reservar para un grupo" : "Ver requisitos y franjas"} <span aria-hidden="true">›</span>
                 </Link>
               </article>
             ))}

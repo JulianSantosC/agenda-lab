@@ -44,7 +44,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
         setAttendees(value);
         retry();
       }}>
-        <label htmlFor="attendees">Número de asistentes</label>
+        <label htmlFor="attendees">{activity.bookingForGroup ? "Número de estudiantes del grupo" : "Número de asistentes"}</label>
         <input
           id="attendees" type="number" inputMode="numeric" required
           min={activity.minAttendees} max={activity.maxAttendees} value={draft}
@@ -59,13 +59,22 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
       <SlotPicker calendar={calendar} attendees={attendees} data={data} error={error} loading={loading}
         retry={retry} selectedSlot={selectedSlot} setSelectedSlot={setSelectedSlot} onContinue={setReservationSlot}
         continueLabel="Continuar a la reserva" continueButton={continueButton}
-        emptyHint="Por ahora no hay una próxima fecha habilitada para reservar."
+        emptyHint={activity.bookingForGroup ? "Cambie el número de estudiantes o consulte otra semana."
+          : "Por ahora no hay una próxima fecha habilitada para reservar."}
         emptyAction={<Link className="catalog-button secondary" href="/catalog">Volver al catálogo</Link>} />
     </div>
     <ReservationFlow activity={activity} slot={reservationSlot} initialAttendees={attendees}
-      onActiveChange={setReservationActive} onBack={() => {
+      onActiveChange={setReservationActive} onBack={(updatedAttendees) => {
         setReservationSlot(undefined);
         setReservationActive(false);
+        if (activity.bookingForGroup) {
+          setSelectedSlot(undefined);
+          if (updatedAttendees !== undefined) {
+            setAttendees(updatedAttendees);
+            setDraft(String(updatedAttendees));
+          }
+          retry();
+        }
         requestAnimationFrame(() => (continueButton.current ?? rangeHeading.current)?.focus());
       }} />
     </>

@@ -52,7 +52,7 @@ export class AvailabilityRepository {
   async findSlots(
     transaction: Transaction<Record<never, never>>, laboratory: Laboratory,
     { activityId, from, to, attendees }: Omit<AvailabilityQuery, "laboratoryId">,
-    asOf: Date, timeSlotId?: string, exclude?: { id: string; timeSlotId: string },
+    asOf: Date, timeSlotId?: string, exclude?: { id: string; timeSlotId: string }, includeFullSlot = false,
   ): Promise<AvailableSlotRow[]> {
         const { schema_name: schema, max_capacity: capacity } = laboratory;
         const activities = sql.table(`${schema}.activities`);
@@ -108,7 +108,8 @@ export class AvailabilityRepository {
               )
           ), bookable as (
             select candidate.id, candidate.date, candidate.starts_at, candidate.ends_at,
-              least(candidate.max_participants, ${capacity}::integer - peak.people) as available_attendees
+              case when peak.activity_uses >= candidate.slot_limit then 0
+                else greatest(0, least(candidate.max_participants, ${capacity}::integer - peak.people)) end as available_attendees
             from candidates candidate
             cross join lateral (
               with overlapping_reservations as (
@@ -132,8 +133,8 @@ export class AvailabilityRepository {
                      coalesce(max(activity_uses), 0) as activity_uses
               from occupancy
             ) peak
-            where ${capacity}::integer - peak.people >= candidate.group_size
-              and peak.activity_uses < candidate.slot_limit
+            where ${includeFullSlot} or (${capacity}::integer - peak.people >= candidate.group_size
+              and peak.activity_uses < candidate.slot_limit)
           )
           select id::text as id, starts_at as "startsAt", ends_at as "endsAt",
             available_attendees::integer as "availableAttendees", to_char(date, 'YYYY-MM-DD') as "localDate"

@@ -76,6 +76,19 @@
 }
 .attendee-stepper button:disabled { opacity: .65; }
 .reservation-card label { display: block; }
+.reservation-course { display: grid; gap: 6px; margin-bottom: 16px; }
+.reservation-course input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+.reservation-course input[aria-invalid="true"] { border-color: var(--error); }
+.reservation-details dd { overflow-wrap: anywhere; }
 .reservation-error, .reservation-notice { padding: .75rem; border: 1px solid; border-radius: 4px; }
 .reservation-error { color: var(--error); background: var(--error-background); }
 .reservation-notice { color: var(--warning); background: var(--warning-background); }
@@ -387,6 +400,25 @@
 .empty-icon { background: var(--info); border-radius: 50%; width: 72px; height: 72px; display: grid; place-items: center; margin: 0 auto 12px; }
 .next-availability { color: var(--focus); margin-block: 12px; }
 .empty-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+@media (min-width: 800px) {
+  .admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "admin-nav main"; }
+  .admin-shell > .catalog-main { grid-area: main; width: 100%; min-width: 0; }
+  .admin-shell > .catalog-nav {
+    grid-area: admin-nav;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    width: 100%;
+    padding: 58px 16px 24px;
+  }
+  .admin-shell > .catalog-nav a[aria-current="page"] {
+    background: var(--selected);
+    border: 1px solid var(--divider);
+    border-radius: 4px;
+    padding-inline: 12px;
+  }
+}
 
 @media (max-width: 950px) {
   .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

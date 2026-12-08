@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+
+const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
+const session = fixturePath ? (JSON.parse(readFileSync(fixturePath, "utf8")) as { tokens: string[] }).tokens[0] : undefined;
 
 for (const width of [360, 1366]) {
   test(`shows the institutional sign-in and recovery states at ${width}px`, async ({ page }, testInfo) => {
@@ -37,13 +41,13 @@ for (const width of [360, 1366]) {
     await expect(page.getByRole("link", { name: "Reintentar" })).toBeVisible();
   });
 
-  test(`validates the session and shows the new profile at ${width}px`, async ({ page }, testInfo) => {
+  test(`validates the session and shows the new profile at ${width}px`, async ({ context, page, baseURL }, testInfo) => {
     await page.setViewportSize({ width, height: width === 360 ? 800 : 768 });
     await page.route("**/api/auth/me", async (route) => {
       await expect(page.getByRole("status")).toHaveText("Verificando su cuenta institucional…");
       await page.screenshot({ path: testInfo.outputPath("validation.png"), fullPage: true, style: "nextjs-portal { display: none; }", animations: "disabled" });
       await route.fulfill({ json: { fullName: "Ana Prueba", email: "ana.prueba@unal.edu.co" } });
-    });
+    }, { times: 1 });
     await page.goto("/sign-in/complete");
     await expect(page.getByRole("heading", { name: "¡Bienvenido/a, Ana Prueba!" })).toBeVisible();
     await expect(page.getByText("ana.prueba@unal.edu.co")).toBeVisible();
@@ -51,6 +55,8 @@ for (const width of [360, 1366]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await page.getByRole("button", { name: "Alto contraste" }).click();
+    if (!session) return;
+    await context.addCookies([{ name: "agenda_lab_session", value: session, url: baseURL!, httpOnly: true }]);
     await page.route("**/api/catalog/activities", (route) => route.fulfill({ json: [] }));
     await page.getByRole("link", { name: "Continuar" }).click();
     await expect(page).toHaveURL(/\/catalog$/);
