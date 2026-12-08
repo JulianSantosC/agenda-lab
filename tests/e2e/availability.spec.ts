@@ -27,9 +27,6 @@ for (const width of [360, 1366]) {
     await page.getByRole("link", { name: "Ver franjas disponibles" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Elija una franja" })).toBeVisible();
 
-    const formatDate = (date: string) => new Intl.DateTimeFormat("es-CO", {
-      dateStyle: "full", timeZone: "UTC",
-    }).format(new Date(`${date}T00:00:00Z`));
     const currentWeek = new Date(`${new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(new Date())}T00:00:00Z`);
@@ -46,7 +43,8 @@ for (const width of [360, 1366]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await open.press("Enter");
-    await expect(open).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: "Confirme su reserva" })).toBeFocused();
+    await page.getByRole("button", { name: "Cambiar franja" }).press("Enter");
     await expect(open).toBeFocused();
     const focus = await open.evaluate((button) => {
       const style = getComputedStyle(button);
@@ -61,21 +59,16 @@ for (const width of [360, 1366]) {
     await page.screenshot({ path: slotsScreenshot, fullPage: true });
     await info.attach(`slots-${width}`, { path: slotsScreenshot, contentType: "image/png" });
 
-    await attendeeInput.fill("1");
+    await attendeeInput.fill("0");
     await page.getByRole("button", { name: "Consultar cupos" }).press("Enter");
     await expect(attendeeInput).toBeFocused();
-    await expect(attendeeInput).toHaveAccessibleDescription("Ingrese un número entero entre 2 y 6.");
+    await expect(attendeeInput).toHaveAccessibleDescription("Ingrese un número entero entre 1 y 6.");
     await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
 
     await attendeeInput.fill("5");
-    await page.getByRole("button", { name: "Consultar cupos" }).press("Enter");
-    await expect(page.getByRole("heading", { name: "No hay franjas disponibles esta semana" })).toBeVisible();
-    await expect(page.getByText(formatDate(fixture!.nextAvailableDate))).toBeVisible();
-    const emptyScreenshot = info.outputPath("empty.png");
-    await page.screenshot({ path: emptyScreenshot, fullPage: true });
-    await info.attach(`empty-${width}`, { path: emptyScreenshot, contentType: "image/png" });
-    const next = page.getByRole("button", { name: /Ver franjas del/ });
-    const ratio = await next.evaluate((button) => {
+    const waitlistOptions = page.getByRole("button", { name: "Ver opciones de lista de espera" });
+    await expect(waitlistOptions).toBeVisible();
+    const ratio = await waitlistOptions.evaluate((button) => {
       const { color, backgroundColor } = getComputedStyle(button);
       const luminance = (rgb: string) => {
         const channels = rgb.match(/\d+/g)!.slice(0, 3).map((channel) => {
@@ -88,10 +81,16 @@ for (const width of [360, 1366]) {
       return (values[0] + 0.05) / (values[1] + 0.05);
     });
     expect(ratio).toBeGreaterThanOrEqual(4.5);
-    await next.press("Enter");
+    await waitlistOptions.press("Enter");
+    await expect(slots.getByRole("button", { name: /Solo quedan 4 cupos.*Entrar en lista de espera/ })).toBeVisible();
+    await page.getByRole("button", { name: "Semana siguiente" }).press("Enter");
     await expect(slots.getByRole("button", { name: /Quedan 6 cupos/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Consultar cupos" })).toBeVisible();
     await page.getByRole("button", { name: "Semana siguiente" }).press("Enter");
     await expect(page.getByText("Por ahora no hay una próxima fecha habilitada para reservar.")).toBeVisible();
+    const emptyScreenshot = info.outputPath("empty.png");
+    await page.screenshot({ path: emptyScreenshot, fullPage: true });
+    await info.attach(`empty-${width}`, { path: emptyScreenshot, contentType: "image/png" });
 
     await page.getByRole("button", { name: "Alto contraste" }).press("Enter");
     await expect(page.locator("html")).toHaveAttribute("data-high-contrast");
@@ -104,6 +103,6 @@ for (const width of [360, 1366]) {
 test("does not render activities without an institutional session", async ({ page }) => {
   test.skip(!fixture, "Set AVAILABILITY_STUDENT_FIXTURE for the PostgreSQL-backed journey.");
   await page.goto("/catalog");
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Debes iniciar sesión para continuar.");
+  await expect(page).toHaveURL("/");
   await expect(page.getByRole("article")).toHaveCount(0);
 });

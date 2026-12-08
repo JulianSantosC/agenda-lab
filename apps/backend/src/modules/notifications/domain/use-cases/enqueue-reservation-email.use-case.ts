@@ -25,7 +25,7 @@ export interface EnqueueReservationEmailInput {
   schema: string;
   reservationId: string;
   event: ReservationEmailEvent;
-  // Shown for rejection, expiration and cancellations made by the laboratory.
+  includeCalendar?: boolean;
   reason?: string | null;
   cancellation?: ReservationEmailPayload["cancellation"];
   rescheduling?: Omit<NonNullable<ReservationEmailPayload["rescheduling"]>, "pending">;
@@ -64,9 +64,10 @@ export class EnqueueReservationEmailUseCase {
         attendees: snapshot.attendees,
         cancellationDeadline: snapshot.cancellationDeadline?.toISOString() ?? null,
         rescheduleDeadline: snapshot.rescheduleDeadline?.toISOString() ?? null,
-        url: `${readAppBaseUrl()}/reservations?laboratoryId=${snapshot.laboratoryId}&reservationId=${input.reservationId}`,
+        url: `${readAppBaseUrl()}/${snapshot.isGroup ? "practices" : "reservations"}?laboratoryId=${snapshot.laboratoryId}&reservationId=${input.reservationId}`,
       },
       reason: input.reason?.trim() || null,
+      includeCalendar: input.includeCalendar,
       cancellation: input.cancellation,
       rescheduling: input.rescheduling && { ...input.rescheduling, pending: snapshot.status === "pending_approval" },
     };

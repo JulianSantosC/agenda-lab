@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 
 export function AppHeader() {
   const pathname = usePathname();
-  const home = pathname === "/reviews" ? "/reviews"
-    : pathname === "/reservations" || pathname === "/notifications" || pathname.startsWith("/catalog")
+  const home = pathname === "/reviews" ? "/reviews" : pathname === "/agenda" || pathname === "/laboratory-settings" ? "/agenda"
+    : pathname === "/reservations" || pathname === "/practices" || pathname === "/notifications" || pathname.startsWith("/catalog")
       ? "/catalog"
       : "/";
   const [contrast, setContrast] = useState(false);

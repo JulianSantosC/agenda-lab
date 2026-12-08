@@ -40,6 +40,9 @@ class NotificationResponse {
   @ApiProperty()
   read!: boolean;
 
+  @ApiProperty()
+  isGroup!: boolean;
+
   @ApiProperty({ type: String, nullable: true, example: "123" })
   reservationId!: string | null;
 
@@ -61,6 +64,7 @@ function toResponse(notification: Notification): NotificationResponse {
     laboratoryId: notification.laboratory_id,
     message: notification.message,
     read: notification.is_read,
+    isGroup: notification.is_group,
     reservationId: notification.reservation_id,
     createdAt: notification.created_at,
   };

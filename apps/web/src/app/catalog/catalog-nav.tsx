@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCatalogData } from "./use-catalog-data";
 
-export function CatalogNav({ admin = false }: { admin?: boolean }) {
+export function CatalogNav({ admin = false, instructor = false }: { admin?: boolean; instructor?: boolean }) {
   const pathname = usePathname();
+  const { data: profile } = useCatalogData<{ role?: string }>(admin || instructor ? null : "auth/me");
+  const groups = instructor || profile?.role === "instructor";
+  const ownReservations = groups ? "/practices" : "/reservations";
   return (
     admin ? <nav className="catalog-nav" aria-label="Navegación de administrador">
-      <Link href="/reviews" aria-current="page">Solicitudes</Link>
-    </nav> : <nav className="catalog-nav" aria-label="Navegación de estudiante">
+      <Link href="/agenda" aria-current={pathname === "/agenda" ? "page" : undefined}>Agenda</Link>
+      <Link href="/reviews" aria-current={pathname === "/reviews" ? "page" : undefined}>Solicitudes</Link>
+      <Link href="/laboratory-settings" aria-current={pathname === "/laboratory-settings" ? "page" : undefined}>Configuración del laboratorio</Link>
+    </nav> : <nav className="catalog-nav" aria-label={groups ? "Navegación de docente o monitor" : "Navegación de estudiante"}>
       <Link href="/catalog" aria-current={pathname === "/catalog" || pathname.startsWith("/catalog/") ? "page" : undefined}>
         <span className="catalog-nav-icon">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -16,12 +22,12 @@ export function CatalogNav({ admin = false }: { admin?: boolean }) {
         </span>
         Catálogo
       </Link>
-      <Link href="/reservations" aria-current={pathname === "/reservations" ? "page" : undefined}>
+      <Link href={ownReservations} aria-current={pathname === ownReservations ? "page" : undefined}>
         <span className="catalog-nav-icon">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/availability/reservations.svg" alt="" width="24" height="24" />
         </span>
-        Mis reservas
+        {groups ? "Mis prácticas" : "Mis reservas"}
       </Link>
       <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined}>Notificaciones</Link>
     </nav>

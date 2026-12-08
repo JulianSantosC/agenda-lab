@@ -10,6 +10,7 @@ export type Notification = {
   user_id: string;
   message: string;
   is_read: boolean;
+  is_group: boolean;
   request_id: string | null;
   reservation_id: string | null;
   created_at: Date;

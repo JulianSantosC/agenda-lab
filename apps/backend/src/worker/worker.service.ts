@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/commo
 import { DatabaseService } from "../infrastructure/database/database.service";
 import { DeliverEmailOutboxUseCase } from "../modules/notifications/domain/use-cases/deliver-email-outbox.use-case";
 import { ReservationService } from "../modules/reservations/domain/reservation.service";
+import { WaitlistService } from "../modules/waitlists/domain/waitlist.service";
 
 const EMAIL_POLL_INTERVAL_MS = 5_000;
 
@@ -18,6 +19,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly database: DatabaseService,
     private readonly deliverEmails: DeliverEmailOutboxUseCase,
     private readonly reservations: ReservationService,
+    private readonly waitlists: WaitlistService,
   ) {}
 
   onModuleInit(): void {
@@ -58,6 +60,11 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
       await this.reservations.expirePending();
     } catch {
       this.logger.warn("Pending reservations could not be expired.");
+    }
+    try {
+      await this.waitlists.expire();
+    } catch {
+      this.logger.warn("Waiting requests could not be expired.");
     }
   }
 

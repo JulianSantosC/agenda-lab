@@ -8,13 +8,28 @@ export async function proxy(request: NextRequest) {
   const destination = new URL("/privacy/accept", request.url);
   destination.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
   try {
-    const result = await fetch(api + "/me/aceptaciones-politica", {
+    const options = {
       headers: { cookie: "agenda_lab_session=" + encodeURIComponent(session.value) },
-      cache: "no-store",
+      cache: "no-store" as const,
       signal: AbortSignal.timeout(8000),
+    };
+    const result = await fetch(api + "/me/aceptaciones-politica", {
+      ...options,
     });
     if (result.status === 401) return NextResponse.redirect(new URL("/", request.url));
-    if (result.ok && (await result.json()).accepted === true) return NextResponse.next();
+    if (result.ok && (await result.json()).accepted === true) {
+      const path = request.nextUrl.pathname;
+      if (["/catalog", "/practices", "/agenda", "/laboratory-settings"].includes(path)) {
+        const profile = await fetch(api + "/auth/me", { ...options, signal: AbortSignal.timeout(3000) }).catch(() => undefined);
+        const role = profile?.ok ? (await profile.json().catch(() => null))?.role : undefined;
+        const staffPage = path === "/agenda" || path === "/laboratory-settings";
+        if (role === "laboratory_admin" && !staffPage) return NextResponse.redirect(new URL("/agenda", request.url));
+        if ((role === "student" && path !== "/catalog") || (role === "instructor" && staffPage)) {
+          return NextResponse.redirect(new URL("/catalog", request.url));
+        }
+      }
+      return NextResponse.next();
+    }
   } catch {
     // The acceptance page can retry once the API is available.
   }
@@ -22,5 +37,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/catalog/:path*", "/reservations/:path*", "/notifications/:path*", "/reviews/:path*"],
+  matcher: ["/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*"],
 };

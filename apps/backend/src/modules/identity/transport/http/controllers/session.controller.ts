@@ -15,15 +15,17 @@ import {
 
 import type { AuthenticatedRequest } from '../guards/session-auth.guard';
 
-import { UserIdentityService } from '../../../domain/services/user-identity.service';
+import { INSTRUCTOR_ROLE_NAME, isLaboratoryAdmin, STUDENT_ROLE_NAME, UserIdentityService } from '../../../domain/services/user-identity.service';
 
 import { SessionService } from '../../../domain/services/session.service';
+import { RolesRepository } from '../../../domain/repositories/roles.repository';
 
 @Controller('auth')
 export class SessionController {
   constructor(
     private readonly userIdentityService: UserIdentityService,
     private readonly sessionService: SessionService,
+    private readonly roles: RolesRepository,
   ) {}
 
   // Returns the profile associated with the current session.
@@ -32,6 +34,7 @@ export class SessionController {
     const user = await this.userIdentityService.getUserById(
       request.auth.userId,
     );
+    const role = (await this.roles.findById(user.role_id))?.name ?? "";
 
     // Never expose internal identifiers or Google identity secrets.
     return {
@@ -39,6 +42,8 @@ export class SessionController {
       fullName: user.full_name,
       email: user.email,
       photoUrl: user.photo_url,
+      role: role === STUDENT_ROLE_NAME ? "student" : role === INSTRUCTOR_ROLE_NAME ? "instructor"
+        : isLaboratoryAdmin(role) ? "laboratory_admin" : null,
     };
   }
 

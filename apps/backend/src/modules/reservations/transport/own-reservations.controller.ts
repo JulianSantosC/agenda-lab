@@ -1,12 +1,12 @@
 import { Controller, Get, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOkResponse, ApiProperty, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { type InstitutionalRequest, StudentAccessGuard } from "../../identity/transport/student-access.guard";
+import { InstructorAccessGuard, type InstitutionalRequest, StudentAccessGuard } from "../../identity/transport/student-access.guard";
 import { ReservationService } from "../domain/reservation.service";
 import { cancellationTypes, type CancellationType } from "../persistence/reservation.repository";
 
 const dateTime = { type: String, format: "date-time" };
 
-class OwnReservationResponse {
+export class OwnReservationResponse {
   @ApiProperty({ example: "123" })
   id!: string;
 
@@ -18,6 +18,9 @@ class OwnReservationResponse {
 
   @ApiProperty()
   activityName!: string;
+
+  @ApiProperty({ type: String, nullable: true, required: false })
+  courseGroup?: string | null;
 
   @ApiProperty({ type: String, nullable: true })
   reference!: string | null;
@@ -78,16 +81,23 @@ class OwnReservationsResponse {
 
 @ApiTags("Reservations")
 @ApiCookieAuth()
-@Controller("me/reservations")
+@Controller("me")
 export class OwnReservationsController {
   constructor(private readonly reservations: ReservationService) {}
 
-  @Get()
+  @Get("reservations")
   @UseGuards(StudentAccessGuard)
   @ApiOkResponse({ type: OwnReservationsResponse })
   @ApiUnauthorizedResponse({ description: "An active institutional session is required." })
   @ApiForbiddenResponse({ description: "Only students who accepted the current data policy can list their reservations." })
   list(@Req() request: InstitutionalRequest): Promise<OwnReservationsResponse> {
     return this.reservations.listOwn(request.actor.userId);
+  }
+
+  @Get("group-reservations")
+  @UseGuards(InstructorAccessGuard)
+  @ApiOkResponse({ type: OwnReservationsResponse })
+  listGroups(@Req() request: InstitutionalRequest): Promise<OwnReservationsResponse> {
+    return this.reservations.listOwn(request.actor.userId, true);
   }
 }

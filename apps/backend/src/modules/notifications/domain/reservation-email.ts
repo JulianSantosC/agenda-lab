@@ -3,6 +3,7 @@ export const RESERVATION_EMAIL_EVENTS = ["confirmed", "cancelled_by_user", "canc
 export type ReservationEmailEvent = (typeof RESERVATION_EMAIL_EVENTS)[number];
 
 export interface ReservationEmailPayload {
+  includeCalendar?: boolean;
   event: ReservationEmailEvent;
   recipient: { email: string; fullName: string };
   reservation: {

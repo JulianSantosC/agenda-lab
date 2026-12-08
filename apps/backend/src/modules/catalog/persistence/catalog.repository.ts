@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
+import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
 
 interface Laboratory {
   id: string;
@@ -27,6 +28,15 @@ interface Activity {
 @Injectable()
 export class CatalogRepository {
   constructor(private readonly database: DatabaseService) {}
+
+  async updateDailyLimit(transaction: ReservationTransaction, id: string, schema: string, actor: string, previous: number, limit: number) {
+    await sql`update public.laboratories set daily_reservation_limit = ${limit} where id = ${id}`.execute(transaction);
+    await sql`
+      insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail)
+      values (${actor}, 'laboratory.daily_reservation_limit_updated', 'laboratory', ${id}, 'success',
+        jsonb_build_object('previous', ${previous}::integer, 'current', ${limit}::integer))
+    `.execute(transaction);
+  }
 
   list(laboratoryId?: string, activityId?: string) {
     return this.database.db.transaction()

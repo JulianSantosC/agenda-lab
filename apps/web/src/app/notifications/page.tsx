@@ -11,6 +11,7 @@ interface Notification {
   id: string;
   laboratoryId: string;
   reservationId: string | null;
+  isGroup: boolean;
   createdAt: string;
   message: string;
   read: boolean;

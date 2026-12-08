@@ -25,9 +25,10 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
     notification: CreateNotification,
   ): Promise<Notification> {
     const table = sql.id(assertLaboratorySchema(notification.schema), "notifications");
+    const isGroup = this.isGroupReservation(notification.schema);
 
     const { rows } = await sql<Notification>`
-      insert into ${table} (user_id, message, reservation_id, request_id)
+      insert into ${table} as n (user_id, message, reservation_id, request_id)
       values (
         ${notification.userId},
         ${notification.message},
@@ -39,6 +40,7 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
                 user_id::text as user_id,
                 message,
                 is_read,
+                ${isGroup} as is_group,
                 request_id::text as request_id,
                 reservation_id::text as reservation_id,
                 created_at,
@@ -61,6 +63,7 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
                n.user_id::text as user_id,
                n.message,
                n.is_read,
+               ${this.isGroupReservation(laboratory.schema_name)} as is_group,
                n.request_id::text as request_id,
                n.reservation_id::text as reservation_id,
                n.created_at,
@@ -70,14 +73,24 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
       `,
     );
 
-    const { rows } = await sql<Notification>`
-      select *
-      from (${sql.join(selects, sql` union all `)}) as all_notifications
-      order by created_at desc, id::bigint desc
-      limit ${filter.limit}
-    `.execute(this.database.db);
+    return this.database.db.transaction().setIsolationLevel("repeatable read").execute(async (transaction) => {
+      const { rows } = await sql<Notification>`
+        select *
+        from (${sql.join(selects, sql` union all `)}) as all_notifications
+        order by created_at desc, id::bigint desc
+        limit ${filter.limit}
+      `.execute(transaction);
 
-    return rows;
+      for (const laboratory of laboratories) {
+        const auditLogs = sql.id(assertLaboratorySchema(laboratory.schema_name), "audit_logs");
+        await sql`
+          insert into ${auditLogs} (user_id, action, entity, result)
+          values (${filter.userId}, 'notification.list_own', 'notification', 'success')
+        `.execute(transaction);
+      }
+
+      return rows;
+    });
   }
 
   // Counts the unread notifications of the user in every laboratory.
@@ -116,7 +129,7 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
     if (!laboratory) return null;
 
     const { rows } = await sql<Notification>`
-      update ${this.notificationsTable(laboratory)}
+      update ${this.notificationsTable(laboratory)} as n
       set is_read = true, updated_at = statement_timestamp()
       where id = ${notificationId} and user_id = ${userId}
       returning id::text as id,
@@ -124,6 +137,7 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
                 user_id::text as user_id,
                 message,
                 is_read,
+                ${this.isGroupReservation(laboratory.schema_name)} as is_group,
                 request_id::text as request_id,
                 reservation_id::text as reservation_id,
                 created_at,
@@ -146,5 +160,15 @@ export class KyselyNotificationsRepository implements NotificationsRepository {
   // The schema name comes from the database but is validated before being used as an identifier.
   private notificationsTable(laboratory: LaboratoryRef) {
     return sql.id(assertLaboratorySchema(laboratory.schema_name), "notifications");
+  }
+
+  private isGroupReservation(schema: string) {
+    const reservations = sql.id(assertLaboratorySchema(schema), "reservations");
+    return sql`exists (
+      select 1 from ${reservations} reservation
+      where reservation.id = n.reservation_id
+        and reservation.user_id = n.user_id
+        and reservation.type = 'teaching_practice'
+    )`;
   }
 }

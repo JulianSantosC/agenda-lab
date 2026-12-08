@@ -7,13 +7,18 @@ export interface AvailabilityQuery {
   from: Date;
   to: Date;
   attendees?: number;
+  includeWaitlist?: boolean;
 }
+
+export const waitlistTypes = ["availability", "incomplete_minimum"] as const;
+export type WaitlistType = typeof waitlistTypes[number];
 
 export interface AvailableSlot {
   id: string;
   startsAt: Date;
   endsAt: Date;
   availableAttendees: number;
+  waitlistType?: WaitlistType | null;
 }
 
 export interface Availability {
@@ -37,12 +42,12 @@ export class AvailabilityService {
     const rows = await this.repository.findBookableSlots(query);
     const slots: AvailableSlot[] = [];
     let nextAvailableDate: string | null = null;
-    for (const { localDate, ...slot } of rows) {
+    for (const { localDate, waitlistType, ...slot } of rows) {
       if (slot.startsAt >= to) {
         if (!slots.length) nextAvailableDate = localDate;
         break;
       }
-      slots.push(slot);
+      slots.push(query.includeWaitlist ? { ...slot, waitlistType: waitlistType ?? null } : slot);
     }
     return { slots, nextAvailableDate };
   }
