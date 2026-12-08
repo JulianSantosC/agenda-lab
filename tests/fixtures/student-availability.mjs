@@ -8,9 +8,9 @@ if (!output || !connectionString) {
   throw new Error("Set AVAILABILITY_TEST_DATABASE_URL and pass the output JSON path.");
 }
 const url = new URL(connectionString);
-const fixtureDatabases = ["/availability_browser_fixture", "/availability_journey_fixture"];
+const fixtureDatabases = ["/availability_browser_fixture", "/availability_journey_fixture", "/waitlist_browser_fixture"];
 if (!fixtureDatabases.includes(url.pathname) || !["localhost", "127.0.0.1"].includes(url.hostname)) {
-  throw new Error("Use a local availability_browser_fixture or availability_journey_fixture database.");
+  throw new Error("Use a supported local availability or waitlist fixture database.");
 }
 
 const client = new Client({ connectionString });
@@ -22,7 +22,7 @@ try {
     insert into public.users (public_id, full_name, email, google_sub, role_id)
     select gen_random_uuid(), 'Fixture student ' || number, 'fixture' || number || '@unal.edu.co',
       'fixture-' || number, roles.id
-    from public.roles cross join generate_series(1, 100) number
+    from public.roles cross join generate_series(1, 102) number
     where roles.name = 'Estudiante'
     returning id
   `);
@@ -41,8 +41,9 @@ try {
   const teacherTokens = teacherIds.map(() => randomBytes(32).toString("base64url"));
   const administratorToken = randomBytes(32).toString("base64url");
   const tokens = accountIds.slice(0, 20).map(() => randomBytes(32).toString("base64url"));
-  const reservationTokens = accountIds.slice(96).map(() => randomBytes(32).toString("base64url"));
-  const hashes = [...tokens, ...reservationTokens, ...teacherTokens, administratorToken]
+  const reservationTokens = accountIds.slice(96, 100).map(() => randomBytes(32).toString("base64url"));
+  const waitlistTokens = accountIds.slice(100).map(() => randomBytes(32).toString("base64url"));
+  const hashes = [...tokens, ...reservationTokens, ...waitlistTokens, ...teacherTokens, administratorToken]
     .map((token) => createHash("sha256").update(token).digest("hex"));
   await client.query(`
     insert into public.sessions (user_id, token_hash, expires_at)
@@ -141,6 +142,7 @@ try {
     nextAvailableDate: dates.next,
     tokens,
     reservationTokens,
+    waitlistTokens,
     teacherTokens,
     administratorToken,
   }, null, 2), { flag: "wx" });

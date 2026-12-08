@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, type Ref, useId, useRef, useState } from "react";
-import type { AvailableSlot } from "./catalog-api";
+import { type AvailableSlot, waitlistReasons } from "./catalog-api";
 import { QueryFeedback } from "./catalog-parts";
 
 const bogota = "America/Bogota";
@@ -34,6 +34,12 @@ function slotsForDay(data: { slots: AvailableSlot[] }, date: string) {
   return data.slots.filter((slot) => localDate.format(new Date(slot.startsAt)) === date);
 }
 
+function capacityLabel(attendees: number, insufficient = false) {
+  if (attendees === 0) return "No quedan cupos";
+  const label = attendees === 1 ? "queda 1 cupo" : `quedan ${attendees} cupos`;
+  return insufficient ? `Solo ${label}` : label[0].toUpperCase() + label.slice(1);
+}
+
 
 export function useSlotWeek(today: string) {
   const initialWeek = monday(today);
@@ -51,7 +57,7 @@ export function useSlotWeek(today: string) {
 }
 
 export function SlotPicker({ calendar, attendees, data, error, loading, retry, selectedSlot, setSelectedSlot,
-  onContinue, continueLabel, continueButton, disabled = false, emptyHint, emptyAction }: {
+  onContinue, continueLabel, continueButton, disabled = false, emptyHint, emptyAction, showWaitlist = false }: {
   calendar: ReturnType<typeof useSlotWeek>;
   attendees: number;
   data?: { slots: AvailableSlot[]; nextAvailableDate?: string | null };
@@ -60,12 +66,13 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
   retry: () => void;
   selectedSlot: string | undefined;
   setSelectedSlot: (id: string | undefined) => void;
-  onContinue: (slot: AvailableSlot) => void;
+  onContinue: (slot: AvailableSlot, trigger?: HTMLButtonElement) => void;
   continueLabel: string;
   continueButton?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   emptyHint?: string;
   emptyAction?: ReactNode;
+  showWaitlist?: boolean;
 }) {
   const { week, end, initialWeek, preferredDay, setPreferredDay, rangeHeading } = calendar;
   const slotsHeadingId = useId();
@@ -130,13 +137,22 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
                     <ul className="slot-list">
                       {slots.map((slot) => (
                         <li key={slot.id}>
-                          <button type="button" className="available-slot" disabled={disabled} aria-pressed={selectedSlot === slot.id}
-                            onClick={() => setSelectedSlot(slot.id)}>
+                          <button type="button" className={slot.waitlistType ? "available-slot waitlist-slot" : "available-slot"}
+                            disabled={disabled} aria-pressed={showWaitlist ? undefined : selectedSlot === slot.id}
+                            onClick={(event) => {
+                              if (showWaitlist) onContinue(slot, event.currentTarget);
+                              else setSelectedSlot(slot.id);
+                            }}>
                             <strong>{time.formatRange(new Date(slot.startsAt), new Date(slot.endsAt))}</strong>
                             <span>
                               {selectedSlot === slot.id && "Seleccionada · "}
-                              {slot.availableAttendees === 1 ? "Queda 1 cupo" : `Quedan ${slot.availableAttendees} cupos`}
+                              {slot.waitlistType === "incomplete_minimum" ? waitlistReasons[slot.waitlistType] :
+                                capacityLabel(slot.availableAttendees, slot.waitlistType === "availability")}
                             </span>
+                            {showWaitlist && <span className="slot-next-action">
+                              {slot.waitlistType ? "Entrar en lista de espera" : "Reservar esta franja"}
+                              <span aria-hidden="true"> →</span>
+                            </span>}
                           </button>
                         </li>
                       ))}
@@ -156,7 +172,7 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
               </strong>
               </div>
               <button className="catalog-button" ref={continueButton} type="button"
-                disabled={disabled} onClick={() => onContinue(selection)}>{continueLabel}</button>
+                disabled={disabled} onClick={() => onContinue(selection)}>{selection.waitlistType ? "Continuar a la lista de espera" : continueLabel}</button>
             </div>
           )}
         </>
@@ -167,13 +183,14 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
             <img src="/availability/calendar-empty.svg" alt="" width="34" height="34" />
           </span>
           <div role="status">
-            <h2 id={emptyHeadingId}>No hay franjas disponibles esta semana</h2>
+            <h2 id={emptyHeadingId}>{showWaitlist ? "No encontramos franjas para reservar o entrar en espera esta semana" :
+              "No hay franjas disponibles esta semana"}</h2>
             <p className="catalog-muted">
               {attendees === 1 ? "No encontramos franjas para 1 asistente." : `No encontramos franjas para ${attendees} asistentes.`}
             </p>
             {(data.nextAvailableDate || emptyHint) && <p className="next-availability">
               {data.nextAvailableDate
-                ? <>Próxima fecha con disponibilidad. <strong>{longDate.format(calendarDate(data.nextAvailableDate))}</strong></>
+                ? <>{showWaitlist ? "Próxima fecha con opciones." : "Próxima fecha con disponibilidad."} <strong>{longDate.format(calendarDate(data.nextAvailableDate))}</strong></>
                 : emptyHint}
             </p>}
           </div>

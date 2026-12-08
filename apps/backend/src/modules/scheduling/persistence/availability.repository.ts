@@ -32,7 +32,7 @@ export function approvalHoldActive(schema: string, asOf: Date) {
 export class AvailabilityRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  findBookableSlots({ laboratoryId, activityId, from, to, attendees }: AvailabilityQuery): Promise<AvailableSlotRow[]> {
+  findBookableSlots({ laboratoryId, activityId, from, to, attendees, includeWaitlist }: AvailabilityQuery): Promise<AvailableSlotRow[]> {
     return this.database.db.transaction()
       .setIsolationLevel("repeatable read")
       .setAccessMode("read only")
@@ -45,13 +45,13 @@ export class AvailabilityRepository {
         if (!laboratory) return [];
 
         const { rows: [clock] } = await sql<{ now: Date }>`select now()`.execute(transaction);
-        return this.findSlots(transaction, laboratory, { activityId, from, to, attendees }, clock.now);
+        return this.findSlots(transaction, laboratory, { activityId, from, to, attendees, includeWaitlist }, clock.now);
       });
   }
 
   async findSlots(
     transaction: Transaction<Record<never, never>>, laboratory: Laboratory,
-    { activityId, from, to, attendees }: Omit<AvailabilityQuery, "laboratoryId">,
+    { activityId, from, to, attendees, includeWaitlist = false }: Omit<AvailabilityQuery, "laboratoryId">,
     asOf: Date, timeSlotId?: string, exclude?: { id: string; timeSlotId: string }, includeFullSlot = false,
   ): Promise<AvailableSlotRow[]> {
         const { schema_name: schema, max_capacity: capacity } = laboratory;
@@ -71,7 +71,7 @@ export class AvailabilityRepository {
             order by rules.version desc
             limit 1
           ), candidates as (
-            select slot.id, slot.date, slot_limit, rule.group_size, rule.max_participants,
+            select slot.id, slot.date, slot_limit, rule.group_size, rule.min_participants, rule.max_participants,
               slot.start_time, slot.end_time, times.starts_at, times.ends_at
             from ${slots} slot
             join ${rules} slot_rule on slot_rule.id = slot.activity_rule_id
@@ -82,7 +82,8 @@ export class AvailabilityRepository {
             ) times
             where slot.is_active and slot.id is distinct from ${exclude?.timeSlotId ?? null}::bigint
               and (${timeSlotId ?? null}::bigint is null or slot.id = ${timeSlotId ?? null}::bigint)
-              and rule.group_size between rule.min_participants and rule.max_participants
+              and rule.group_size between (case when ${includeWaitlist} then 1 else rule.min_participants end) and rule.max_participants
+              and (not ${includeWaitlist} or greatest(rule.min_participants, rule.group_size) <= ${capacity}::integer)
               and times.starts_at >= ${from}
               and times.starts_at > ${asOf}
               and times.starts_at >= ${asOf}::timestamptz + rule.min_booking_notice_minutes * interval '1 minute'
@@ -108,6 +109,9 @@ export class AvailabilityRepository {
               )
           ), bookable as (
             select candidate.id, candidate.date, candidate.starts_at, candidate.ends_at,
+              case when not ${includeWaitlist} then null
+                when peak.activity_uses >= candidate.slot_limit or ${capacity}::integer - peak.people < candidate.group_size then 'availability'
+                when candidate.group_size < candidate.min_participants then 'incomplete_minimum' end as waitlist_type,
               case when peak.activity_uses >= candidate.slot_limit then 0
                 else greatest(0, least(candidate.max_participants, ${capacity}::integer - peak.people)) end as available_attendees
             from candidates candidate
@@ -133,11 +137,12 @@ export class AvailabilityRepository {
                      coalesce(max(activity_uses), 0) as activity_uses
               from occupancy
             ) peak
-            where ${includeFullSlot} or (${capacity}::integer - peak.people >= candidate.group_size
+            where ${includeWaitlist} or ${includeFullSlot} or (${capacity}::integer - peak.people >= candidate.group_size
               and peak.activity_uses < candidate.slot_limit)
           )
           select id::text as id, starts_at as "startsAt", ends_at as "endsAt",
-            available_attendees::integer as "availableAttendees", to_char(date, 'YYYY-MM-DD') as "localDate"
+            available_attendees::integer as "availableAttendees", waitlist_type as "waitlistType",
+            to_char(date, 'YYYY-MM-DD') as "localDate"
           from bookable
           where starts_at < ${to} or id = (
             select id from bookable where starts_at >= ${to} order by starts_at, id limit 1

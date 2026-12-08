@@ -9,6 +9,7 @@ import { useCatalogData } from "../catalog/use-catalog-data";
 import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "./rescheduling-dialog";
 import { CancellationDialog, type CancellationResult, type CancellationType } from "./cancellation-dialog";
 import { reservationStatuses as statuses } from "./reservation-status";
+import { OwnWaitlists } from "./own-waitlists";
 
 interface Reservation {
   id: string;
@@ -210,6 +211,7 @@ function OwnReservations() {
     <>
       <h1 id="own-reservations-title" tabIndex={-1}>Mis reservas</h1>
       <p className="catalog-muted">Consulte sus reservas y revise los plazos para cancelar o reprogramar sin incumplimiento.</p>
+      <a href="#waitlist-entries">Ver mis listas de espera</a>
       <div className="reservation-help">
         <details>
           <summary>¿Qué significa cada estado?</summary>
@@ -273,6 +275,7 @@ function OwnReservations() {
       ) : (
         <QueryFeedback error={error} retry={retry}>Consultando sus reservas…</QueryFeedback>
       )}
+      <OwnWaitlists />
       {moveTarget && <ReschedulingDialog reservation={moveTarget} onSuccess={(result) => {
         setMoveTarget(undefined);
         announceRescheduling(result);

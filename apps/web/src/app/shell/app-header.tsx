@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 export function AppHeader() {
   const pathname = usePathname();
-  const home = pathname === "/reviews" ? "/reviews" : pathname === "/agenda" ? "/agenda"
+  const home = pathname === "/reviews" ? "/reviews" : pathname === "/agenda" || pathname === "/laboratory-settings" ? "/agenda"
     : pathname === "/reservations" || pathname === "/practices" || pathname === "/notifications" || pathname.startsWith("/catalog")
       ? "/catalog"
       : "/";
