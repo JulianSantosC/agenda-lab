@@ -56,6 +56,24 @@ export interface AgendaReservation extends OwnReservation {
   activityId: string;
   responsibleName: string;
   attendance: PracticeAttendance | null;
+  hasFollowUpNote: boolean;
+}
+
+export interface AgendaOccupancy {
+  startsAt: Date;
+  endsAt: Date;
+  people: number;
+  capacity: number;
+}
+
+export interface AgendaBlock {
+  id: string;
+  activityId: string | null;
+  activityName: string | null;
+  startsAt: Date;
+  endsAt: Date;
+  reason: string;
+  status: string;
 }
 
 export interface Laboratory {
@@ -147,7 +165,7 @@ export class ReservationRepository {
   }
 
   async listAgenda(transaction: ReservationTransaction, lab: Laboratory, laboratoryId: string, date: string,
-    asOf: Date, actor: string) {
+    asOf: Date, actor: string, dateTo: string = date) {
     const schema = lab.schema_name;
     const { rows } = await sql<AgendaReservation>`
       select reservation.id::text as id, ${laboratoryId}::text as "laboratoryId", ${lab.name}::text as "laboratoryName",
@@ -166,6 +184,8 @@ export class ReservationRepository {
         reservation.cancellation_reason as "outcomeReason", reservation.cancellation_deadline as "cancellationDeadline",
         reservation.cancellation_type as "cancellationType", reservation.cancelled_at as "cancelledAt",
         reservation.reschedule_deadline as "rescheduleDeadline",
+        exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
+          where note.user_id = reservation.user_id and note.remaining_requests > 0) as "hasFollowUpNote",
         array(select distinct request.type from ${sql.table(`${schema}.requests`)} request
           where request.reservation_id = reservation.id and request.reservation_revision = reservation.revision
             and request.status = 'on_hold' and request.type in ('admin_approval', 'instructor_endorsement')
@@ -177,15 +197,63 @@ export class ReservationRepository {
       join public.users owner on owner.id = reservation.user_id
       ${practiceAttendanceProjection(schema)}
       left join ${sql.table(`${schema}.practice_decisions`)} decision on decision.reservation_id = reservation.id
-      where slot.date = ${date}::date
-      order by slot.start_time, slot.end_time, activity.name, reservation.id
+      where slot.date between ${date}::date and ${dateTo}::date
+      order by slot.date, slot.start_time, slot.end_time, activity.name, reservation.id
     `.execute(transaction);
     await sql`
       insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, result, detail, created_at)
       values (${actor}, 'reservation.agenda_read', 'reservation', 'success',
-        jsonb_build_object('scope', 'laboratory_agenda', 'date', ${date}::text), ${asOf})
+        jsonb_build_object('scope', 'laboratory_agenda', 'date', ${date}::text, 'to', ${dateTo}::text), ${asOf})
     `.execute(transaction);
     return rows;
+  }
+
+  // Occupancy of every active slot window and the active blocks in a date range (HU-39).
+  async listAgendaContext(transaction: ReservationTransaction, lab: Laboratory, from: string, to: string, asOf: Date) {
+    const schema = lab.schema_name;
+    const capacity = lab.max_capacity;
+    const { rows: occupancy } = await sql<AgendaOccupancy>`
+      with agenda_slots as (
+        select distinct slot.date, slot.start_time, slot.end_time
+        from ${sql.table(`${schema}.time_slots`)} slot
+        where slot.is_active and slot.date between ${from}::date and ${to}::date
+      ), occupied as (
+        select slot.date, slot.start_time, slot.end_time,
+          coalesce(reservation.registered_attendees, ${capacity}::integer) as people
+        from ${sql.table(`${schema}.reservations`)} reservation
+        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+        where slot.date between ${from}::date and ${to}::date
+          and (reservation.status in ('confirmed', 'in_progress') or (${approvalHoldActive(schema, asOf)}))
+      )
+      select (agenda_slot.date + agenda_slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
+        (agenda_slot.date + agenda_slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
+        coalesce(peak.people, 0)::integer as people, ${capacity}::integer as capacity
+      from agenda_slots agenda_slot
+      left join lateral (
+        -- Peak load: the highest simultaneous attendance reached inside the slot window.
+        select max(load.people) as people from (
+          select (select sum(other.people) from occupied other
+            where other.date = overlapping.date
+              and other.start_time <= greatest(agenda_slot.start_time, overlapping.start_time)
+              and other.end_time > greatest(agenda_slot.start_time, overlapping.start_time)) as people
+          from occupied overlapping
+          where overlapping.date = agenda_slot.date
+            and overlapping.start_time < agenda_slot.end_time and overlapping.end_time > agenda_slot.start_time
+        ) load
+      ) peak on true
+      order by agenda_slot.date, agenda_slot.start_time, agenda_slot.end_time
+    `.execute(transaction);
+    const { rows: blocks } = await sql<AgendaBlock>`
+      select block.id::text as id, block.activity_id::text as "activityId", activity.name as "activityName",
+        block.start_date as "startsAt", block.end_date as "endsAt", block.reason, block.status
+      from ${sql.table(`${schema}.blocks`)} block
+      left join ${sql.table(`${schema}.activities`)} activity on activity.id = block.activity_id
+      where block.status in ('scheduled', 'in_progress')
+        and block.start_date < ((${to}::date + 1)::timestamp at time zone ${laboratoryTimeZone})
+        and block.end_date > (${from}::date::timestamp at time zone ${laboratoryTimeZone})
+      order by block.start_date, block.id
+    `.execute(transaction);
+    return { capacity, occupancy, blocks };
   }
 
   async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput, userId: string) {

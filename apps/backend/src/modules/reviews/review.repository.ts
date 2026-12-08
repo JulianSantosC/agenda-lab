@@ -5,6 +5,13 @@ import { approvalDeadline, laboratoryTimeZone } from "../scheduling/persistence/
 
 export type ReviewStatus = "on_hold" | "approved" | "rejected" | "completed";
 export type ReviewDecision = "approve" | "reject";
+// Tells which reviews an actor can see and resolve: the laboratory administrator handles the
+// admin approvals of the laboratory, and an instructor only the endorsements addressed to them.
+export interface ReviewScope {
+  type: "admin_approval" | "instructor_endorsement";
+  recipientId: string | null;
+  entity: string;
+}
 
 interface ReviewRow {
   id: string;
@@ -30,13 +37,27 @@ interface ReviewRow {
 
 @Injectable()
 export class ReviewRepository {
-  async laboratories(transaction: ReservationTransaction, actorId: string) {
+  async laboratories(transaction: ReservationTransaction, actorId: string, scope: ReviewScope) {
+  if (scope.recipientId === null) {
     return (await sql<{ id: string; name: string }>`
       select id::text, name from public.laboratories where admin_id = ${actorId} order by name, id
     `.execute(transaction)).rows;
   }
+  // An instructor sees the laboratories where an activity names them as the endorsing instructor.
+  const { rows: all } = await sql<{ id: string; name: string; schema_name: string }>`
+    select id::text, name, schema_name from public.laboratories order by name, id
+  `.execute(transaction);
+  const assigned: { id: string; name: string }[] = [];
+  for (const { id, name, schema_name: schema } of all) {
+    const { rows: [row] } = await sql<{ found: boolean }>`
+      select exists (select 1 from ${sql.table(`${schema}.activity_rules`)} where instructor_id = ${actorId}) as found
+    `.execute(transaction);
+    if (row.found) assigned.push({ id, name });
+  }
+  return assigned;
+}
 
-  async read(transaction: ReservationTransaction, schema: string, filter: { id: string } | { status: string; now: Date }) {
+  async read(transaction: ReservationTransaction, schema: string, filter: { id: string } | { status: string; now: Date }, scope: ReviewScope) {
     const requests = sql.table(`${schema}.requests`);
     const pending = sql`request.status = 'on_hold' and request.reservation_revision = reservation.revision
       and reservation.status in ('pending_approval', 'pending_training_approval')
@@ -68,7 +89,8 @@ export class ReviewRepository {
       join ${sql.table(`${schema}.time_slots`)} slot on slot.id = coalesce(movement.previous_slot_id, reservation.time_slot_id)
       join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
       join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
-      where request.type = 'admin_approval' and (${where})
+      where request.type = ${scope.type}
+        ${scope.recipientId === null ? sql`` : sql`and request.recipient_id = ${scope.recipientId}`} and (${where})
       order by ${"status" in filter && filter.status === "resolved"
         ? sql`coalesce(request.decided_at, reservation.updated_at) desc, request.id desc`
         : sql`slot.date, slot.start_time, request.id`}
@@ -96,8 +118,8 @@ export class ReviewRepository {
     return reservationStatus;
   }
 
-  async audit(transaction: ReservationTransaction, schema: string, actor: string, action: string, id: string | null, now: Date) {
+  async audit(transaction: ReservationTransaction, schema: string, actor: string, action: string, id: string | null, now: Date, entity: string) {
     await sql`insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, created_at)
-      values (${actor}, ${action}, 'admin_review', ${id}, 'success', ${now})`.execute(transaction);
+    values (${actor}, ${action}, ${entity}, ${id}, 'success', ${now})`.execute(transaction);
   }
 }

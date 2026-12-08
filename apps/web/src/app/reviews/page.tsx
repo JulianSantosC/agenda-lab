@@ -83,8 +83,8 @@ export default function ReviewsPage() {
       setNotice(result.status === "rejected" ? "Rechazo registrado. Se liberó el cupo y se programó el envío del aviso."
         : result.reservationStatus === "confirmed" ? "Solicitud aprobada. La reserva quedó confirmada."
           : result.reservationStatus === "expired" ? "La aprobación quedó registrada. La solicitud venció antes de completarse."
-            : result.reservationStatus === "rejected" ? "La aprobación del laboratorio quedó registrada. Otra revisión rechazó la solicitud."
-              : "Aprobación registrada. Aún falta el aval docente.");
+            : result.reservationStatus === "rejected" ? "Su aprobación quedó registrada. Otra revisión rechazó la solicitud."
+              : "Aprobación registrada. Aún falta otra revisión para confirmar la reserva.");
       closeDecision();
       heading.current?.focus();
       queue.retry();
@@ -99,11 +99,11 @@ export default function ReviewsPage() {
 
   return (
     <section className="review-page" aria-labelledby="review-heading">
-      <p className="catalog-muted">Administración › Solicitudes</p>
+      <p className="catalog-muted">Solicitudes</p>
       <h1 id="review-heading" tabIndex={-1} ref={heading}>Solicitudes de reserva</h1>
-      <p className="catalog-muted">Apruebe o rechace las reservas que requieren su autorización.</p>
+      <p className="catalog-muted">Apruebe o rechace las solicitudes de reserva que requieren su revisión.</p>
       {!labs.data && <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
-      {labs.data?.length === 0 && <p className="catalog-card review-card">Su cuenta no tiene un laboratorio asignado.</p>}
+      {labs.data?.length === 0 && <p className="catalog-card review-card">No tiene solicitudes de reserva asignadas.</p>}
       {lab && <>
         {labs.data && labs.data.length > 1 ? (
           <label className="review-lab">Laboratorio
@@ -135,7 +135,7 @@ export default function ReviewsPage() {
                 <div className="review-states">
                   <span>Revisiones:</span>
                   {review.reviews.map((entry, index) => <span key={`${entry.type}-${index}`} className={`badge reservation-status ${entry.status === "approved" ? "success" : entry.status === "rejected" ? "error" : "warning"}`}>
-                    {entry.type === "admin_approval" ? "Administrador" : "Aval docente"} · {states[entry.status]}
+                    {entry.type === "admin_approval" ? "Aprobación del laboratorio" : "Aval docente"} · {states[entry.status]}
                   </span>)}
                 </div>
                 {review.followUpRemaining !== null && <p className="review-follow-up">Nota de seguimiento vigente · {review.followUpRemaining} revisiones pendientes</p>}

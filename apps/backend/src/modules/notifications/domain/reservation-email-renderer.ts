@@ -72,8 +72,11 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     admin_approved: ["Aprobación del laboratorio registrada", "El laboratorio aprobó su solicitud. Aún falta el aval de su docente o monitor."],
     rejected: ["Solicitud rechazada", "El laboratorio rechazó su solicitud de reserva."],
     expired: ["Solicitud vencida", "Su solicitud se canceló porque venció el plazo de aprobación."],
+    instructor_approved: ["Aval docente registrado", "Su docente o monitor dio el aval. Aún falta la aprobación del laboratorio."],
+    instructor_rejected: ["Solicitud rechazada", "Su docente o monitor rechazó su solicitud de reserva."],
   };
-  const review = event === "admin_approved" || event === "rejected" || event === "expired" ? reviewLabels[event] : undefined;
+
+  const review = event in reviewLabels ? reviewLabels[event as keyof typeof reviewLabels] : undefined;
   const headline = rescheduling
     ? rescheduling.pending ? "Cambió la franja de su reserva. La nueva franja está pendiente de aprobación." : "Su reserva quedó reprogramada."
     : review?.[1] ?? (confirmed

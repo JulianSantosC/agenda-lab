@@ -3,9 +3,12 @@ import { sql } from "kysely";
 import { EnqueueReservationEmailUseCase } from "../notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import { ReservationRepository } from "../reservations/persistence/reservation.repository";
 import type { ReservationTransaction } from "../reservations/persistence/reservation.repository";
-import { type ReviewDecision, ReviewRepository } from "./review.repository";
+import { type ReviewDecision, ReviewRepository, type ReviewScope } from "./review.repository";
 
 type Actor = { userId: string; role: string };
+
+const adminRoles = ["Administrador del laboratorio", "laboratory_admin"];
+const instructorRole = "Docente/Monitor";
 
 @Injectable()
 export class ReviewService {
@@ -13,21 +16,22 @@ export class ReviewService {
     private readonly email: EnqueueReservationEmailUseCase) {}
 
   laboratories(actor: Actor) {
-    this.requireRole(actor);
-    return this.reservations.transaction((transaction) => this.reviews.laboratories(transaction, actor.userId));
+    const scope = this.scope(actor);
+    return this.reservations.transaction((transaction) => this.reviews.laboratories(transaction, actor.userId, scope));
   }
 
   read(actor: Actor, laboratoryId: string, filter: { id: string } | { status: string }) {
     return this.reservations.transaction(async (transaction) => {
+      const scope = this.scope(actor);
       const schema = await this.requireLaboratory(transaction, actor, laboratoryId);
       const now = await this.reservations.clock(transaction);
-      const rows = await this.reviews.read(transaction, schema, { ...filter, now });
+      const rows = await this.reviews.read(transaction, schema, { ...filter, now }, scope);
       if ("id" in filter && !rows.length) throw new NotFoundException("No encontramos la solicitud.");
       await this.reviews.audit(transaction, schema, actor.userId,
-        "id" in filter ? "review.read" : `review.list_${filter.status}`, "id" in filter ? filter.id : null, now);
+        "id" in filter ? "review.read" : `review.list_${filter.status}`, "id" in filter ? filter.id : null, now, scope.entity);
       const results = rows.map(({ userId, currentRound: _currentRound, ...row }) => {
         const pending = ["pending_approval", "pending_training_approval"].includes(row.reservationStatus);
-        return { ...row, reservationStatus: pending && row.deadline <= now ? "expired" : row.reservationStatus };
+        return { ...row, followUpRemaining: scope.recipientId === null ? row.followUpRemaining : null, reservationStatus: pending && row.deadline <= now ? "expired" : row.reservationStatus };
       });
       return "id" in filter ? results[0] : results;
     });
@@ -35,12 +39,13 @@ export class ReviewService {
 
   decide(actor: Actor, laboratoryId: string, id: string, decision: ReviewDecision, reason: string | null) {
     return this.reservations.transaction(async (transaction) => {
+      const scope = this.scope(actor);
       const schema = await this.requireLaboratory(transaction, actor, laboratoryId);
-      const [initial] = await this.reviews.read(transaction, schema, { id });
+      const [initial] = await this.reviews.read(transaction, schema, { id }, scope);
       if (!initial) throw new NotFoundException("No encontramos la solicitud.");
       await this.reservations.lockStudent(transaction, initial.userId);
       await this.requireLaboratory(transaction, actor, laboratoryId, true);
-      const [review] = await this.reviews.read(transaction, schema, { id });
+      const [review] = await this.reviews.read(transaction, schema, { id }, scope);
       if (!review) throw new NotFoundException("No encontramos la solicitud.");
       const now = await this.reservations.clock(transaction);
       const status = decision === "approve" ? "approved" : "rejected";
@@ -57,13 +62,16 @@ export class ReviewService {
         throw new ConflictException("La solicitud tiene datos o revisiones incompatibles con la aprobación.");
       }
       const reservationStatus = await this.reviews.decide(transaction, schema, review, status, reason, actor.userId, now);
-      await this.reviews.audit(transaction, schema, actor.userId, `review.${status}`, id, now);
-      const event = status === "rejected" ? "rejected" : reservationStatus === "confirmed" ? "confirmed" : "admin_approved";
+      await this.reviews.audit(transaction, schema, actor.userId, `review.${status}`, id, now, scope.entity);
+      const instructor = scope.type === "instructor_endorsement";
       const messages = {
         rejected: `El laboratorio rechazó su solicitud de reserva. Motivo: ${reason}`,
+        instructor_rejected: `Su docente o monitor rechazó su solicitud de reserva. Motivo: ${reason}`,
         confirmed: "Su reserva quedó confirmada.",
         admin_approved: "El laboratorio aprobó su solicitud. Aún falta el aval de su docente o monitor.",
+        instructor_approved: "Su docente o monitor dio el aval. Aún falta la aprobación del laboratorio.",
       };
+      const event: keyof typeof messages = status === "rejected" ? (instructor ? "instructor_rejected" : "rejected") : reservationStatus === "confirmed" ? "confirmed" : (instructor ? "instructor_approved" : "admin_approved");
       await sql`insert into ${sql.table(`${schema}.notifications`)} (user_id, message, request_id, reservation_id)
         values (${review.userId}, ${messages[event]}, ${id}, ${review.reservationId})`.execute(transaction);
       await this.email.execute(transaction, { schema, reservationId: review.reservationId, event, reason });
@@ -71,16 +79,20 @@ export class ReviewService {
     });
   }
 
-  private requireRole(actor: Actor) {
-    if (!["Administrador del laboratorio", "laboratory_admin"].includes(actor.role)) {
-      throw new ForbiddenException("Esta operación está disponible para administradores de laboratorio.");
-    }
+  // The administrator resolves the admin approvals of their laboratory; an instructor or monitor
+  // resolves only the endorsements addressed to them (HU-51).
+  private scope(actor: Actor): ReviewScope {
+    if (adminRoles.includes(actor.role)) return { type: "admin_approval", recipientId: null, entity: "admin_review" };
+    if (actor.role === instructorRole) return { type: "instructor_endorsement", recipientId: actor.userId, entity: "instructor_review" };
+    throw new ForbiddenException("Esta operación está disponible para administradores de laboratorio y docentes o monitores.");
   }
 
   private async requireLaboratory(transaction: ReservationTransaction, actor: Actor, id: string, lock = false) {
-    this.requireRole(actor);
+    const scope = this.scope(actor);
     const lab = await this.reservations.laboratory(transaction, id, lock);
-    if (!lab || lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+    // The instructor's access is limited per request, by recipient, so any existing laboratory is accepted here.
+    const allowed = scope.recipientId === null ? lab?.admin_id === actor.userId : Boolean(lab);
+    if (!lab || !allowed) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
     return lab.schema_name;
   }
 }
