@@ -17,6 +17,8 @@ const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
   rejected: "rejected",
   expired: "expired",
   rescheduled: "confirmed",
+  instructor_approved: "pending_approval",
+  instructor_rejected: "rejected",
 };
 
 export interface EnqueueReservationEmailInput {
@@ -41,7 +43,7 @@ export class EnqueueReservationEmailUseCase {
     const snapshot = await this.outbox.loadReservationSnapshot(executor, input.schema, input.reservationId);
     if (!snapshot) throw new Error(`Reservation ${input.reservationId} does not exist.`);
     if (snapshot.status !== EXPECTED_STATUS[input.event] &&
-        !(input.event === "admin_approved" && snapshot.status === "pending_training_approval") &&
+        !((input.event === "admin_approved" || input.event === "instructor_approved") && snapshot.status === "pending_training_approval") &&
         !(input.event === "rescheduled" && snapshot.status === "pending_approval")) {
       throw new Error(`Reservation ${input.reservationId} is "${snapshot.status}", not ready for "${input.event}".`);
     }

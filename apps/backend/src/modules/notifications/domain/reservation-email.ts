@@ -1,4 +1,4 @@
-export const RESERVATION_EMAIL_EVENTS = ["confirmed", "cancelled_by_user", "cancelled_by_lab", "admin_approved", "rejected", "expired", "rescheduled"] as const;
+export const RESERVATION_EMAIL_EVENTS = ["confirmed", "cancelled_by_user", "cancelled_by_lab", "admin_approved", "rejected", "expired", "rescheduled", "instructor_approved", "instructor_rejected"] as const;
 
 export type ReservationEmailEvent = (typeof RESERVATION_EMAIL_EVENTS)[number];
 
