@@ -1,5 +1,6 @@
 import { Controller, Get, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOkResponse, ApiProperty, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { PracticeDecisionResponse } from "../../attendance/transport/practice-decision.response";
 import { InstructorAccessGuard, type InstitutionalRequest, StudentAccessGuard } from "../../identity/transport/student-access.guard";
 import { ReservationService } from "../domain/reservation.service";
 import { cancellationTypes, type CancellationType } from "../persistence/reservation.repository";
@@ -33,6 +34,9 @@ export class OwnReservationResponse {
 
   @ApiProperty({ type: String, nullable: true })
   outcomeReason!: string | null;
+
+  @ApiProperty({ type: PracticeDecisionResponse, nullable: true })
+  practiceDecision!: PracticeDecisionResponse | null;
 
   @ApiProperty({ type: Number, nullable: true })
   attendees!: number | null;

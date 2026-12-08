@@ -300,16 +300,16 @@
 }
 
 .catalog-main input[aria-invalid="true"] { border: 2px solid var(--error); }
-.waitlist-preference { min-width: 0; max-width: 32rem; margin: 16px 0; padding: 0; border: 0; }
-.waitlist-preference legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
-.waitlist-preference label {
+.radio-options { min-width: 0; max-width: 32rem; margin: 16px 0; padding: 0; border: 0; }
+.radio-options legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.radio-options label {
   display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 8px;
   padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
 }
-.waitlist-preference label:has(input:checked) { border-color: var(--brand); background: var(--selected); }
-.waitlist-preference label:has(input:disabled) { cursor: default; }
-.waitlist-preference input[type="radio"] {
-  flex: 0 0 20px; width: 20px; height: 20px; margin: 0; accent-color: var(--brand);
+.radio-options label:has(input:checked) { border-color: var(--brand); background: var(--selected); }
+.radio-options label:has(input:disabled) { cursor: default; }
+.radio-options input[type="radio"] {
+  flex: 0 0 20px; width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--brand);
 }
 .form-error { color: var(--error); }
 

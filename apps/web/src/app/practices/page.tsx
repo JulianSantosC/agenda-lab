@@ -8,6 +8,7 @@ import { formatReservationDate, formatReservationTimeRange } from "../catalog/re
 import { useCatalogData } from "../catalog/use-catalog-data";
 import { CancellationDialog, type CancellationResult } from "../reservations/cancellation-dialog";
 import { reservationStatuses } from "../reservations/reservation-status";
+import { PracticeDecisionStatus, type PracticeDecision } from "../reservations/practice-decision";
 
 interface Practice {
   id: string;
@@ -22,6 +23,7 @@ interface Practice {
   revision: number;
   canCancel: boolean;
   outcomeReason: string | null;
+  practiceDecision?: PracticeDecision | null;
   cancellationType: CancellationResult["cancellationType"] | null;
 }
 
@@ -103,7 +105,8 @@ function Practices() {
                     <td role="cell"><span className="practices-mobile-label">Asistentes declarados</span>{practice.attendees ?? "Sin registrar"}</td>
                     <td role="cell"><span className={`badge reservation-status ${status?.tone ?? "neutral"}`}>
                       {late ? "Cancelada · Tardía" : status?.label ?? "Estado sin clasificar"}
-                    </span>{practice.outcomeReason && <p className="catalog-muted">Motivo: {practice.outcomeReason}</p>}</td>
+                    </span>{practice.outcomeReason && <p className="catalog-muted">Motivo: {practice.outcomeReason}</p>}
+                    {practice.practiceDecision && <PracticeDecisionStatus decision={practice.practiceDecision} />}</td>
                     <td role="cell">{practice.canCancel && !result && <button type="button" className="catalog-button secondary"
                       onClick={(event) => { trigger.current = event.currentTarget; setSelected(practice); }}>Cancelar
                       <span className="catalog-visually-hidden"> práctica de {practice.activityName}</span>

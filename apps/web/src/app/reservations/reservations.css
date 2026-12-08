@@ -173,3 +173,5 @@
 .own-waitlists { margin-top: 32px; }
 .own-waitlists h3 { margin: 0; }
 .own-waitlists .reservation-details dd { margin-inline-start: 0; }
+.practice-decision { margin-block-start: 8px; overflow-wrap: anywhere; }
+.practice-decision p { margin: 4px 0; }

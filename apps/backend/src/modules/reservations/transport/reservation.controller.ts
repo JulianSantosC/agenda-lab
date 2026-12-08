@@ -5,6 +5,7 @@ import {
 import { Transform } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
+import { PracticeDecisionResponse } from "../../attendance/transport/practice-decision.response";
 import {
   BookingAccessGuard, InstitutionalAccessGuard, type InstitutionalRequest,
 } from "../../identity/transport/student-access.guard";
@@ -128,6 +129,9 @@ class ReservationReceiptResponse extends OmitType(ReservationEvaluationResponse,
 
   @ApiProperty({ type: String, nullable: true })
   outcomeReason!: string | null;
+
+  @ApiPropertyOptional({ type: PracticeDecisionResponse, nullable: true })
+  practiceDecision?: PracticeDecisionResponse | null;
 }
 
 export function validateIds(...ids: string[]) {
