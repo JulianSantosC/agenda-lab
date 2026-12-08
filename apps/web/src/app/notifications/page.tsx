@@ -10,6 +10,7 @@ interface Notification {
   id: string;
   laboratoryId: string;
   reservationId: string | null;
+  isGroup?: boolean;
   createdAt: string;
   message: string;
 }
@@ -24,7 +25,9 @@ export default function NotificationsPage() {
           <li key={`${notice.laboratoryId}-${notice.id}`} className="catalog-card own-reservation">
             <time dateTime={notice.createdAt}>{formatDateTime(notice.createdAt)}</time>
             <p>{notice.message}</p>
-            {notice.reservationId && <Link href={`/reservations?laboratoryId=${notice.laboratoryId}&reservationId=${notice.reservationId}`}>Ver en Mis reservas</Link>}
+            {notice.reservationId && <Link href={`/${notice.isGroup ? "practices" : "reservations"}?laboratoryId=${notice.laboratoryId}&reservationId=${notice.reservationId}`}>
+              {notice.isGroup ? "Ver en Mis prácticas" : "Ver en Mis reservas"}
+            </Link>}
           </li>
         ))}</ul>}
   </>;

@@ -1,7 +1,15 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
+const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
+const fixture = fixturePath
+  ? JSON.parse(readFileSync(fixturePath, "utf8")) as { administratorToken?: string; tokens: string[] }
+  : undefined;
+
 for (const width of [360, 1366]) {
-  test(`records a rejection and opens the owner's reservation at ${width}px`, async ({ page }, testInfo) => {
+  test(`records a rejection and opens the owner's reservation at ${width}px`, async ({ context, page, baseURL }, testInfo) => {
+    test.skip(!fixture?.administratorToken, "Use the PostgreSQL-backed administrator session.");
+    await context.addCookies([{ name: "agenda_lab_session", value: fixture!.administratorToken!, url: baseURL!, httpOnly: true }]);
     await page.setViewportSize({ width, height: 900 });
     const review = {
       id: "1", reservationId: "4", activity: "Impresión 3D", applicant: "Laura Gómez", attendees: 2,
@@ -57,8 +65,9 @@ for (const width of [360, 1366]) {
     await page.getByRole("button", { name: "Resueltas" }).click();
     await expect(page.getByText("Motivo: Equipo en mantenimiento.")).toBeVisible();
     await page.getByRole("button", { name: "Alto contraste" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-catalog-high-contrast", "");
+    await expect(page.locator("html")).toHaveAttribute("data-high-contrast", "");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await context.addCookies([{ name: "agenda_lab_session", value: fixture!.tokens[0], url: baseURL!, httpOnly: true }]);
     await page.goto("/notifications");
     await page.getByRole("link", { name: "Ver en Mis reservas" }).click();
     await expect(page.getByRole("tab", { name: "Pasadas (1)" })).toHaveAttribute("aria-selected", "true");

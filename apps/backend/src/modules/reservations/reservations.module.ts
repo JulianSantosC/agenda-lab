@@ -5,13 +5,14 @@ import { NotificationsModule } from "../notifications/notifications.module";
 import { SchedulingModule } from "../scheduling/scheduling.module";
 import { ReservationService } from "./domain/reservation.service";
 import { ReservationRepository } from "./persistence/reservation.repository";
+import { AgendaController } from "./transport/agenda.controller";
 import { OwnReservationsController } from "./transport/own-reservations.controller";
 import { ReschedulingController } from "./transport/rescheduling.controller";
 import { ReservationController } from "./transport/reservation.controller";
 
 @Module({
   imports: [DatabaseModule, IdentityModule, SchedulingModule, NotificationsModule],
-  controllers: [ReservationController, OwnReservationsController, ReschedulingController],
+  controllers: [ReservationController, OwnReservationsController, ReschedulingController, AgendaController],
   providers: [ReservationService, ReservationRepository],
   exports: [ReservationService, ReservationRepository],
 })

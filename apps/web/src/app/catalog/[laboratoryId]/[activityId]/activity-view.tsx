@@ -53,7 +53,9 @@ export function ActivityView({ laboratoryId, activityId, today }: {
           <p>{activitySummary(activity)}</p>
           <p>{activity.guided ? "Práctica guiada" : "Práctica autónoma"}</p>
           <ActivityRequirements activity={activity} />
-          <Link className="catalog-button" href={`${activityPath(activity)}/availability`}>Ver franjas disponibles</Link>
+          <Link className="catalog-button" href={`${activityPath(activity)}/availability`}>
+            {activity.bookingForGroup ? "Reservar para un grupo" : "Ver franjas disponibles"}
+          </Link>
         </aside>
       </div>
     </>

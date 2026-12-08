@@ -104,6 +104,6 @@ for (const width of [360, 1366]) {
 test("does not render activities without an institutional session", async ({ page }) => {
   test.skip(!fixture, "Set AVAILABILITY_STUDENT_FIXTURE for the PostgreSQL-backed journey.");
   await page.goto("/catalog");
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Debes iniciar sesión para continuar.");
+  await expect(page).toHaveURL("/");
   await expect(page.getByRole("article")).toHaveCount(0);
 });

@@ -6,6 +6,7 @@ interface Notification {
   id: string;
   laboratoryId: string;
   reservationId: string | null;
+  isGroup: boolean;
   message: string;
   createdAt: Date;
   isRead: boolean;
@@ -23,10 +24,14 @@ export class NotificationRepository {
       const notifications: Notification[] = [];
       for (const { id, schema_name: schema } of laboratories) {
         const { rows } = await sql<Notification>`
-          select id::text, ${id}::text as "laboratoryId", reservation_id::text as "reservationId",
-            message, is_read as "isRead", created_at as "createdAt"
-          from ${sql.table(`${schema}.notifications`)} where user_id = ${userId}
-          order by created_at desc, id desc limit 100
+          select notice.id::text, ${id}::text as "laboratoryId", notice.reservation_id::text as "reservationId",
+            notice.message, notice.is_read as "isRead", notice.created_at as "createdAt",
+            coalesce(reservation.type = 'teaching_practice', false) as "isGroup"
+          from ${sql.table(`${schema}.notifications`)} notice
+          left join ${sql.table(`${schema}.reservations`)} reservation
+            on reservation.id = notice.reservation_id and reservation.user_id = notice.user_id
+          where notice.user_id = ${userId}
+          order by notice.created_at desc, notice.id desc limit 100
         `.execute(transaction);
         notifications.push(...rows);
         await sql`insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, result)

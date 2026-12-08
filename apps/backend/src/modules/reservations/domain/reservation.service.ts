@@ -1,16 +1,20 @@
 import { createHash, randomBytes } from "node:crypto";
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
+import { INSTRUCTOR_ROLE_NAME, isLaboratoryAdmin, STUDENT_ROLE_NAME, type InstitutionalActor } from "../../identity/domain/services/user-identity.service";
 import {
   type CancellationType, type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
-  ReservationRepository,
+  type ReschedulingCause, ReservationRepository,
 } from "../persistence/reservation.repository";
 
 const minute = 60_000;
 const hour = 60 * minute;
 const defaultCancellationNotice = 24 * hour;
 const pendingApproval = ["pending_approval", "pending_training_approval"];
+const bogotaDate = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "long" });
+const bogotaTime = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", timeStyle: "short" });
+type Actor = InstitutionalActor;
 
 interface CancellationCandidate {
   status: string;
@@ -45,10 +49,12 @@ type ReschedulingResult = ReservationSummary & {
   status: "confirmed" | "pending_approval";
   rescheduleType: "on_time" | "late";
   approvalExpiresAt: Date | null;
+  cause?: ReschedulingCause;
 };
 
-function canReschedule(source: Pick<OwnReservation, "status" | "startsAt" | "attendees">, now: Date) {
-  return source.status === "confirmed" && source.startsAt > now && source.attendees !== null;
+function canReschedule(source: Pick<OwnReservation, "status" | "startsAt" | "attendees">, now: Date, administrative = false) {
+  return source.startsAt > now && source.attendees !== null &&
+    (source.status === "confirmed" || (administrative && pendingApproval.includes(source.status)));
 }
 
 function reschedulingDeadline(source: Pick<OwnReservation, "startsAt" | "rescheduleDeadline">) {
@@ -60,27 +66,31 @@ export class ReservationService {
   constructor(private readonly reservations: ReservationRepository, private readonly availability: AvailabilityRepository,
     private readonly email: EnqueueReservationEmailUseCase) {}
 
-  evaluate(laboratoryId: string, userId: string, input: ReservationInput) {
+  evaluate(laboratoryId: string, actor: Actor, input: ReservationInput) {
+    const booking = this.bookingInput(actor, input);
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      return (await this.validate(transaction, lab, userId, input)).summary;
+      return (await this.validate(transaction, lab, actor.userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME })).summary;
     });
   }
 
-  create(laboratoryId: string, userId: string, input: ReservationInput, operationId: string) {
+  create(laboratoryId: string, actor: Actor, input: ReservationInput, operationId: string) {
+    const booking = this.bookingInput(actor, input);
+    const { userId } = actor;
     return this.reservations.transaction(async (transaction) => {
       await this.reservations.lockStudent(transaction, userId);
       const lab = await this.requireLaboratory(transaction, laboratoryId, true);
       const schema = lab.schema_name;
-      const payload = JSON.stringify([input.activityId, input.timeSlotId, input.attendees]);
+      const identity = [booking.activityId, booking.timeSlotId, booking.attendees];
+      const payload = JSON.stringify(booking.courseGroup ? [...identity, booking.courseGroup] : identity);
       const existing = await this.reservations.find(transaction, lab, { operationId, userId });
       if (existing) {
-        const { operationPayload, revision: _revision, ...receipt } = existing;
-        if (operationPayload !== payload) throw new ConflictException("Esta operación ya se usó con otros datos.");
+        if (existing.operationPayload !== payload) throw new ConflictException("Esta operación ya se usó con otros datos.");
+        const receipt = this.publicReceipt(existing);
         await this.reservations.audit(transaction, schema, userId, receipt.id, "reservation.read");
         return { receipt, created: false };
       }
-      const { summary, recipients } = await this.validate(transaction, lab, userId, input);
+      const { summary, recipients } = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
       const now = await this.reservations.clock(transaction);
       if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
       const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
@@ -92,7 +102,7 @@ export class ReservationService {
       await this.reservations.audit(transaction, schema, userId, id, "reservation.created");
       return { created: true, receipt: {
         ...summary, id, reference, status: expires ? "pending_approval" : "confirmed",
-        requestedAt: now, confirmedAt: expires ? null : now, approvalExpiresAt: expires,
+        requestedAt: now, confirmedAt: expires ? null : now, approvalExpiresAt: expires, outcomeReason: null,
       } };
     });
   }
@@ -100,26 +110,27 @@ export class ReservationService {
   get(laboratoryId: string, actor: { userId: string; role: string }, locator: { id: string } | { operationId: string }) {
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      const isLaboratoryAdmin = actor.role === "Administrador del laboratorio" || actor.role === "laboratory_admin";
-      const ownsLaboratory = isLaboratoryAdmin && actor.userId === lab.admin_id;
+      const ownsLaboratory = isLaboratoryAdmin(actor.role) && actor.userId === lab.admin_id;
       const filter = "id" in locator
         ? { id: locator.id, userId: ownsLaboratory ? undefined : actor.userId }
         : { operationId: locator.operationId, userId: actor.userId };
       const row = await this.reservations.find(transaction, lab, filter);
-      if (!row) throw new NotFoundException("No encontramos la reserva.");
-      const { operationPayload: _payload, revision: _revision, ...receipt } = row;
+      if (!row || ("operationId" in locator && actor.role === INSTRUCTOR_ROLE_NAME && row.reservationType !== "teaching_practice")) {
+        throw new NotFoundException("No encontramos la reserva.");
+      }
+      const receipt = this.publicReceipt(row);
       await this.reservations.audit(transaction, lab.schema_name, actor.userId, receipt.id, "reservation.read");
       return receipt;
     });
   }
 
-  async listOwn(userId: string) {
-    const { asOf, reservations } = await this.reservations.listOwn(userId);
+  async listOwn(userId: string, groupsOnly = false) {
+    const { asOf, reservations } = await this.reservations.listOwn(userId, groupsOnly);
     const upcoming: OwnReservationItem[] = [];
     const past: OwnReservationItem[] = [];
     for (const reservation of reservations) {
       const { endsAt } = reservation;
-      const movable = canReschedule(reservation, asOf);
+      const movable = !groupsOnly && canReschedule(reservation, asOf);
       const rescheduleDeadline = movable ? reschedulingDeadline(reservation) : reservation.rescheduleDeadline;
       const eligible = canCancel(reservation, asOf);
       const cancellationDeadline = eligible
@@ -141,22 +152,23 @@ export class ReservationService {
     return { upcoming, past };
   }
 
-  previewCancellation(laboratoryId: string, id: string, userId: string) {
+  previewCancellation(laboratoryId: string, id: string, actor: Actor) {
     return this.reservations.transaction(async (transaction) => {
       const schema = (await this.requireLaboratory(transaction, laboratoryId)).schema_name;
-      const reservation = await this.requireOwnCancellation(transaction, schema, id, userId);
+      const reservation = await this.requireOwnCancellation(transaction, schema, id, actor);
       const now = await this.reservations.clock(transaction);
       this.checkCancellation(reservation, now);
-      await this.reservations.audit(transaction, schema, userId, id, "reservation.cancellation_preview");
+      await this.reservations.audit(transaction, schema, actor.userId, id, "reservation.cancellation_preview");
       return { ...describeCancellation(reservation, now), revision: reservation.revision };
     });
   }
 
-  cancel(laboratoryId: string, id: string, userId: string, expectedCancellationType: CancellationType, expectedRevision?: number) {
+  cancel(laboratoryId: string, id: string, actor: Actor, expectedCancellationType: CancellationType, expectedRevision?: number) {
+    const { userId } = actor;
     return this.reservations.transaction(async (transaction) => {
       await this.reservations.lockStudent(transaction, userId);
       const schema = (await this.requireLaboratory(transaction, laboratoryId, true)).schema_name;
-      const reservation = await this.requireOwnCancellation(transaction, schema, id, userId);
+      const reservation = await this.requireOwnCancellation(transaction, schema, id, actor);
       if (expectedRevision !== undefined && reservation.revision !== expectedRevision) {
         throw new ConflictException("La reserva cambió de franja. Revise el horario antes de cancelar.");
       }
@@ -185,126 +197,221 @@ export class ReservationService {
     });
   }
 
-  reschedulingAvailability(laboratoryId: string, id: string, userId: string, from: Date, to: Date) {
+  agenda(laboratoryId: string, actor: Actor, date: string) {
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      const source = await this.requireOwnReservation(transaction, lab, id, userId);
+      this.requireAdministrator(actor, lab);
       const now = await this.reservations.clock(transaction);
-      this.checkRescheduling(source, now);
+      const rows = await this.reservations.listAgenda(transaction, lab, laboratoryId, date, now, actor.userId);
+      return rows.map((reservation) => ({
+        ...reservation, canCancel: canCancel(reservation, now), canReschedule: canReschedule(reservation, now, true),
+      }));
+    });
+  }
+
+  cancelAdministratively(laboratoryId: string, id: string, actor: Actor, expectedRevision: number, reason: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      this.requireAdministrator(actor, lab);
+      const initial = await this.requireReservation(transaction, lab, id, actor);
+      await this.reservations.lockStudent(transaction, initial.ownerId);
+      const locked = await this.requireLaboratory(transaction, laboratoryId, true);
+      this.requireAdministrator(actor, locked);
+      const schema = locked.schema_name;
+      const reservation = await this.reservations.findCancellation(transaction, schema, id);
+      if (!reservation) throw new NotFoundException("No encontramos la reserva.");
+      if (reservation.revision !== expectedRevision) {
+        throw new ConflictException("La reserva cambió de franja. Revise el horario antes de cancelar.");
+      }
+      const status = "cancelled_by_lab" as const;
+      if (reservation.status === status && reservation.cancelledAt && reservation.reason === reason) {
+        return { id, status, cancelledAt: reservation.cancelledAt, reason };
+      }
+      const now = await this.reservations.clock(transaction);
+      this.checkCancellation(reservation, now);
+      await this.reservations.recordAdministrativeCancellation(transaction, schema, id, actor.userId, expectedRevision, reason, now);
+      await this.reservations.notify(transaction, schema, initial.ownerId, id, `El laboratorio canceló su reserva. Motivo: ${reason}`, now);
+      await this.email.execute(transaction, { schema, reservationId: id, event: status, reason,
+        includeCalendar: reservation.status === "confirmed" });
+      return { id, status, cancelledAt: now, reason };
+    });
+  }
+
+  reschedulingAvailability(laboratoryId: string, id: string, actor: Actor, from: Date, to: Date) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      const source = await this.requireReservation(transaction, lab, id, actor);
+      const now = await this.reservations.clock(transaction);
+      this.checkRescheduling(source, now, isLaboratoryAdmin(actor.role));
       const input = { activityId: source.activityId, timeSlotId: source.timeSlotId, attendees: source.attendees! };
-      const current = await this.reservations.slot(transaction, lab.schema_name, input, userId);
+      const group = source.reservationType === "teaching_practice";
+      const current = await this.reservations.slot(transaction, lab.schema_name, input, source.ownerId);
       if (!current || current.requiresTraining || current.training || lab.status !== "active" ||
-          (current.instructorEndorsement && !current.instructorId)) return { slots: [] };
+          (!group && current.instructorEndorsement && !current.instructorId)) return { slots: [] };
       const candidates = await this.availability.findSlots(transaction, lab, { ...input, from, to }, now, undefined, source);
       const slots = [];
       const dailyCounts = new Map<string, number>();
       for (const { localDate, ...slot } of candidates) {
         if (slot.startsAt >= to) break;
         let count = dailyCounts.get(localDate);
-        if (count === undefined) {
-          count = await this.reservations.dailyCount(transaction, lab.schema_name, userId, localDate, now, id);
+        if (source.ownerRole === STUDENT_ROLE_NAME && count === undefined) {
+          count = await this.reservations.dailyCount(transaction, lab.schema_name, source.ownerId, localDate, now, id);
           dailyCounts.set(localDate, count);
         }
-        if (count >= lab.daily_limit || await this.reservations.hasOverlap(transaction, userId, localDate,
+        if ((count !== undefined && count >= lab.daily_limit) || await this.reservations.hasOverlap(transaction, source.ownerId, localDate,
           slot.startsAt, slot.endsAt, now, { schema: lab.schema_name, id })) continue;
         slots.push(slot);
       }
-      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.rescheduling_availability");
+      await this.reservations.audit(transaction, lab.schema_name, actor.userId, id, "reservation.rescheduling_availability");
       return { slots };
     });
   }
 
-  previewRescheduling(laboratoryId: string, id: string, userId: string, timeSlotId: string) {
+  previewRescheduling(laboratoryId: string, id: string, actor: Actor, timeSlotId: string, cause?: ReschedulingCause) {
+    this.checkCause(actor, cause);
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      const source = await this.requireOwnReservation(transaction, lab, id, userId);
-      const { preview } = await this.evaluateRescheduling(transaction, lab, userId, source, timeSlotId);
-      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.rescheduling_preview");
+      const source = await this.requireReservation(transaction, lab, id, actor);
+      const { preview } = await this.evaluateRescheduling(transaction, lab, source, timeSlotId, cause);
+      await this.reservations.audit(transaction, lab.schema_name, actor.userId, id, "reservation.rescheduling_preview");
       return preview;
     });
   }
 
-  reschedule(laboratoryId: string, id: string, userId: string, timeSlotId: string, operationId: string, previewToken: string) {
+  reschedule(laboratoryId: string, id: string, actor: Actor, timeSlotId: string, operationId: string, previewToken: string,
+    cause?: ReschedulingCause) {
+    this.checkCause(actor, cause);
     return this.reservations.transaction(async (transaction) => {
-      await this.reservations.lockStudent(transaction, userId);
+      const initialLab = await this.requireLaboratory(transaction, laboratoryId);
+      const initial = await this.requireReservation(transaction, initialLab, id, actor);
+      await this.reservations.lockStudent(transaction, initial.ownerId);
       const lab = await this.requireLaboratory(transaction, laboratoryId, true);
       const schema = lab.schema_name;
-      const source = await this.requireOwnReservation(transaction, lab, id, userId);
+      const source = await this.requireReservation(transaction, lab, id, actor);
       const stored = await this.reservations.findRescheduling<ReschedulingResult>(transaction, schema, id, operationId);
       if (stored) {
-        if (stored.previewToken !== previewToken || stored.targetSlotId !== timeSlotId) {
+        if (stored.actorId !== actor.userId || stored.previewToken !== previewToken || stored.targetSlotId !== timeSlotId ||
+            stored.result.cause !== cause) {
           throw new ConflictException("Esta operación ya se usó con otros datos.");
         }
         return stored.result;
       }
-      const { preview, recipients } = await this.evaluateRescheduling(transaction, lab, userId, source, timeSlotId);
+      const { preview, recipients } = await this.evaluateRescheduling(transaction, lab, source, timeSlotId, cause);
       const now = await this.reservations.clock(transaction);
-      this.checkRescheduling(source, now);
+      this.checkRescheduling(source, now, Boolean(cause));
       const { summary } = preview;
       if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
-      const late = now > preview.rescheduleDeadline;
+      const late = this.isLateRescheduling(source, now, cause);
       if (previewToken !== preview.previewToken || late !== (preview.rescheduleType === "late")) {
         throw new ConflictException({ code: "rescheduling_preview_changed",
           message: "Cambió el horario, el plazo o las revisiones. Revise la información y confirme de nuevo." });
       }
       const revision = source.revision + 1;
-      const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
+      const priorExpiry = pendingApproval.includes(source.status) ? source.approvalDeadline.getTime() : now.getTime() + 24 * hour;
+      const expires = summary.reviews.length ? new Date(Math.min(priorExpiry, summary.startsAt.getTime())) : null;
       const result: ReschedulingResult = { ...summary, id, revision, reference: source.reference,
-        rescheduleType: preview.rescheduleType, status: expires ? "pending_approval" : "confirmed", approvalExpiresAt: expires };
+        rescheduleType: preview.rescheduleType, status: expires ? "pending_approval" : "confirmed", approvalExpiresAt: expires,
+        ...(cause && { cause }) };
       await this.reservations.recordRescheduling(transaction, schema, source, summary,
-        { id: operationId, result, previewToken }, userId, revision, now, expires, late);
+        { id: operationId, result, previewToken }, actor.userId, revision, now, expires, late, cause);
       for (const review of summary.reviews) {
         await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
       }
-      await this.email.execute(transaction, { schema, reservationId: id, event: "rescheduled",
+      const reason = cause === "laboratory" ? "Necesidad del laboratorio" : cause === "requester" ? "Solicitud de la persona responsable" : undefined;
+      if (reason) {
+        const timeRange = bogotaTime.formatRange(summary.startsAt, summary.endsAt);
+        const message = `El laboratorio cambió su reserva para el ${bogotaDate.format(summary.startsAt)}, ${timeRange}. Motivo: ${reason}.`;
+        const outcome = expires ? " La franja quedó pendiente de aprobación." : "";
+        const warning = late ? " La reprogramación fue tardía y cuenta como incumplimiento." : "";
+        await this.reservations.notify(transaction, schema, source.ownerId, id, message + outcome + warning, now);
+      }
+      await this.email.execute(transaction, { schema, reservationId: id, event: "rescheduled", reason,
+        includeCalendar: !expires || source.status === "confirmed",
         rescheduling: { late, previousStartsAt: source.startsAt.toISOString(), previousEndsAt: source.endsAt.toISOString() } });
       return result;
     });
   }
 
-  recoverRescheduling(laboratoryId: string, id: string, userId: string, operationId: string) {
+  recoverRescheduling(laboratoryId: string, id: string, actor: Actor, operationId: string) {
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      await this.requireOwnReservation(transaction, lab, id, userId);
+      await this.requireReservation(transaction, lab, id, actor);
       const stored = await this.reservations.findRescheduling<ReschedulingResult>(transaction, lab.schema_name, id, operationId);
-      if (!stored) throw new NotFoundException("No encontramos la reprogramación.");
-      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.rescheduling_read");
+      if (!stored || stored.actorId !== actor.userId) throw new NotFoundException("No encontramos la reprogramación.");
+      await this.reservations.audit(transaction, lab.schema_name, actor.userId, id, "reservation.rescheduling_read");
       return stored.result;
     });
   }
 
-  private async requireOwnReservation(transaction: ReservationTransaction, lab: Laboratory, id: string, userId: string) {
-    const source = await this.reservations.find(transaction, lab, { id, userId });
+  private async requireReservation(transaction: ReservationTransaction, lab: Laboratory, id: string, actor: Actor) {
+    const administrative = isLaboratoryAdmin(actor.role);
+    if (administrative) this.requireAdministrator(actor, lab);
+    else if (actor.role !== STUDENT_ROLE_NAME) throw new ForbiddenException("Su rol no permite reprogramar esta reserva.");
+    const source = await this.reservations.find(transaction, lab, { id, userId: administrative ? undefined : actor.userId });
     if (!source) throw new NotFoundException("No encontramos la reserva.");
     return source;
   }
 
-  private checkRescheduling(source: ReschedulingSource, now: Date) {
-    if (!canReschedule(source, now)) {
+  private checkRescheduling(source: ReschedulingSource, now: Date, administrative: boolean) {
+    if (!canReschedule(source, now, administrative) || (pendingApproval.includes(source.status) && source.approvalDeadline <= now)) {
       throw new ConflictException("Esta reserva ya no se puede reprogramar. Revise su estado, su horario y el número de asistentes.");
     }
   }
 
-  private async evaluateRescheduling(transaction: ReservationTransaction, lab: Laboratory, userId: string,
-    source: ReschedulingSource, timeSlotId: string) {
+  private async evaluateRescheduling(transaction: ReservationTransaction, lab: Laboratory,
+    source: ReschedulingSource, timeSlotId: string, cause?: ReschedulingCause) {
     const now = await this.reservations.clock(transaction);
-    this.checkRescheduling(source, now);
+    this.checkRescheduling(source, now, Boolean(cause));
     if (timeSlotId === source.timeSlotId) throw new ConflictException("Elija una franja distinta a la actual.");
-    const { summary, recipients } = await this.validate(transaction, lab, userId,
-      { activityId: source.activityId, timeSlotId, attendees: source.attendees! }, source, now);
+    const { summary, recipients } = await this.validate(transaction, lab, source.ownerId,
+      { activityId: source.activityId, timeSlotId, attendees: source.attendees!, courseGroup: source.courseGroup },
+      { exclude: source, asOf: now, group: source.reservationType === "teaching_practice",
+        enforceDailyLimit: source.ownerRole === STUDENT_ROLE_NAME });
     const rescheduleDeadline = reschedulingDeadline(source);
-    const rescheduleType = now > rescheduleDeadline ? "late" as const : "on_time" as const;
+    const rescheduleType = this.isLateRescheduling(source, now, cause) ? "late" as const : "on_time" as const;
     const previous = { startsAt: source.startsAt, endsAt: source.endsAt };
     const previewToken = createHash("sha256").update(JSON.stringify([
-      lab.schema_name, source.id, source.revision, previous, summary, rescheduleDeadline, rescheduleType, recipients,
+      lab.schema_name, source.id, source.revision, source.status, source.approvalDeadline, previous, summary,
+      rescheduleDeadline, rescheduleType, recipients, cause,
     ])).digest("hex");
-    return { preview: { previous, summary, rescheduleDeadline, rescheduleType, previewToken }, recipients };
+    return { preview: { previous, summary, rescheduleDeadline, rescheduleType, previewToken, ...(cause && { cause }) }, recipients };
   }
 
-  private async requireOwnCancellation(transaction: ReservationTransaction, schema: string, id: string, userId: string) {
-    const row = await this.reservations.findOwnCancellation(transaction, schema, id, userId);
+  private async requireOwnCancellation(transaction: ReservationTransaction, schema: string, id: string, actor: Actor) {
+    const row = await this.reservations.findCancellation(transaction, schema, id, actor.userId, actor.role === INSTRUCTOR_ROLE_NAME);
     if (!row) throw new NotFoundException("No encontramos la reserva.");
     return row;
+  }
+
+  private requireAdministrator(actor: Actor, lab: Laboratory) {
+    if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite administrar esta reserva.");
+    if (lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+  }
+
+  private checkCause(actor: Actor, cause?: ReschedulingCause) {
+    if (isLaboratoryAdmin(actor.role) && !cause) throw new BadRequestException("Seleccione la causa del cambio.");
+    if (!isLaboratoryAdmin(actor.role) && cause) throw new BadRequestException("La causa solo se registra desde la agenda del laboratorio.");
+  }
+
+  private isLateRescheduling(source: ReschedulingSource, now: Date, cause?: ReschedulingCause) {
+    return (!cause || (cause === "requester" && source.ownerRole === STUDENT_ROLE_NAME)) && now > reschedulingDeadline(source);
+  }
+
+  private bookingInput(actor: Actor, input: ReservationInput): ReservationInput {
+    const courseGroup = input.courseGroup?.trim() || null;
+    if (actor.role === INSTRUCTOR_ROLE_NAME && !courseGroup) {
+      throw new BadRequestException("Ingrese el curso o grupo.");
+    }
+    if (actor.role !== INSTRUCTOR_ROLE_NAME && courseGroup) {
+      throw new ForbiddenException("Solo docentes y monitores pueden reservar para un grupo de curso.");
+    }
+    return { ...input, courseGroup };
+  }
+
+  private publicReceipt(row: ReschedulingSource) {
+    const { operationPayload: _payload, revision: _revision, ownerId: _ownerId, ownerRole: _ownerRole,
+      reservationType: _type, approvalDeadline: _deadline, ...receipt } = row;
+    return receipt;
   }
 
   private checkCancellation(reservation: CancellationCandidate & { approvalDeadline: Date }, now: Date) {
@@ -328,7 +435,9 @@ export class ReservationService {
   }
 
   private async validate(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput,
-    exclude?: { id: string; timeSlotId: string }, asOf?: Date) {
+    { exclude, asOf, group, enforceDailyLimit = !group }: {
+      exclude?: { id: string; timeSlotId: string }; asOf?: Date; group: boolean; enforceDailyLimit?: boolean;
+    }) {
     const now = asOf ?? await this.reservations.clock(transaction);
     const schema = lab.schema_name;
     const slot = await this.reservations.slot(transaction, schema, input, userId);
@@ -340,16 +449,20 @@ export class ReservationService {
       throw new BadRequestException(`Ingrese un número entero entre ${slot.min} y ${slot.max} asistentes.`);
     }
     const [open] = lab.status === "active" && lab.max_capacity > 0
-      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt }, now, input.timeSlotId, exclude)
+      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt },
+        now, input.timeSlotId, exclude, group)
       : [];
     if (!open) throw new ConflictException("La franja ya no está disponible. Elija otra franja o cambie el número de asistentes.");
+    if (open.availableAttendees < input.attendees) {
+      throw new ConflictException({ code: "group_capacity_unavailable", message: "No hay cupo para su grupo en esta franja." });
+    }
     if (await this.reservations.hasOverlap(transaction, userId, slot.date, slot.startsAt, slot.endsAt, now, exclude && { schema, id: exclude.id })) {
       throw new ConflictException("Ya tiene una reserva activa que se cruza con esta franja. Elija otra franja.");
     }
-    if (await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id) >= lab.daily_limit) {
+    if (enforceDailyLimit && await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id) >= lab.daily_limit) {
       throw new ConflictException("Ya alcanzó su límite de reservas para ese día en este laboratorio. Elija otro día.");
     }
-    if (slot.instructorEndorsement && !slot.instructorId) {
+    if (!group && slot.instructorEndorsement && !slot.instructorId) {
       throw new ConflictException("La actividad requiere aval, pero aún no tiene un docente o monitor asignado.");
     }
     const summary: ReservationSummary = {
@@ -359,7 +472,7 @@ export class ReservationService {
       reviews: [],
     };
     if (slot.adminApproval) summary.reviews.push("admin_approval");
-    if (slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
+    if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
     return { summary, recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }
 }

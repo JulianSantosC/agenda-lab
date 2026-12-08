@@ -29,7 +29,7 @@ import { SessionController } from './transport/http/controllers/session.controll
 
 import { APP_GUARD } from '@nestjs/core';
 import { CsrfGuard } from './transport/http/guards/csrf.guard';
-import { InstitutionalAccessGuard, StudentAccessGuard } from './transport/student-access.guard';
+import { BookingAccessGuard, InstitutionalAccessGuard, InstructorAccessGuard, StudentAccessGuard } from './transport/student-access.guard';
 
 @Module({
   imports: [DatabaseModule, PrivacyModule],
@@ -48,6 +48,8 @@ import { InstitutionalAccessGuard, StudentAccessGuard } from './transport/studen
     SessionAuthGuard, // Validate the application session and attach the authenticated identity to the request.
     CsrfGuard,
     StudentAccessGuard,
+    BookingAccessGuard,
+    InstructorAccessGuard,
     InstitutionalAccessGuard,
     // Global CSRF protection.
     {
@@ -90,6 +92,8 @@ import { InstitutionalAccessGuard, StudentAccessGuard } from './transport/studen
     GoogleOidcAuthService,
     SessionAuthGuard,
     StudentAccessGuard,
+    BookingAccessGuard,
+    InstructorAccessGuard,
     InstitutionalAccessGuard,
     UserIdentityService,
     RolesRepository,

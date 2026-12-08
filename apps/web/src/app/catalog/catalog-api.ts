@@ -12,6 +12,7 @@ export interface Activity {
   requiresTraining: boolean;
   requiresAdminApproval: boolean;
   requiresInstructorEndorsement: boolean;
+  bookingForGroup?: boolean;
   providedEquipment: string | null;
   requiredEquipment: string | null;
 }

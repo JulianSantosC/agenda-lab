@@ -1,11 +1,12 @@
 import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from "@nestjs/common";
 import {
-  ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiTags, OmitType,
+  ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiPropertyOptional, ApiTags, OmitType,
 } from "@nestjs/swagger";
-import { IsIn, IsInt, IsOptional, Matches, Max, Min } from "class-validator";
+import { Transform } from "class-transformer";
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
 import {
-  InstitutionalAccessGuard, type InstitutionalRequest, StudentAccessGuard,
+  BookingAccessGuard, InstitutionalAccessGuard, type InstitutionalRequest,
 } from "../../identity/transport/student-access.guard";
 import { ReservationService } from "../domain/reservation.service";
 import { cancellationTypes, type CancellationType } from "../persistence/reservation.repository";
@@ -24,6 +25,13 @@ class ReservationBody {
   @Min(1, { message: "Ingrese al menos un asistente." })
   @Max(32767, { message: "Ingrese una cantidad de asistentes válida." })
   attendees!: number;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 160, description: "Required for instructor group bookings." })
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @IsOptional()
+  @IsString({ message: "Ingrese el curso o grupo en texto." })
+  @MaxLength(160, { message: "Ingrese un curso o grupo de hasta 160 caracteres." })
+  courseGroup?: string | null;
 }
 
 const dateTime = { type: String, format: "date-time" };
@@ -117,6 +125,9 @@ class ReservationReceiptResponse extends OmitType(ReservationEvaluationResponse,
 
   @ApiProperty({ ...dateTime, nullable: true })
   approvalExpiresAt!: Date | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  outcomeReason!: string | null;
 }
 
 export function validateIds(...ids: string[]) {
@@ -138,14 +149,14 @@ export class ReservationController {
   @HttpCode(200)
   @ApiOkResponse({ type: ReservationEvaluationResponse, description: "Current evaluation. Capacity is checked again at creation." })
   @ApiConflictResponse({ description: "The requested reservation is currently incompatible with the booking rules." })
-  @UseGuards(StudentAccessGuard)
+  @UseGuards(BookingAccessGuard)
   evaluate(@Param("laboratoryId") laboratoryId: string, @Body() body: ReservationBody, @Req() request: InstitutionalRequest) {
     validateIds(laboratoryId, body.activityId, body.timeSlotId);
-    return this.reservations.evaluate(laboratoryId, request.actor.userId, body);
+    return this.reservations.evaluate(laboratoryId, request.actor, body);
   }
 
   @Post()
-  @UseGuards(StudentAccessGuard)
+  @UseGuards(BookingAccessGuard)
   @ApiHeader({ name: "Idempotency-Key", required: true, schema: { type: "string", format: "uuid" } })
   @ApiCreatedResponse({ type: ReservationReceiptResponse })
   @ApiOkResponse({ type: ReservationReceiptResponse, description: "Existing result for the same key and request." })
@@ -154,13 +165,13 @@ export class ReservationController {
     @Headers("idempotency-key") key: string, @Res({ passthrough: true }) response: { status(code: number): void }) {
     validateIds(laboratoryId, body.activityId, body.timeSlotId);
     const operationId = await operationIdPipe.transform(key, { type: "custom" });
-    const { receipt, created } = await this.reservations.create(laboratoryId, request.actor.userId, body, operationId);
+    const { receipt, created } = await this.reservations.create(laboratoryId, request.actor, body, operationId);
     response.status(created ? 201 : 200);
     return receipt;
   }
 
   @Get("by-operation/:operationId")
-  @UseGuards(StudentAccessGuard)
+  @UseGuards(BookingAccessGuard)
   @ApiParam({ name: "operationId", schema: { type: "string", format: "uuid" } })
   @ApiOkResponse({ type: ReservationReceiptResponse })
   recover(@Param("laboratoryId") laboratoryId: string, @Param("operationId", operationIdPipe) operationId: string,
@@ -179,25 +190,25 @@ export class ReservationController {
   }
 
   @Get(":reservationId/cancellations/preview")
-  @UseGuards(StudentAccessGuard)
+  @UseGuards(BookingAccessGuard)
   @ApiParam({ name: "reservationId", example: "123" })
   @ApiOkResponse({ type: CancellationPreviewResponse })
   @ApiConflictResponse({ description: "The reservation can no longer be cancelled." })
   previewCancellation(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string,
     @Req() request: InstitutionalRequest) {
     validateIds(laboratoryId, id);
-    return this.reservations.previewCancellation(laboratoryId, id, request.actor.userId);
+    return this.reservations.previewCancellation(laboratoryId, id, request.actor);
   }
 
   @Post(":reservationId/cancellations")
   @HttpCode(200)
-  @UseGuards(StudentAccessGuard)
+  @UseGuards(BookingAccessGuard)
   @ApiParam({ name: "reservationId", example: "123" })
   @ApiOkResponse({ type: CancellationResponse })
   @ApiConflictResponse({ description: "The reservation cannot be cancelled or the cancellation type changed. A type change returns code, cancellationType and cancellationDeadline." })
   cancel(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string,
     @Body() body: CancellationBody, @Req() request: InstitutionalRequest) {
     validateIds(laboratoryId, id);
-    return this.reservations.cancel(laboratoryId, id, request.actor.userId, body.expectedCancellationType, body.expectedRevision);
+    return this.reservations.cancel(laboratoryId, id, request.actor, body.expectedCancellationType, body.expectedRevision);
   }
 }

@@ -101,7 +101,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
       ? "La cancelación fue tardía y cuenta como incumplimiento."
       : "La cancelación se registró dentro del plazo.");
   }
-  if (!confirmed && reason) notes.push(`Motivo: ${reason}`);
+  if ((!confirmed || rescheduling) && reason) notes.push(`Motivo: ${reason}`);
   if (confirmed || cancellation) {
     const cancellationDeadline = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
     const reschedule = describeDeadline("Plazo para reprogramar", reservation.rescheduleDeadline, options.now);
@@ -109,7 +109,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     if (reschedule) notes.push(reschedule);
   }
 
-  const includeCalendar = !review && cancellation?.includeCalendar !== false;
+  const includeCalendar = !review && payload.includeCalendar !== false && cancellation?.includeCalendar !== false;
   const calendarHint = !includeCalendar ? "" : confirmed
     ? rescheduling ? "Adjuntamos el nuevo horario para actualizar su calendario." : "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
     : "Adjuntamos la actualización del evento para retirarlo de su calendario.";

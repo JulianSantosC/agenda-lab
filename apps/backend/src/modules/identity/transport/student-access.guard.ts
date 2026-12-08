@@ -4,11 +4,11 @@ import {
 import type { Response } from "express";
 import { PolicyAcceptanceRepository } from "../../privacy/persistence/policy-acceptance.repository";
 import { RolesRepository } from "../domain/repositories/roles.repository";
-import { STUDENT_ROLE_NAME, UserIdentityService } from "../domain/services/user-identity.service";
+import { INSTRUCTOR_ROLE_NAME, STUDENT_ROLE_NAME, UserIdentityService, type InstitutionalActor } from "../domain/services/user-identity.service";
 import type { AuthenticatedRequest } from "./http/guards/session-auth.guard";
 
 export type InstitutionalRequest = AuthenticatedRequest & {
-  actor: { userId: string; role: string };
+  actor: InstitutionalActor;
 };
 
 @Injectable()
@@ -48,6 +48,24 @@ export class StudentAccessGuard extends InstitutionalAccessGuard {
   protected override validateRole(role: string): void {
     if (role !== STUDENT_ROLE_NAME) {
       throw new ForbiddenException("Esta operación está disponible para estudiantes.");
+    }
+  }
+}
+
+@Injectable()
+export class BookingAccessGuard extends InstitutionalAccessGuard {
+  protected override validateRole(role: string): void {
+    if (role !== STUDENT_ROLE_NAME && role !== INSTRUCTOR_ROLE_NAME) {
+      throw new ForbiddenException("Esta operación está disponible para estudiantes, docentes y monitores.");
+    }
+  }
+}
+
+@Injectable()
+export class InstructorAccessGuard extends InstitutionalAccessGuard {
+  protected override validateRole(role: string): void {
+    if (role !== INSTRUCTOR_ROLE_NAME) {
+      throw new ForbiddenException("Esta operación está disponible para docentes y monitores.");
     }
   }
 }

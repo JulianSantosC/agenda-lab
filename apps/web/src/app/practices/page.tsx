@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
+import { formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
+import { useCatalogData } from "../catalog/use-catalog-data";
+import { CancellationDialog, type CancellationResult } from "../reservations/cancellation-dialog";
+import { reservationStatuses } from "../reservations/reservation-status";
+
+interface Practice {
+  id: string;
+  laboratoryId: string;
+  laboratoryName: string;
+  courseGroup?: string | null;
+  activityName: string;
+  startsAt: string;
+  endsAt: string;
+  attendees: number | null;
+  status: string;
+  revision: number;
+  canCancel: boolean;
+  outcomeReason: string | null;
+  cancellationType: CancellationResult["cancellationType"] | null;
+}
+
+export default function PracticesPage() {
+  return <Suspense fallback={<p role="status">Consultando sus prácticas…</p>}><Practices /></Suspense>;
+}
+
+function Practices() {
+  const { data, error, retry } = useCatalogData<{ upcoming: Practice[]; past: Practice[] }>("me/group-reservations");
+  const [selected, setSelected] = useState<Practice>();
+  const [message, setMessage] = useState("");
+  const [cancelled, setCancelled] = useState<Record<string, CancellationResult>>({});
+  const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  const linkedRow = useRef<HTMLTableRowElement>(null);
+  const focusedLink = useRef("");
+  const search = useSearchParams();
+  const link = `${search.get("laboratoryId")}-${search.get("reservationId")}`;
+  const practices = data ? [...data.upcoming, ...data.past] : undefined;
+
+  useEffect(() => {
+    if (focusedLink.current !== link && linkedRow.current) {
+      focusedLink.current = link;
+      linkedRow.current.focus();
+    }
+  }, [data, link]);
+
+  function close(refresh: boolean) {
+    setSelected(undefined);
+    if (refresh) retry();
+    requestAnimationFrame(() => (trigger.current?.isConnected ? trigger.current : heading.current)?.focus());
+  }
+
+  function complete(result: CancellationResult) {
+    if (!selected) return;
+    setCancelled((items) => ({ ...items, [`${selected.laboratoryId}-${selected.id}`]: result }));
+    setSelected(undefined);
+    retry();
+    setMessage(result.cancellationType === "late"
+      ? "La práctica quedó cancelada. La cancelación fue tardía y cuenta como incumplimiento."
+      : "La práctica quedó cancelada dentro del plazo.");
+    requestAnimationFrame(() => feedback.current?.focus());
+  }
+
+  return (
+    <>
+      <h1 ref={heading} tabIndex={-1}>Mis prácticas</h1>
+      <p className="catalog-muted">Consulte y gestione las reservas que hizo para sus grupos.</p>
+      <Link href="/catalog" className="catalog-button">Reservar para un grupo</Link>
+      <Tricolor />
+      <p ref={feedback} tabIndex={-1} role="status" className={message ? "cancellation-success" : "catalog-visually-hidden"}>{message}</p>
+      {!practices ? <QueryFeedback error={error} retry={retry}>Consultando sus prácticas…</QueryFeedback>
+        : practices.length === 0 ? <p className="catalog-card">Todavía no tiene reservas de grupo.</p>
+        : (
+          <table className="practices-table" aria-label="Reservas de grupo" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Curso o grupo</th>
+                <th scope="col" role="columnheader">Actividad y laboratorio</th>
+                <th scope="col" role="columnheader">Fecha y hora</th>
+                <th scope="col" role="columnheader">Asistentes</th>
+                <th scope="col" role="columnheader">Estado</th>
+                <th scope="col" role="columnheader">Acciones</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {practices.map((practice) => {
+                const key = `${practice.laboratoryId}-${practice.id}`;
+                const result = cancelled[key];
+                const status = reservationStatuses.get(result?.status ?? practice.status);
+                const late = (result?.cancellationType ?? practice.cancellationType) === "late";
+                return (
+                  <tr key={key} role="row" {...(link === key ? { ref: linkedRow, tabIndex: -1 } : {})}>
+                    <td role="cell"><strong>{practice.courseGroup || "Sin curso registrado"}</strong></td>
+                    <td role="cell">{practice.activityName}<span className="catalog-muted">{practice.laboratoryName}</span></td>
+                    <td role="cell"><time dateTime={practice.startsAt}>{formatReservationDate(practice.startsAt)}</time>
+                      <span>{formatReservationTimeRange(practice.startsAt, practice.endsAt)}</span></td>
+                    <td role="cell"><span className="practices-mobile-label">Asistentes declarados</span>{practice.attendees ?? "Sin registrar"}</td>
+                    <td role="cell"><span className={`badge reservation-status ${status?.tone ?? "neutral"}`}>
+                      {late ? "Cancelada · Tardía" : status?.label ?? "Estado sin clasificar"}
+                    </span>{practice.outcomeReason && <p className="catalog-muted">Motivo: {practice.outcomeReason}</p>}</td>
+                    <td role="cell">{practice.canCancel && !result && <button type="button" className="catalog-button secondary"
+                      onClick={(event) => { trigger.current = event.currentTarget; setSelected(practice); }}>Cancelar
+                      <span className="catalog-visually-hidden"> práctica de {practice.activityName}</span>
+                    </button>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      {selected && <CancellationDialog reservation={selected} onClose={close} onSuccess={complete} />}
+    </>
+  );
+}

@@ -1,0 +1,28 @@
+.practices-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.practices-table :is(th, td) {
+  padding: 12px;
+  border-block-end: 1px solid var(--divider);
+  text-align: left;
+  vertical-align: top;
+}
+
+.practices-table th { color: var(--focus); background: var(--info); }
+.practices-table :is(td:nth-child(2), td:nth-child(3)) span { display: block; }
+.practices-table .practices-mobile-label { display: none; }
+.practices-table .badge { display: inline-block; }
+
+@media (max-width: 760px) {
+  .practices-table, .practices-table tbody { display: block; background: transparent; }
+  .practices-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .practices-table tr { display: grid; gap: 8px; padding: 16px; margin-block: 12px; border: 1px solid var(--divider); border-radius: 4px; background: var(--surface); }
+  .practices-table td { padding: 0; border: 0; }
+  .practices-table td:empty { display: none; }
+  .practices-table .practices-mobile-label { display: inline; margin-inline-end: 8px; color: var(--muted); }
+}
