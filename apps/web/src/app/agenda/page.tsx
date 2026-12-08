@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
-import { formatDateTime, formatReservationTimeRange } from "../catalog/reservation-dates";
+import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
 import { reservationStatuses } from "../reservations/reservation-status";
 import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "../reservations/rescheduling-dialog";
@@ -24,11 +24,39 @@ interface Reservation {
   outcomeReason: string | null;
   canReschedule: boolean;
   canCancel: boolean;
+  hasFollowUpNote?: boolean;
 }
+
+interface AgendaContext {
+  capacity: number;
+  occupancy: { startsAt: string; endsAt: string; people: number; capacity: number }[];
+  blocks: { id: string; activityId: string | null; activityName: string | null; startsAt: string; endsAt: string; reason: string }[];
+}
+
+interface Slot {
+  startsAt: string;
+  endsAt: string;
+  reservations: Reservation[];
+}
+
+type View = "day" | "week";
 
 const bogotaDate = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
 });
+
+// Calendar dates are plain AAAA-MM-DD strings in America/Bogota, so the arithmetic is done in UTC.
+function addDays(day: string, amount: number) {
+  const value = new Date(`${day}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + amount);
+  return value.toISOString().slice(0, 10);
+}
+
+function weekStart(day: string) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return addDays(day, weekday === 0 ? -6 : 1 - weekday);
+}
+
 const statusLabel = (status: string) => status === "cancelled_by_user" ? "Cancelada por la persona responsable" :
   reservationStatuses.get(status)?.label ?? "Estado sin clasificar";
 
@@ -37,6 +65,7 @@ export default function AgendaPage() {
   const [laboratory, setLaboratory] = useState("");
   const [activity, setActivity] = useState("");
   const [status, setStatus] = useState("");
+  const [view, setView] = useState<View>("day");
   const [action, setAction] = useState<{ kind: "move" | "cancel"; reservation: Reservation }>();
   const [message, setMessage] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
@@ -44,17 +73,35 @@ export default function AgendaPage() {
   const feedback = useRef<HTMLParagraphElement>(null);
   const labs = useCatalogData<{ id: string; name: string }[]>("me/review-laboratories");
   const lab = laboratory || labs.data?.[0]?.id;
-  const agenda = useCatalogData<Reservation[]>(lab && date ? `laboratories/${lab}/agenda?${new URLSearchParams({ date })}` : null);
+  const from = view === "week" && date ? weekStart(date) : date;
+  const to = view === "week" && from ? addDays(from, 6) : from;
+  const days = from && to ? Array.from({ length: view === "week" ? 7 : 1 }, (_, index) => addDays(from, index)) : [];
+  const agenda = useCatalogData<Reservation[]>(lab && from
+    ? `laboratories/${lab}/agenda?${new URLSearchParams(view === "week" ? { date: from, to: to! } : { date: from })}` : null);
+  // Occupancy and blocks are complementary: if they fail, the reservations are still shown.
+  const context = useCatalogData<AgendaContext>(lab && from && to
+    ? `laboratories/${lab}/agenda/context?${new URLSearchParams({ from, to })}` : null);
   const { retry } = agenda;
+  const retryContext = context.retry;
   const activities = new Map(agenda.data?.map((item) => [item.activityId, item.activityName]));
-  const grouped = new Map<string, Reservation[]>();
+  const slots = new Map<string, Slot>();
+  const slotFor = (startsAt: string, endsAt: string) => {
+    const key = `${startsAt}/${endsAt}`;
+    let slot = slots.get(key);
+    if (!slot) slots.set(key, slot = { startsAt, endsAt, reservations: [] });
+    return slot;
+  };
+  for (const { startsAt, endsAt } of context.data?.occupancy ?? []) slotFor(startsAt, endsAt);
   for (const reservation of agenda.data ?? []) {
     if ((activity && reservation.activityId !== activity) || (status && reservation.status !== status)) continue;
-    const key = `${reservation.startsAt}/${reservation.endsAt}`;
-    const group = grouped.get(key);
-    if (group) group.push(reservation);
-    else grouped.set(key, [reservation]);
+    slotFor(reservation.startsAt, reservation.endsAt).reservations.push(reservation);
   }
+  const occupancy = new Map(context.data?.occupancy.map((item) => [`${item.startsAt}/${item.endsAt}`, item]));
+  const visibleBlocks = (context.data?.blocks ?? []).filter((block) => !activity || !block.activityId || block.activityId === activity);
+  const hasContent = slots.size > 0 || visibleBlocks.length > 0;
+  const SlotHeading = view === "week" ? "h3" : "h2";
+  const ReservationHeading = view === "week" ? "h4" : "h3";
+  const dayWindow = (day: string) => [new Date(`${day}T00:00:00-05:00`), new Date(`${addDays(day, 1)}T00:00:00-05:00`)] as const;
 
   const announce = useCallback((text: string) => {
     setMessage(text);
@@ -74,10 +121,11 @@ export default function AgendaPage() {
     setActivity("");
     setStatus("");
     retry();
+    retryContext();
     announce(`Reserva reprogramada para el ${formatDateTime(result.startsAt)}.${
       result.status === "pending_approval" ? " La nueva franja quedó pendiente de aprobación." : ""
     }`);
-  }, [announce, retry]);
+  }, [announce, retry, retryContext]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,12 +138,22 @@ export default function AgendaPage() {
   return (
     <>
       <h1 ref={title} tabIndex={-1}>Agenda del laboratorio</h1>
-      <p className="catalog-muted">Consulte las reservas del día y gestione sus cambios de franja.</p>
+      <p className="catalog-muted">Consulte las reservas, la ocupación y los bloqueos del laboratorio, y gestione sus cambios de franja.</p>
       <Tricolor />
       <p ref={feedback} role="status" tabIndex={-1} className={message ? "cancellation-success" : "catalog-visually-hidden"}>{message}</p>
       {!labs.data ? <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>
         : labs.data.length === 0 ? <p className="catalog-card">Su cuenta no tiene un laboratorio asignado.</p>
         : <>
+          <div className="agenda-view" role="group" aria-label="Vista de la agenda">
+            <button type="button" aria-pressed={view === "day"} onClick={() => setView("day")}>Día</button>
+            <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Semana</button>
+            <button type="button" onClick={() => date && setDate(addDays(date, view === "week" ? -7 : -1))}>
+              {view === "week" ? "Semana anterior" : "Día anterior"}
+            </button>
+            <button type="button" onClick={() => date && setDate(addDays(date, view === "week" ? 7 : 1))}>
+              {view === "week" ? "Semana siguiente" : "Día siguiente"}
+            </button>
+          </div>
           <div className="agenda-filters">
             <div className="agenda-field">
               <label htmlFor="agenda-lab">Laboratorio</label>
@@ -127,23 +185,56 @@ export default function AgendaPage() {
               setDate(bogotaDate.format(new Date())); setActivity("");
             }}>Hoy</button>
           </div>
+          {context.error && <p className="catalog-alert warning" role="status">
+            No pudimos consultar la ocupación ni los bloqueos. <button type="button" className="catalog-button secondary" onClick={retryContext}>Reintentar</button>
+          </p>}
           {!date ? <p>Seleccione la fecha para consultar la agenda.</p>
             : !agenda.data ? <QueryFeedback error={agenda.error} retry={retry}>Consultando las reservas…</QueryFeedback>
-            : grouped.size === 0 ? <p className="catalog-card" role="status">No hay reservas que coincidan con la consulta.</p>
-            : [...grouped].map(([key, reservations]) => (
-              <section key={key} className="agenda-slot">
-                <h2>{formatReservationTimeRange(reservations[0].startsAt, reservations[0].endsAt)}</h2>
+            : !hasContent ? <p className="catalog-card" role="status">No hay reservas que coincidan con la consulta.</p>
+            : days.map((day) => {
+              const [dayStart, dayEnd] = dayWindow(day);
+              const daySlots = [...slots.values()].filter((slot) => bogotaDate.format(new Date(slot.startsAt)) === day)
+                .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.endsAt.localeCompare(b.endsAt));
+              const dayBlocks = visibleBlocks.filter((block) => new Date(block.startsAt) < dayEnd && new Date(block.endsAt) > dayStart);
+              if (view === "week" && daySlots.length === 0 && dayBlocks.length === 0) return (
+                <section key={day} className="agenda-day">
+                  <h2>{formatReservationDate(dayStart.toISOString())}</h2>
+                  <p className="catalog-muted">Sin reservas ni bloqueos.</p>
+                </section>
+              );
+              return (
+              <div key={day} className="agenda-day">
+              {view === "week" && <h2>{formatReservationDate(dayStart.toISOString())}</h2>}
+              {dayBlocks.map((block) => (
+                <section key={block.id} className="agenda-block" aria-label="Bloqueo del laboratorio">
+                  <span className="badge agenda-block-label">Bloqueo</span>
+                  <p><strong>{formatReservationTimeRange(block.startsAt, block.endsAt)}</strong> · {block.activityName ?? "Todo el laboratorio"}</p>
+                  <p>Motivo: {block.reason}</p>
+                </section>
+              ))}
+              {daySlots.map(({ startsAt, endsAt, reservations }) => {
+              const load = occupancy.get(`${startsAt}/${endsAt}`);
+              return (
+              <section key={`${startsAt}/${endsAt}`} className="agenda-slot">
+                <SlotHeading>{formatReservationTimeRange(startsAt, endsAt)}</SlotHeading>
+                {load && <div className="agenda-occupancy">
+                  <p>Ocupación: {load.people} de {load.capacity} personas{load.people >= load.capacity ? " · Franja llena" : ""}</p>
+                  <meter min={0} max={load.capacity} low={load.capacity * 0.7} high={load.capacity * 0.9} optimum={0}
+                    value={Math.min(load.people, load.capacity)} aria-label={`Ocupación de la franja: ${load.people} de ${load.capacity} personas`} />
+                </div>}
+                {reservations.length === 0 && <p className="catalog-muted">Sin reservas que coincidan en esta franja.</p>}
                 <ul className="own-reservation-list">
                   {reservations.map((reservation) => (
                     <li key={reservation.id} className="catalog-card agenda-reservation">
                       <div>
-                        <h3>{reservation.activityName}</h3>
+                        <ReservationHeading>{reservation.activityName}</ReservationHeading>
                         <p>Responsable: {reservation.responsibleName}{reservation.courseGroup && <> · {reservation.courseGroup}</>}</p>
                         <p className="catalog-muted">{reservation.attendees === null ? "Asistentes sin registrar" : `Asistentes: ${reservation.attendees}`}
                           {reservation.reference && <> · Código de referencia {reservation.reference}</>}</p>
                         <span className={`badge reservation-status ${reservationStatuses.get(reservation.status)?.tone ?? "neutral"}`}>
                           {statusLabel(reservation.status)}
                         </span>
+                        {reservation.hasFollowUpNote && <span className="badge reservation-status warning agenda-note">Con nota de seguimiento</span>}
                         {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
                       </div>
                       {(reservation.canReschedule || reservation.canCancel) && <div className="reservation-actions agenda-actions">
@@ -162,7 +253,11 @@ export default function AgendaPage() {
                   ))}
                 </ul>
               </section>
-            ))}
+              );
+              })}
+              </div>
+              );
+            })}
         </>}
       {action?.kind === "move" && <ReschedulingDialog administrative reservation={action.reservation} onClose={close}
         onSuccess={(result) => showMove(result, action.reservation.laboratoryId)} />}
@@ -170,6 +265,7 @@ export default function AgendaPage() {
         setAction(undefined);
         setStatus("");
         retry();
+        retryContext();
         announce("Cancelada por el laboratorio. Se liberó el cupo de la reserva.");
       }} />}
     </>
