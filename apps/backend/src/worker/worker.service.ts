@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { DatabaseService } from "../infrastructure/database/database.service";
 import { DeliverEmailOutboxUseCase } from "../modules/notifications/domain/use-cases/deliver-email-outbox.use-case";
+import { SendReservationRemindersUseCase } from "../modules/notifications/domain/use-cases/send-reservation-reminders.use-case";
 import { ReservationService } from "../modules/reservations/domain/reservation.service";
 import { WaitlistService } from "../modules/waitlists/domain/waitlist.service";
 
@@ -18,6 +19,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly database: DatabaseService,
     private readonly deliverEmails: DeliverEmailOutboxUseCase,
+    private readonly sendReminders: SendReservationRemindersUseCase,
     private readonly reservations: ReservationService,
     private readonly waitlists: WaitlistService,
   ) {}
@@ -65,6 +67,11 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
       await this.waitlists.expire();
     } catch {
       this.logger.warn("Waiting requests could not be expired.");
+    }
+    try {
+      await this.sendReminders.execute();
+    } catch (error) {
+      this.logger.warn(`Reservation reminders could not be queued: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 

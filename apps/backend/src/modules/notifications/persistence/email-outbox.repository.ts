@@ -143,6 +143,39 @@ export class EmailOutboxRepository {
     return rows.length > 0;
   }
 
+  // HU-33: ids of the confirmed reservations that start within the reminder window, whose cancellation
+  // deadline is still open and that have no reminder queued for their current revision. A rescheduling
+  // changes the revision, so it earns a new reminder. Rows are locked and skipped if another transaction holds them.
+  async findReservationsDueForReminder(
+    executor: QueryExecutorProvider,
+    schema: string,
+    leadHours: number,
+    defaultNoticeHours: number,
+    limit: number,
+  ): Promise<string[]> {
+    const reservations = sql.id(assertLaboratorySchema(schema), "reservations");
+    const timeSlots = sql.id(schema, "time_slots");
+    const { rows } = await sql<{ id: string }>`
+      select r.id::text as id
+      from ${reservations} r
+      join ${timeSlots} ts on ts.id = r.time_slot_id
+      join public.users u on u.id = r.user_id and u.is_active
+      cross join lateral (select (ts."date" + ts.start_time) at time zone 'America/Bogota' as starts_at) slot
+      where r.status = 'confirmed'
+        and slot.starts_at > now()
+        and slot.starts_at <= now() + make_interval(hours => ${leadHours}::integer)
+        and now() <= coalesce(r.cancellation_deadline, slot.starts_at - make_interval(hours => ${defaultNoticeHours}::integer))
+        and not exists (
+          select 1 from ${outboxTable(schema)} o
+          where o.dedupe_key = 'reservation:' || r.id || ':reminder' || case when r.revision > 0 then ':' || r.revision else '' end
+        )
+      order by slot.starts_at, r.id
+      limit ${limit}
+      for update of r skip locked
+    `.execute(executor);
+    return rows.map((row) => row.id);
+  }
+
   async listLaboratorySchemas(): Promise<string[]> {
     const { rows } = await sql<{ schema_name: string }>`
       select schema_name from public.laboratories order by id
