@@ -10,6 +10,7 @@ import { AttendanceModule } from "./attendance/attendance.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { ReportsModule } from "./reports/reports.module";
 import { AuditModule } from "./audit/audit.module";
+import { BlocksModule } from "./blocks/blocks.module";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { AuditModule } from "./audit/audit.module";
     SchedulingModule,
     ReservationsModule,
     ReviewsModule,
+    BlocksModule,
     WaitlistsModule,
     AttendanceModule,
     NotificationsModule,
