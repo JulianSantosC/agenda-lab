@@ -18,7 +18,6 @@ for (const [index, width] of [360, 1366].entries()) {
     await expect(next.or(slots)).toBeVisible();
     if (await next.isVisible()) await next.press("Enter");
     await slots.getByRole("button", { name: /Queda[n]? \d cupo/ }).first().press("Enter");
-    await page.getByRole("button", { name: "Continuar a la reserva" }).press("Enter");
     const heading = page.getByRole("heading", { name: "Confirme su reserva" });
     await expect(heading).toBeFocused();
     const input = page.getByRole("spinbutton", { name: "Número de asistentes (incluido usted)" });
@@ -130,7 +129,6 @@ for (const [index, width] of [360, 1366].entries()) {
     await expect(next.or(slots)).toBeVisible();
     if (await next.isVisible()) await next.press("Enter");
     await slots.getByRole("button").first().press("Enter");
-    await page.getByRole("button", { name: "Continuar a la reserva" }).press("Enter");
     await page.getByRole("button", { name: "Confirmar reserva", exact: true }).press("Enter");
     await page.getByRole("dialog").getByRole("button", { name: "Sí, enviar solicitud" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Solicitud enviada" })).toBeVisible();

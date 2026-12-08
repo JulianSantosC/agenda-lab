@@ -22,6 +22,32 @@ export interface AvailableSlot {
   startsAt: string;
   endsAt: string;
   availableAttendees: number;
+  waitlistType?: WaitlistType | null;
+}
+
+export const waitlistReasons = {
+  availability: "Falta de cupo",
+  incomplete_minimum: "Mínimo de asistentes incompleto",
+};
+
+export type WaitlistType = keyof typeof waitlistReasons;
+
+export const waitlistStates = {
+  waiting: "En espera", withdrawn: "Retirada", expired: "Vencida", converted: "Convertida en reserva", rejected: "Rechazada",
+};
+
+export interface WaitlistEntry {
+  id: string;
+  laboratoryId: string;
+  laboratoryName: string;
+  activityName: string;
+  startsAt: string;
+  endsAt: string;
+  attendees: number | null;
+  type: WaitlistType;
+  status: keyof typeof waitlistStates;
+  acceptsOtherSlot: boolean;
+  position: number | null;
 }
 
 export interface Availability {
@@ -39,6 +65,18 @@ export async function getCatalogData<T>(path: string, signal: AbortSignal): Prom
     if (Array.isArray(message)) throw new Error(message.join(" "));
   }
   throw new Error("No pudimos completar la consulta. Inténtelo de nuevo.");
+}
+
+export class CatalogRequestError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+export async function mutateCatalogData<T>(path: string, options: RequestInit): Promise<T> {
+  const response = await fetch(`/api/${path}`, { cache: "no-store", ...options });
+  if (response.ok) return response.json();
+  const { message } = await response.json().catch(() => ({}));
+  throw new CatalogRequestError(response.status, Array.isArray(message) ? message.join(" ") :
+    typeof message === "string" ? message : "No pudimos completar la solicitud. Inténtelo de nuevo.");
 }
 
 export function activityPath({ laboratoryId, id }: Activity): string {

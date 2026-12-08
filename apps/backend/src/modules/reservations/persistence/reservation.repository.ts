@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
 import { approvalDeadline, approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+import { slotStartsAt, waitlistFrom, waitingForSlot } from "../../waitlists/persistence/waitlist-queries";
 
 export type ReservationTransaction = Transaction<Record<never, never>>;
 export type ReviewType = "admin_approval" | "instructor_endorsement";
@@ -121,6 +122,10 @@ export class ReservationRepository {
           join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
           join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
           where reservation.user_id = ${userId} and (${!groupsOnly} or reservation.type = 'teaching_practice')
+            and not (reservation.status = 'pending_spot_availability' and exists (
+              select 1 from ${sql.table(`${schema}.waitlist_entries`)} entry
+              where entry.reservation_id = reservation.id and entry.student_id = ${userId}
+            ))
           order by reservation.id
         `.execute(transaction);
         await sql`
@@ -223,19 +228,29 @@ export class ReservationRepository {
 
   async dailyCount(transaction: ReservationTransaction, schema: string, userId: string, date: string, now: Date, excludeId?: string) {
     const { rows: [row] } = await sql<{ count: number }>`
-      select count(*)::integer as count from ${sql.table(`${schema}.reservations`)} reservation
-      join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
-      where reservation.user_id = ${userId} and slot.date = ${date}
-        and reservation.id is distinct from ${excludeId ?? null}::bigint
-        and (reservation.status in ('confirmed', 'in_progress', 'completed', 'no_show')
-          or (${approvalHoldActive(schema, now)})
-          or (reservation.status = 'pending_spot_availability' and exists (
-            select 1 from ${sql.table(`${schema}.waitlist_entries`)} entry
-            where entry.reservation_id = reservation.id and entry.student_id = ${userId}
-              and entry.status in ('waiting', 'notified', 'accepted')
-          )))
+      select ((
+        select count(*) from ${sql.table(`${schema}.reservations`)} reservation
+        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+        where reservation.user_id = ${userId} and slot.date = ${date}
+          and reservation.type <> 'teaching_practice'
+          and reservation.id is distinct from ${excludeId ?? null}::bigint
+          and (reservation.status in ('confirmed', 'in_progress', 'completed', 'no_show') or (${approvalHoldActive(schema, now)}))
+      ) + (
+        select count(distinct slot.id) from ${waitlistFrom(schema)}
+        where entry.student_id = ${userId} and slot.date = ${date} and ${slotStartsAt()} > ${now}
+          and ${waitingForSlot}
+      ))::integer as count
     `.execute(transaction);
     return row.count;
+  }
+
+  async hasActiveWaitlist(transaction: ReservationTransaction, schema: string, userId: string, timeSlotId: string, now: Date) {
+    const { rows } = await sql`
+      select 1 from ${waitlistFrom(schema)}
+      where entry.student_id = ${userId} and slot.id = ${timeSlotId} and ${slotStartsAt()} > ${now} and ${waitingForSlot}
+      limit 1
+    `.execute(transaction);
+    return rows.length > 0;
   }
 
   async find(transaction: ReservationTransaction, lab: Laboratory, filter: { id: string; userId?: string } | { operationId: string; userId: string }) {

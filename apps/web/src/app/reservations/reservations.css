@@ -170,3 +170,6 @@
   .past-reservation-details .catalog-button { width: 100%; }
   .cancellation-actions .secondary { order: 1; }
 }
+.own-waitlists { margin-top: 32px; }
+.own-waitlists h3 { margin: 0; }
+.own-waitlists .reservation-details dd { margin-inline-start: 0; }

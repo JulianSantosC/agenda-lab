@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Activity, AvailableSlot } from "./catalog-api";
+import { type Activity, type AvailableSlot, type WaitlistType, waitlistReasons } from "./catalog-api";
 import { Breadcrumbs, Tricolor } from "./catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "./reservation-dates";
 
@@ -21,7 +21,7 @@ const reviewNames: Record<Review, string> = {
 };
 
 class ReservationError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly waitlistType?: WaitlistType) {
     super(message);
   }
 }
@@ -29,9 +29,10 @@ class ReservationError extends Error {
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, { cache: "no-store", ...options });
   if (response.ok) return response.json();
-  const { message } = await response.json().catch(() => ({}));
+  const { message, code, waitlistType } = await response.json().catch(() => ({}));
   throw new ReservationError(response.status, Array.isArray(message) ? message.join(" ") :
-    typeof message === "string" ? message : "No pudimos consultar AgendaLab. Inténtelo de nuevo.");
+    typeof message === "string" ? message : "No pudimos consultar AgendaLab. Inténtelo de nuevo.",
+    code === "waitlist_available" && Object.hasOwn(waitlistReasons, waitlistType) ? waitlistType : undefined);
 }
 
 function post(body: Pick<Summary, "activityId" | "timeSlotId" | "attendees" | "courseGroup">, key?: string): RequestInit {
@@ -58,9 +59,10 @@ function Details({ summary }: {
   );
 }
 
-export function ReservationFlow({ activity, slot, initialAttendees, onBack, onActiveChange }: {
+export function ReservationFlow({ activity, slot, initialAttendees, onBack, onActiveChange, onWaitlist }: {
   activity: Activity; slot?: AvailableSlot; initialAttendees: number;
   onBack: (updatedAttendees?: number) => void; onActiveChange: (active: boolean) => void;
+  onWaitlist: (slot: AvailableSlot, attendees: number) => void;
 }) {
   const endpoint = `/api/laboratories/${activity.laboratoryId}/reservations`;
   const groupBooking = activity.bookingForGroup === true;
@@ -136,7 +138,11 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
         activityId: activity.id, timeSlotId: slot.id, attendees, courseGroup: groupBooking ? course.trim() : undefined,
       })));
     } catch (failure) {
-      setError(failure instanceof ReservationError ? failure.message : "No pudimos revisar la reserva. Inténtelo de nuevo.");
+      if (!groupBooking && failure instanceof ReservationError && failure.waitlistType) {
+        onWaitlist({ ...slot, waitlistType: failure.waitlistType }, attendees);
+      } else {
+        setError(failure instanceof ReservationError ? failure.message : "No pudimos revisar la reserva. Inténtelo de nuevo.");
+      }
     } finally {
       setBusy(false);
       inFlight.current = false;
@@ -157,7 +163,12 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
     } catch (failure) {
       if (failure instanceof ReservationError && [400, 404, 409].includes(failure.status)) {
         clearOperation();
-        setError(failure.message);
+        if (!groupBooking && failure.waitlistType) {
+          const { timeSlotId: id, startsAt, endsAt, attendees } = saved.summary;
+          onWaitlist({ id, startsAt, endsAt, availableAttendees: 0, waitlistType: failure.waitlistType }, attendees);
+        } else {
+          setError(failure.message);
+        }
       } else {
         setError("Todavía estamos sin confirmación. Consulte el resultado antes de enviar otra reserva.");
       }

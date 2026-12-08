@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
+import type { WaitlistType } from "../../scheduling/domain/availability.service";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import { INSTRUCTOR_ROLE_NAME, isLaboratoryAdmin, STUDENT_ROLE_NAME, type InstitutionalActor } from "../../identity/domain/services/user-identity.service";
 import {
@@ -14,6 +15,9 @@ const defaultCancellationNotice = 24 * hour;
 const pendingApproval = ["pending_approval", "pending_training_approval"];
 const bogotaDate = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "long" });
 const bogotaTime = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", timeStyle: "short" });
+const bogotaDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
+});
 type Actor = InstitutionalActor;
 
 interface CancellationCandidate {
@@ -251,14 +255,17 @@ export class ReservationService {
       const candidates = await this.availability.findSlots(transaction, lab, { ...input, from, to }, now, undefined, source);
       const slots = [];
       const dailyCounts = new Map<string, number>();
-      for (const { localDate, ...slot } of candidates) {
+      for (const { localDate, waitlistType: _waitlistType, ...slot } of candidates) {
         if (slot.startsAt >= to) break;
         let count = dailyCounts.get(localDate);
-        if (source.ownerRole === STUDENT_ROLE_NAME && count === undefined) {
+        const student = source.ownerRole === STUDENT_ROLE_NAME;
+        if (student && localDate !== bogotaDay.format(source.startsAt) && count === undefined) {
           count = await this.reservations.dailyCount(transaction, lab.schema_name, source.ownerId, localDate, now, id);
           dailyCounts.set(localDate, count);
         }
-        if ((count !== undefined && count >= lab.daily_limit) || await this.reservations.hasOverlap(transaction, source.ownerId, localDate,
+        if ((count !== undefined && count >= lab.daily_limit) ||
+          (student && await this.reservations.hasActiveWaitlist(transaction, lab.schema_name, source.ownerId, slot.id, now)) ||
+          await this.reservations.hasOverlap(transaction, source.ownerId, localDate,
           slot.startsAt, slot.endsAt, now, { schema: lab.schema_name, id })) continue;
         slots.push(slot);
       }
@@ -365,7 +372,7 @@ export class ReservationService {
     if (timeSlotId === source.timeSlotId) throw new ConflictException("Elija una franja distinta a la actual.");
     const { summary, recipients } = await this.validate(transaction, lab, source.ownerId,
       { activityId: source.activityId, timeSlotId, attendees: source.attendees!, courseGroup: source.courseGroup },
-      { exclude: source, asOf: now, group: source.reservationType === "teaching_practice",
+      { exclude: source, asOf: now, group: source.reservationType === "teaching_practice", originalDay: bogotaDay.format(source.startsAt),
         enforceDailyLimit: source.ownerRole === STUDENT_ROLE_NAME });
     const rescheduleDeadline = reschedulingDeadline(source);
     const rescheduleType = this.isLateRescheduling(source, now, cause) ? "late" as const : "on_time" as const;
@@ -434,9 +441,15 @@ export class ReservationService {
     return lab;
   }
 
+  async validateWaitlist(transaction: ReservationTransaction, lab: Laboratory, userId: string,
+    input: ReservationInput & { type: WaitlistType }) {
+    return this.validate(transaction, lab, userId, input, { group: false, waitlist: input.type });
+  }
+
   private async validate(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput,
-    { exclude, asOf, group, enforceDailyLimit = !group }: {
+    { exclude, asOf, group, enforceDailyLimit = !group, originalDay, waitlist }: {
       exclude?: { id: string; timeSlotId: string }; asOf?: Date; group: boolean; enforceDailyLimit?: boolean;
+      originalDay?: string; waitlist?: WaitlistType;
     }) {
     const now = asOf ?? await this.reservations.clock(transaction);
     const schema = lab.schema_name;
@@ -445,25 +458,39 @@ export class ReservationService {
     if (slot.requiresTraining || slot.training) {
       throw new ConflictException("Esta actividad requiere una capacitación previa. Por ahora AgendaLab no puede verificarla ni agendarla.");
     }
-    if (input.attendees < slot.min || input.attendees > slot.max) {
+    if (input.attendees < (waitlist ? 1 : slot.min) || input.attendees > slot.max) {
       throw new BadRequestException(`Ingrese un número entero entre ${slot.min} y ${slot.max} asistentes.`);
     }
     const [open] = lab.status === "active" && lab.max_capacity > 0
-      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt },
+      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt, includeWaitlist: !group },
         now, input.timeSlotId, exclude, group)
       : [];
     if (!open) throw new ConflictException("La franja ya no está disponible. Elija otra franja o cambie el número de asistentes.");
-    if (open.availableAttendees < input.attendees) {
+    if (group && open.availableAttendees < input.attendees) {
       throw new ConflictException({ code: "group_capacity_unavailable", message: "No hay cupo para su grupo en esta franja." });
     }
     if (await this.reservations.hasOverlap(transaction, userId, slot.date, slot.startsAt, slot.endsAt, now, exclude && { schema, id: exclude.id })) {
       throw new ConflictException("Ya tiene una reserva activa que se cruza con esta franja. Elija otra franja.");
     }
-    if (enforceDailyLimit && await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id) >= lab.daily_limit) {
-      throw new ConflictException("Ya alcanzó su límite de reservas para ese día en este laboratorio. Elija otro día.");
+    if (!group && await this.reservations.hasActiveWaitlist(transaction, schema, userId, input.timeSlotId, now)) {
+      throw new ConflictException({ code: "active_waitlist_entry", message: "Ya tiene una solicitud en espera para esta franja. Puede consultarla en Mis reservas." });
+    }
+    if (enforceDailyLimit && slot.date !== originalDay &&
+      await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id) >= lab.daily_limit) {
+      throw new ConflictException({ code: "daily_reservation_limit", message: "Ya alcanzó su límite de reservas para ese día en este laboratorio. Elija otro día." });
     }
     if (!group && slot.instructorEndorsement && !slot.instructorId) {
       throw new ConflictException("La actividad requiere aval, pero aún no tiene un docente o monitor asignado.");
+    }
+    if (waitlist && waitlist !== open.waitlistType) {
+      throw new ConflictException({ code: "waitlist_option_changed", message: open.waitlistType
+        ? "Cambió el motivo de espera. Consulte de nuevo las opciones para esta franja."
+        : "Ya puede reservar esta franja. Vuelva a consultarla para continuar con la reserva." });
+    }
+    if (!waitlist && open.waitlistType) {
+      const message = open.waitlistType === "availability" ? "No hay cupo suficiente en esta franja."
+        : `La actividad requiere al menos ${slot.min} asistentes.`;
+      throw new ConflictException({ code: "waitlist_available", waitlistType: open.waitlistType, message });
     }
     const summary: ReservationSummary = {
       ...input, laboratoryName: lab.name, activityName: slot.activityName, startsAt: slot.startsAt, endsAt: slot.endsAt,
@@ -473,6 +500,6 @@ export class ReservationService {
     };
     if (slot.adminApproval) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
-    return { summary, recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
+    return { summary, now, recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }
 }

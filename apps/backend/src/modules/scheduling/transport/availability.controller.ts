@@ -1,9 +1,10 @@
-import { BadRequestException, Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Controller, ForbiddenException, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiOkResponse, ApiParam, ApiProperty, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
-import { IsOptional, Matches } from "class-validator";
+import { IsIn, IsOptional, Matches } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
-import { BookingAccessGuard } from "../../identity/transport/student-access.guard";
-import { AvailabilityService } from "../domain/availability.service";
+import { STUDENT_ROLE_NAME } from "../../identity/domain/services/user-identity.service";
+import { BookingAccessGuard, type InstitutionalRequest } from "../../identity/transport/student-access.guard";
+import { AvailabilityService, waitlistTypes, type WaitlistType } from "../domain/availability.service";
 
 export const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 class AvailabilityParameters {
@@ -23,6 +24,11 @@ class AvailabilityParameters {
   @Matches(/^[1-9]\d{0,4}$/, { message: "Ingrese un número entero positivo de asistentes." })
   @ApiPropertyOptional({ example: "2" })
   attendees?: string;
+
+  @IsOptional()
+  @IsIn(["true", "false"], { message: "Indique si desea consultar las listas de espera." })
+  @ApiPropertyOptional({ enum: ["true", "false"] })
+  includeWaitlist?: string;
 }
 
 export class AvailableSlotResponse {
@@ -37,6 +43,9 @@ export class AvailableSlotResponse {
 
   @ApiProperty({ example: 4 })
   availableAttendees!: number;
+
+  @ApiPropertyOptional({ enum: waitlistTypes, nullable: true })
+  waitlistType?: WaitlistType | null;
 }
 
 class AvailabilityResponse {
@@ -65,7 +74,7 @@ export class AvailabilityController {
   @Get()
   @ApiOkResponse({ type: AvailabilityResponse })
   @ApiParam({ name: "laboratoryId", example: "1" })
-  async list(@Param("laboratoryId") laboratoryId: string, @Query() query: AvailabilityParameters) {
+  async list(@Param("laboratoryId") laboratoryId: string, @Query() query: AvailabilityParameters, @Req() request: InstitutionalRequest) {
     if (![laboratoryId, query.activityId].every(isDatabaseIdentifier)) {
       throw new BadRequestException("Seleccione un laboratorio y una actividad válidos.");
     }
@@ -78,6 +87,10 @@ export class AvailabilityController {
     if (attendees !== undefined && attendees > 32_767) {
       throw new BadRequestException("Ingrese una cantidad de asistentes válida.");
     }
-    return this.availability.list({ laboratoryId, activityId: query.activityId, from, to, attendees });
+    const includeWaitlist = query.includeWaitlist === "true";
+    if (includeWaitlist && request.actor.role !== STUDENT_ROLE_NAME) {
+      throw new ForbiddenException("La lista de espera está disponible para estudiantes.");
+    }
+    return this.availability.list({ laboratoryId, activityId: query.activityId, from, to, attendees, includeWaitlist });
   }
 }
