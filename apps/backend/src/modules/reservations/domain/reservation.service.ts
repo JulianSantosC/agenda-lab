@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { practiceAttendanceActions } from "../../attendance/domain/practice-attendance";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import type { WaitlistType } from "../../scheduling/domain/availability.service";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
@@ -209,6 +210,9 @@ export class ReservationService {
       const rows = await this.reservations.listAgenda(transaction, lab, laboratoryId, date, now, actor.userId, dateTo);
       return rows.map((reservation) => ({
         ...reservation, canCancel: canCancel(reservation, now), canReschedule: canReschedule(reservation, now, true),
+        attendance: reservation.attendance && {
+          ...reservation.attendance, ...practiceAttendanceActions({ ...reservation, ...reservation.attendance }, now),
+        },
       }));
     });
   }
@@ -426,8 +430,8 @@ export class ReservationService {
 
   private publicReceipt(row: ReschedulingSource) {
     const { operationPayload: _payload, revision: _revision, ownerId: _ownerId, ownerRole: _ownerRole,
-      reservationType: _type, approvalDeadline: _deadline, ...receipt } = row;
-    return receipt;
+      reservationType: _type, approvalDeadline: _deadline, practiceDecision, ...receipt } = row;
+    return practiceDecision ? { ...receipt, practiceDecision } : receipt;
   }
 
   private checkCancellation(reservation: CancellationCandidate & { approvalDeadline: Date }, now: Date) {

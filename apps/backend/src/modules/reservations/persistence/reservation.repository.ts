@@ -1,6 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
+import type { PracticeAttendance, PracticeDecision } from "../../attendance/domain/practice-attendance";
+import { attendanceCapacity, isPracticeReservation, practiceAttendanceProjection, practiceDecisionProjection } from "../../attendance/persistence/practice-attendance-queries";
 import { approvalDeadline, approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
 import { slotStartsAt, waitlistFrom, waitingForSlot } from "../../waitlists/persistence/waitlist-queries";
 
@@ -36,6 +38,7 @@ export interface ReservationReceipt extends Omit<ReservationSummary, "attendees"
   confirmedAt: Date | null;
   approvalExpiresAt: Date | null;
   outcomeReason?: string | null;
+  practiceDecision?: PracticeDecision | null;
 }
 
 export interface OwnReservation extends Pick<ReservationReceipt, "id" | "reference" | "status" | "attendees" |
@@ -44,6 +47,7 @@ export interface OwnReservation extends Pick<ReservationReceipt, "id" | "referen
   revision: number;
   reviews: ReviewType[];
   outcomeReason: string | null;
+  practiceDecision: PracticeDecision | null;
   cancellationType: CancellationType | null;
   cancelledAt: Date | null;
 }
@@ -51,6 +55,7 @@ export interface OwnReservation extends Pick<ReservationReceipt, "id" | "referen
 export interface AgendaReservation extends OwnReservation {
   activityId: string;
   responsibleName: string;
+  attendance: PracticeAttendance | null;
   hasFollowUpNote: boolean;
 }
 
@@ -116,6 +121,7 @@ export class ReservationRepository {
         const { rows } = await sql<OwnReservation>`
           select reservation.id::text as id, ${id}::text as "laboratoryId", ${name}::text as "laboratoryName",
             activity.name as "activityName", reservation.revision, reservation.reference, reservation.registered_attendees as attendees,
+            ${practiceDecisionProjection} as "practiceDecision",
             reservation.course_group as "courseGroup",
             (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
             (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
@@ -139,6 +145,7 @@ export class ReservationRepository {
           join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
           join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
           join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
+          left join ${sql.table(`${schema}.practice_decisions`)} decision on decision.reservation_id = reservation.id
           where reservation.user_id = ${userId} and (${!groupsOnly} or reservation.type = 'teaching_practice')
             and not (reservation.status = 'pending_spot_availability' and exists (
               select 1 from ${sql.table(`${schema}.waitlist_entries`)} entry
@@ -165,6 +172,11 @@ export class ReservationRepository {
         activity.id::text as "activityId", activity.name as "activityName", owner.full_name as "responsibleName",
         reservation.reference, reservation.course_group as "courseGroup", reservation.revision,
         reservation.registered_attendees as attendees,
+        ${practiceDecisionProjection} as "practiceDecision",
+        case when ${isPracticeReservation} then json_build_object(
+          'actualAttendees', reservation.actual_attendees, 'minimumAttendees', attendance_rule.min_participants,
+          'maximumAttendees', ${attendanceCapacity}
+        ) end as attendance,
         (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
         (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
         case when reservation.status in ('pending_approval', 'pending_training_approval') and not (${approvalHoldActive(schema, asOf)})
@@ -183,6 +195,8 @@ export class ReservationRepository {
       join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
       join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
       join public.users owner on owner.id = reservation.user_id
+      ${practiceAttendanceProjection(schema)}
+      left join ${sql.table(`${schema}.practice_decisions`)} decision on decision.reservation_id = reservation.id
       where slot.date between ${date}::date and ${dateTo}::date
       order by slot.date, slot.start_time, slot.end_time, activity.name, reservation.id
     `.execute(transaction);
@@ -329,6 +343,7 @@ export class ReservationRepository {
       reservationType: string; approvalDeadline: Date;
     }>`
       select reservation.id::text as id, reservation.reference, reservation.revision,
+        ${practiceDecisionProjection} as "practiceDecision",
         case when reservation.status in ('pending_approval', 'pending_training_approval')
           and ${approvalDeadline(schema)} <= statement_timestamp()
           then 'expired' else reservation.status end as status,
@@ -352,6 +367,7 @@ export class ReservationRepository {
       join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
       join public.users owner on owner.id = reservation.user_id
       join public.roles role on role.id = owner.role_id
+      left join ${sql.table(`${schema}.practice_decisions`)} decision on decision.reservation_id = reservation.id
       where ${locator} and (${filter.userId ?? null}::bigint is null or reservation.user_id = ${filter.userId ?? null})
     `.execute(transaction);
     return row;

@@ -77,7 +77,7 @@ export function WaitlistJoin({ activity, slot, attendees, onBack }: {
         <Link className="catalog-button" href="/reservations#waitlist-entries">Ver mis listas de espera</Link>
       </div> : <form noValidate onSubmit={(event) => { event.preventDefault(); void join(); }}>
         <p>Entrar en espera cuenta para su límite diario. Su solicitud vence al iniciar la franja elegida.</p>
-        <fieldset className="waitlist-preference" aria-describedby={invalid ? "waitlist-preference-error" : undefined} disabled={busy || uncertain}>
+        <fieldset className="radio-options" aria-describedby={invalid ? "waitlist-preference-error" : undefined} disabled={busy || uncertain}>
           <legend>¿Acepta otra franja para esta actividad?</legend>
           <label>
             <input ref={firstChoice} type="radio" name="slot-preference" checked={preference === false}

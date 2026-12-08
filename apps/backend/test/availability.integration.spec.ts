@@ -482,7 +482,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     const http = request(app.getHttpServer());
     const secondSchema = "own_reservations_fixture";
     await sql`create schema ${sql.id(secondSchema)}`.execute(database.db);
-    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs", "notifications", "email_outbox", "waitlist_entries"]) {
+    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs", "notifications", "email_outbox", "waitlist_entries", "practice_decisions"]) {
       await sql`
         create table ${sql.table(`${secondSchema}.${table}`)}
         (like ${sql.table(`availability_fixture.${table}`)} including all)

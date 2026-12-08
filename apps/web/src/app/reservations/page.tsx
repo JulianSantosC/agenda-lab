@@ -10,6 +10,7 @@ import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult }
 import { CancellationDialog, type CancellationResult, type CancellationType } from "./cancellation-dialog";
 import { reservationStatuses as statuses } from "./reservation-status";
 import { OwnWaitlists } from "./own-waitlists";
+import { PracticeDecisionStatus, type PracticeDecision } from "./practice-decision";
 
 interface Reservation {
   id: string;
@@ -32,6 +33,7 @@ interface Reservation {
   rescheduleDeadlinePassed: boolean | null;
   reviews: string[];
   outcomeReason: string | null;
+  practiceDecision?: PracticeDecision | null;
 }
 
 type Period = "upcoming" | "past";
@@ -107,6 +109,7 @@ function ReservationCard({ reservation, period, onCancel, onReschedule }: {
       {Boolean(reservation.reviews?.length) && <p>Revisiones pendientes: {reservation.reviews.map((review) =>
         review === "admin_approval" ? "Aprobación del administrador" : "Aval docente").join(" · ")}</p>}
       {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
+      {reservation.practiceDecision && <PracticeDecisionStatus decision={reservation.practiceDecision} />}
       {reservation.cancelledAt && <p>Cancelada el <time dateTime={reservation.cancelledAt}>
         {formatDateTime(reservation.cancelledAt)}</time></p>}
       {period === "upcoming" ? (

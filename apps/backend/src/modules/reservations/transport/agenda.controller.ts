@@ -36,12 +36,36 @@ function agendaRange(from: string, to: string = from) {
   return to;
 }
 
+class AgendaAttendanceResponse {
+  @ApiProperty({ type: Number, nullable: true })
+  actualAttendees!: number | null;
+
+  @ApiProperty()
+  minimumAttendees!: number;
+
+  @ApiProperty()
+  maximumAttendees!: number;
+
+  @ApiProperty()
+  canRecordAttendance!: boolean;
+
+  @ApiProperty()
+  canDecidePractice!: boolean;
+
+  @ApiProperty()
+  closedWithoutDecision!: boolean;
+}
+
 class AgendaReservationResponse extends OmitType(OwnReservationResponse, ["cancellationDeadlinePassed", "rescheduleDeadlinePassed"]) {
   @ApiProperty()
   activityId!: string;
 
   @ApiProperty()
   responsibleName!: string;
+
+  @ApiProperty({ type: AgendaAttendanceResponse, nullable: true })
+  attendance!: AgendaAttendanceResponse | null;
+
   @ApiProperty({ description: "The responsible user has an active follow-up note." })
   hasFollowUpNote!: boolean;
 }
