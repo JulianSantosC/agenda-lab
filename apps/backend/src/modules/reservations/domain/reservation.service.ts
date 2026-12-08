@@ -201,15 +201,24 @@ export class ReservationService {
     });
   }
 
-  agenda(laboratoryId: string, actor: Actor, date: string) {
+  agenda(laboratoryId: string, actor: Actor, date: string, dateTo: string = date) {
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
       this.requireAdministrator(actor, lab);
       const now = await this.reservations.clock(transaction);
-      const rows = await this.reservations.listAgenda(transaction, lab, laboratoryId, date, now, actor.userId);
+      const rows = await this.reservations.listAgenda(transaction, lab, laboratoryId, date, now, actor.userId, dateTo);
       return rows.map((reservation) => ({
         ...reservation, canCancel: canCancel(reservation, now), canReschedule: canReschedule(reservation, now, true),
       }));
+    });
+  }
+
+  agendaContext(laboratoryId: string, actor: Actor, from: string, to: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      this.requireAdministrator(actor, lab);
+      const now = await this.reservations.clock(transaction);
+      return this.reservations.listAgendaContext(transaction, lab, from, to, now);
     });
   }
 
