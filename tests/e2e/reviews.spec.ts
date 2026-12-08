@@ -28,8 +28,12 @@ for (const width of [360, 1366]) {
       rejected = true;
       await route.fulfill({ json: { status: "rejected", reservationStatus: "rejected" } });
     });
-    await page.route("**/api/me/notifications", (route) => route.fulfill({
-      json: [{ id: "1", laboratoryId: "2", reservationId: "4", createdAt: review.deadline, message: "Equipo en mantenimiento." }],
+    await page.route("**/api/me/notifications?limit=100", (route) => route.fulfill({
+      json: {
+        items: [{ id: "2-1", laboratoryId: "2", reservationId: "4", isGroup: false, read: false,
+          createdAt: review.deadline, message: "Equipo en mantenimiento." }],
+        unreadCount: 1,
+      },
     }));
     await page.route("**/api/me/reservations", (route) => route.fulfill({
       json: { upcoming: [], past: [{

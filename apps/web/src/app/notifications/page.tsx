@@ -10,19 +10,19 @@ interface Notification {
   id: string;
   laboratoryId: string;
   reservationId: string | null;
-  isGroup?: boolean;
+  isGroup: boolean;
   createdAt: string;
   message: string;
 }
 
 export default function NotificationsPage() {
-  const { data, error, retry } = useCatalogData<Notification[]>("me/notifications");
+  const { data, error, retry } = useCatalogData<{ items: Notification[] }>("me/notifications?limit=100");
   return <>
     <h1>Notificaciones</h1>
     {!data ? <QueryFeedback error={error} retry={retry}>Consultando sus notificaciones…</QueryFeedback>
-      : data.length === 0 ? <p>No tiene notificaciones.</p>
-        : <ul className="own-reservation-list">{data.map((notice) => (
-          <li key={`${notice.laboratoryId}-${notice.id}`} className="catalog-card own-reservation">
+      : data.items.length === 0 ? <p>No tiene notificaciones.</p>
+        : <ul className="own-reservation-list">{data.items.map((notice) => (
+          <li key={notice.id} className="catalog-card own-reservation">
             <time dateTime={notice.createdAt}>{formatDateTime(notice.createdAt)}</time>
             <p>{notice.message}</p>
             {notice.reservationId && <Link href={`/${notice.isGroup ? "practices" : "reservations"}?laboratoryId=${notice.laboratoryId}&reservationId=${notice.reservationId}`}>

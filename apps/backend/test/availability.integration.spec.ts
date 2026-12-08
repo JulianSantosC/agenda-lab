@@ -658,9 +658,11 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     expect(emails[2].payload.reason).toBe("Mantenimiento");
     expect(emails[2].payload.reservation.url).toContain(`/reservations?laboratoryId=${laboratoryId}&reservationId=${rejected.id}`);
     const studentMessages = await http.get("/me/notifications").set("Cookie", student).expect(200);
-    expect(studentMessages.body.filter((item: { reservationId: string }) => item.reservationId === rejected.id)).toHaveLength(1);
+    expect(studentMessages.body.items.filter((item: { reservationId: string }) => item.reservationId === rejected.id)).toEqual([
+      expect.objectContaining({ isGroup: false, read: false }),
+    ]);
     const adminMessages = await http.get("/me/notifications").set("Cookie", admin).expect(200);
-    expect(adminMessages.body.some((item: { reservationId: string }) => item.reservationId === rejected.id)).toBe(false);
+    expect(adminMessages.body.items.some((item: { reservationId: string }) => item.reservationId === rejected.id)).toBe(false);
 
     const { rows: [late] } = await sql<{ id: string; reviewId: string }>`
       with reservation as (
