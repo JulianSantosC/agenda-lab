@@ -166,7 +166,8 @@ for (const [index, width] of [360, 1366].entries()) {
     await expect(page.getByRole("heading", { name: "Configuración del laboratorio" })).toBeVisible();
     const limit = page.getByRole("spinbutton", { name: "Límite diario de reservas" });
     await expect(limit).toHaveValue("2");
-    const save = page.getByRole("form", { name: "Límite diario de reservas" }).getByRole("button", { name: "Guardar cambios" });
+    const form = page.getByRole("form", { name: "Límite diario de reservas" });
+    const save = form.getByRole("button", { name: "Guardar cambios" });
     await limit.fill("0");
     await save.press("Enter");
     await expect(limit).toBeFocused();
@@ -179,7 +180,7 @@ for (const [index, width] of [360, 1366].entries()) {
     try {
       await limit.fill("3");
       await save.press("Enter");
-      await expect(page.getByRole("status")).toHaveText("Se guardó el límite diario de reservas.");
+      await expect(form.getByRole("status")).toHaveText("Se guardó el límite diario de reservas.");
       await page.reload();
       await expect(limit).toHaveValue("3");
     } finally {

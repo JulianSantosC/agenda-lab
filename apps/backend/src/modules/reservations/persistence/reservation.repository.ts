@@ -396,7 +396,7 @@ export class ReservationRepository {
 
   async insert(transaction: ReservationTransaction, schema: string, userId: string, operation: {
     id: string; payload: string; reference: string;
-  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null,
+  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null, ruleId: string,
     allocation?: { groupId: string | null; legacyReservationId: string | null },
     training?: { reservationId?: string; isTraining: boolean }) {
     const confirmedAt = approvalExpiresAt ? null : now;
@@ -412,12 +412,12 @@ export class ReservationRepository {
     `.execute(transaction) : await sql<{ id: string; revision: number; reference: string }>`
       insert into ${reservations}
         (user_id, time_slot_id, registered_attendees, status, created_at, updated_at, confirmed_at,
-         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference, type, course_group, waitlist_group_id, training_reservation_id)
+         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference, type, course_group, waitlist_group_id, training_reservation_id, booking_rule_id)
       values (${userId}, ${summary.timeSlotId}, ${summary.attendees}, ${status},
         ${now}, ${now}, ${confirmedAt}, ${approvalExpiresAt},
         ${summary.cancellationDeadline}, ${summary.rescheduleDeadline}, ${operation.id}, ${operation.payload}, ${operation.reference},
         ${training?.isTraining ? "training" : summary.courseGroup ? "teaching_practice" : "normal"}, ${summary.courseGroup ?? null},
-        ${allocation?.groupId ?? null}, ${training?.reservationId ?? null})
+        ${allocation?.groupId ?? null}, ${training?.reservationId ?? null}, ${ruleId})
       returning id::text, revision, reference
     `.execute(transaction);
     if (!row) throw new Error("The legacy waitlist reservation could not be converted.");

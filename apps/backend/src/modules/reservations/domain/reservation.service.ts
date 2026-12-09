@@ -629,14 +629,14 @@ export class ReservationService {
   }
 
   private async saveBooking(transaction: ReservationTransaction, schema: string, userId: string,
-    { summary, recipients, followUpNoteId }: Awaited<ReturnType<ReservationService["validate"]>>,
+    { summary, recipients, followUpNoteId, bookingWindow }: Awaited<ReturnType<ReservationService["validate"]>>,
     operation: { id: string; payload: string }, now: Date, allocation?: { groupId: string | null; legacyReservationId: string | null },
     training?: { isTraining: boolean; reservationId?: string; pending?: boolean }) {
     if (training?.pending) summary.trainingPending = true;
     const expires = summary.reviews.length || training?.pending ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
     const { id, revision, reference } = await this.reservations.insert(transaction, schema, userId, {
       ...operation, reference: `AL-${randomBytes(8).toString("hex").toUpperCase()}`,
-    }, summary, now, expires, allocation, training);
+    }, summary, now, expires, bookingWindow.ruleId, allocation, training);
     for (const review of summary.reviews) {
       await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
     }
