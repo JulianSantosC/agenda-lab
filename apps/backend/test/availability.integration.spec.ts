@@ -1171,6 +1171,138 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
   });
 
+<<<<<<< Updated upstream
+=======
+  it("manages activity revisions without changing existing bookings", async () => {
+    const http = request(app.getHttpServer());
+    const admin = await sessionCookie(userId);
+    const outsider = await addBookingAccount("hu06-other-admin", "Administrador del laboratorio");
+    const student = await addBookingAccount("hu06-student", "Estudiante");
+    const instructor = await addBookingAccount("hu06-instructor", "Docente/Monitor");
+    await sql`
+      insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${userId}, id from public.data_policies where is_current on conflict do nothing
+    `.execute(database.db);
+
+    const path = `/laboratories/${laboratoryId}/activities`;
+    const settings = {
+      name: "HU-06 fixture", description: "Activity to verify versioned changes", additionalNote: null,
+      providedEquipment: "Tape\nPencil", requiredEquipment: "Notebook",
+      durationMinutes: 60, minAttendees: 1, maxAttendees: 12, guided: true, requiresTraining: false,
+      requiresAdminApproval: false, requiresInstructorEndorsement: true, instructorId: instructor.id, active: true,
+    };
+    const create = (cookie: string, changes = {}) => http.post(path).set("Cookie", cookie).set("Origin", webOrigin)
+      .send({ ...settings, ...changes });
+
+    await http.get(path).expect(401);
+    await create(student.cookie).expect(403);
+    await create(outsider.cookie).expect(404);
+    await create(admin, { maxAttendees: 61 }).expect(400);
+    await create(admin, { minAttendees: 13 }).expect(400);
+    await create(admin, { instructorId: student.id }).expect(400);
+    const created = await create(admin).expect(201);
+    const { id, revision } = created.body.activity as { id: string; revision: number };
+    expect(created.body.activity).toMatchObject({ ...settings, revision: 1 });
+    await create(admin, { name: " hu-06 FIXTURE " }).expect(409);
+
+    const { rows: [rule] } = await sql<{ id: string }>`
+      select id::text from availability_fixture.activity_rules where activity_id = ${id}
+    `.execute(database.db);
+    const slot = await createSlot(rule.id, nextDate, "06:00", "07:00");
+    const first = await createReservation(slot, 5, "confirmed");
+    const second = await createReservation(slot, 4, "confirmed");
+    const update = (changes: object) => http.patch(`${path}/${id}`).set("Cookie", admin).set("Origin", webOrigin)
+      .send({ ...settings, maxAttendees: 8, revision, ...changes });
+    const warning = await update({}).expect(200);
+    expect(warning.body.status).toBe("confirmation_required");
+    expect(warning.body.affected.map((item: { id: string }) => item.id)).toEqual([first, second]);
+    const saved = await update({ confirmation: warning.body.confirmation }).expect(200);
+    expect(saved.body.activity).toMatchObject({ maxAttendees: 8, revision: 2 });
+    await update({ confirmation: warning.body.confirmation }).expect(409);
+
+    const deactivation = await update({ revision: 2, active: false }).expect(200);
+    expect(deactivation.body.status).toBe("confirmation_required");
+    await update({ revision: 2, active: false, confirmation: deactivation.body.confirmation }).expect(200);
+    const catalog = await http.get("/catalog/activities").set("Cookie", student.cookie).expect(200);
+    expect(catalog.body).not.toEqual(expect.arrayContaining([expect.objectContaining({ id, laboratoryId })]));
+    const { rows: bookings } = await sql`
+      select id::text, status, registered_attendees from availability_fixture.reservations
+      where time_slot_id = ${slot} order by id
+    `.execute(database.db);
+    expect(bookings).toEqual([
+      { id: first, status: "confirmed", registered_attendees: 5 },
+      { id: second, status: "confirmed", registered_attendees: 4 },
+    ]);
+    const { rows: audit } = await sql`
+      select action, detail->'changedFields' as fields from availability_fixture.audit_logs
+      where entity = 'activity' and entity_id = ${id} and user_id = ${userId} order by id
+    `.execute(database.db);
+    expect(audit).toEqual([
+      { action: "activity.created", fields: expect.arrayContaining(["name", "instructorId"]) },
+      { action: "activity.updated", fields: ["maxAttendees"] },
+      { action: "activity.updated", fields: ["active"] },
+    ]);
+  });
+
+  it("applies revised activity restrictions only to new bookings and audits the version", async () => {
+    const http = request(app.getHttpServer());
+    const admin = await sessionCookie(userId);
+    const student = await addBookingAccount("hu07-student", "Estudiante");
+    const other = await addBookingAccount("hu07-other", "Estudiante");
+    const path = `/laboratories/${laboratoryId}/activities`;
+    const settings = {
+      name: "HU-07 fixture", description: "Versioned activity rules", durationMinutes: 60,
+      maxAttendees: 12, guided: false, requiresTraining: false, requiresInstructorEndorsement: false, active: true,
+    };
+    const { body: { activity } } = await http.post(path).set("Cookie", admin).set("Origin", webOrigin)
+      .send(settings).expect(201);
+    expect(activity).toMatchObject({
+      minBookingNoticeMinutes: 0, maxBookingNoticeMinutes: 10080, cancellationNoticeMinutes: 1440,
+      rescheduleNoticeMinutes: 720, maxUsesPerSlot: 1, requiresAdminApproval: false,
+    });
+
+    const initialRule = activity.ruleVersion.slice(3);
+    const slot = await createSlot(initialRule, nextDate, "05:00", "06:00", 3);
+    const startsAt = at(nextDate, "05:00");
+    const clock = jest.spyOn(app.get(ReservationRepository), "clock").mockResolvedValue(startsAt);
+    const book = (cookie: string) => http.post(`/laboratories/${laboratoryId}/reservations`).set("Cookie", cookie)
+      .set("Origin", webOrigin).set("Idempotency-Key", randomUUID())
+      .send({ activityId: activity.id, timeSlotId: slot, attendees: 1 });
+    const update = (changes: object) => http.patch(`${path}/${activity.id}`).set("Cookie", admin).set("Origin", webOrigin)
+      .send({ ...settings, requiresAdminApproval: false, revision: activity.revision, ...changes });
+    try {
+      const first = await book(student.cookie).expect(201);
+      expect(first.body.status).toBe("confirmed");
+      await update({ maxUsesPerSlot: 0 }).expect(400);
+      await update({ minBookingNoticeMinutes: 61, maxBookingNoticeMinutes: 60 }).expect(400);
+      clock.mockResolvedValue(at(nextDate, "04:00"));
+      const { body: { activity: revised } } = await update({
+        minBookingNoticeMinutes: 60, cancellationNoticeMinutes: 30,
+      }).expect(200);
+      expect(revised.ruleVersion).not.toBe(activity.ruleVersion);
+      await book(other.cookie).expect(409).expect(({ body }) => expect(body.code).toBe("waitlist_available"));
+
+      const { rows: [stored] } = await sql<{ rule: string; deadline: Date }>`
+        select booking_rule_id::text as rule, cancellation_deadline as deadline
+        from availability_fixture.reservations where id = ${first.body.id}
+      `.execute(database.db);
+      expect(stored).toEqual({ rule: initialRule, deadline: new Date(startsAt.getTime() - 86400000) });
+      const { rows: [audit] } = await sql`
+        select user_id, created_at, detail from availability_fixture.audit_logs
+        where entity = 'activity' and entity_id = ${activity.id} and action = 'activity.updated'
+      `.execute(database.db);
+      expect(audit).toMatchObject({
+        user_id: userId, created_at: expect.any(Date), detail: {
+          ruleVersion: revised.ruleVersion,
+          changes: { cancellationNoticeMinutes: { previous: 1440, current: 30 } },
+        },
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+>>>>>>> Stashed changes
   it("defaults new laboratories to two and audits effective edits by the assigned administrator", async () => {
     const http = request(app.getHttpServer());
     const admin = await sessionCookie(userId);

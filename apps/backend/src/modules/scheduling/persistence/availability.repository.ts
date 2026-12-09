@@ -79,7 +79,7 @@ export class AvailabilityRepository {
         const { rows } = await sql<AvailableSlotRow>`
           with current_rules as (
             select rules.activity_id, rules.min_participants, rules.max_participants,
-              rules.min_booking_notice_minutes, rules.max_booking_notice_minutes,
+              rules.min_booking_notice_minutes, rules.max_booking_notice_minutes, rules.max_uses_per_slot,
               coalesce(${attendees ?? null}::integer, rules.min_participants) as group_size
             from ${rules} rules
             join ${activities} activity on activity.id = rules.activity_id
@@ -87,7 +87,7 @@ export class AvailabilityRepository {
             order by rules.version desc
             limit 1
           ), scheduled as (
-            select slot.id, slot.date, slot_limit, rule.group_size, rule.min_participants, rule.max_participants,
+            select slot.id, slot.date, coalesce(rule.max_uses_per_slot, slot.slot_limit) as slot_limit, rule.group_size, rule.min_participants, rule.max_participants,
               slot.start_time, slot.end_time, times.starts_at, times.ends_at,
               case when times.starts_at < ${asOf}::timestamptz + rule.min_booking_notice_minutes * interval '1 minute'
                 then 'minimum_notice'
@@ -105,7 +105,7 @@ export class AvailabilityRepository {
               and rule.group_size between (case when ${includeWaitlist} then 1 else rule.min_participants end) and rule.max_participants
               and (${explain} or not ${includeWaitlist} or greatest(rule.min_participants, rule.group_size) <= ${capacity}::integer)
               and times.starts_at >= ${from}
-              and times.starts_at > ${asOf}
+              and times.starts_at >= ${asOf}
               and (times.starts_at <= ${asOf}::timestamptz + rule.max_booking_notice_minutes * interval '1 minute'
                 or (${explain} and times.starts_at < ${to}))
               and not exists (
