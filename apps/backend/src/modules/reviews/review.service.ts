@@ -74,6 +74,21 @@ export class ReviewService {
         throw new ConflictException("La solicitud tiene datos o revisiones incompatibles con la aprobación.");
       }
       const reservationStatus = await this.reviews.decide(transaction, schema, review, status, reason, actor.userId, now);
+      if (review.training && reservationStatus === "confirmed") {
+        const practices = await this.reviews.confirmDependentPractices(transaction, schema, review.reservationId, actor.userId, now);
+        for (const practice of practices) {
+          await this.reservations.notify(transaction, schema, practice.userId, practice.id,
+            "Se aprobó la capacitación y su reserva de práctica quedó confirmada.", now);
+          await this.email.execute(transaction, { schema, reservationId: practice.id, event: "confirmed" });
+        }
+      }
+      if (review.training && reservationStatus === "rejected") {
+        const affected = await this.reservations.cancelDependentPractices(transaction, schema, review.reservationId, now, actor.userId);
+        for (const practice of affected.rows) {
+          await this.email.execute(transaction, { schema, reservationId: practice.id, event: "cancelled_by_lab",
+            reason: affected.reason, includeCalendar: practice.wasConfirmed });
+        }
+      }
       if (scope.type === "admin_approval") {
         const note = await this.followUp.recordDecision(transaction, schema, review.reservationId, id, actor.userId, now);
         if (note?.remainingReviews === 0) await this.followUp.activate(transaction, schema, review.userId, now, actor.userId);
@@ -89,7 +104,7 @@ export class ReviewService {
       };
       const event: keyof typeof messages = status === "rejected" ? (instructor ? "instructor_rejected" : "rejected") : reservationStatus === "confirmed" ? "confirmed" : (instructor ? "instructor_approved" : "admin_approved");
       await sql`insert into ${sql.table(`${schema}.notifications`)} (user_id, message, request_id, reservation_id)
-        values (${review.userId}, ${messages[event]}, ${id}, ${review.reservationId})`.execute(transaction);
+        values (${review.userId}, ${review.trainingPending && status === "approved" ? "Se registró su aprobación. La práctica sigue pendiente de la capacitación." : messages[event]}, ${id}, ${review.reservationId})`.execute(transaction);
       await this.email.execute(transaction, { schema, reservationId: review.reservationId, event, reason });
       return { status, reservationStatus };
     });

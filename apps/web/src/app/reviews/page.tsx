@@ -22,6 +22,8 @@ interface Review {
   followUpUserId?: string;
   followUp?: { noteId: string; remainingReviews: number; state: "pending" | "counted" | "closed" };
   reservationStatus: string;
+  training?: boolean;
+  trainingPending?: boolean;
   status: string;
   reviews: { type: string; status: string }[];
 }
@@ -134,6 +136,8 @@ export default function ReviewsPage() {
                 </header>
                 <Slot review={review} />
                 <p>Solicitante: {review.applicant}</p>
+                {review.training && status === "pending" && <p>Verifique la disponibilidad del horario fuera de AgendaLab antes de aprobar esta capacitación.</p>}
+                {review.trainingPending && <p>La práctica requiere que se apruebe la capacitación vinculada.</p>}
                 <div className="review-states">
                   <span>Revisiones:</span>
                   {review.reviews.map((entry, index) => <span key={`${entry.type}-${index}`} className={`badge reservation-status ${entry.status === "approved" ? "success" : entry.status === "rejected" ? "error" : "warning"}`}>

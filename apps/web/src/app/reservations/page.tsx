@@ -34,6 +34,7 @@ interface Reservation {
   cancelledAt: string | null;
   rescheduleDeadlinePassed: boolean | null;
   reviews: string[];
+  trainingPending?: boolean;
   outcomeReason: string | null;
   practiceDecision?: PracticeDecision | null;
 }
@@ -108,6 +109,7 @@ function ReservationCard({ reservation, period, onCancel, onReschedule }: {
         {attendees === null ? "Asistentes sin registrar" : `${attendees} ${attendees === 1 ? "asistente" : "asistentes"}`}
         {reference && <> · Código de referencia <strong>{reference}</strong></>}
       </p>
+      {reservation.trainingPending && reservation.status === "pending_approval" && <p>Pendiente de aprobación de la capacitación.</p>}
       {Boolean(reservation.reviews?.length) && <p>Revisiones pendientes: {reservation.reviews.map((review) =>
         review === "admin_approval" ? "Aprobación del administrador" : "Aval docente").join(" · ")}</p>}
       {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
@@ -191,6 +193,7 @@ function OwnReservations() {
       ? `Canceló su reserva de ${selected.activityName}. La cancelación fue tardía y cuenta como incumplimiento.`
       : `Canceló su reserva de ${selected.activityName} dentro del plazo.`);
     setSelected(undefined);
+    retry();
     if (result.cancellationType === "late") retryNotes();
     requestAnimationFrame(() => noticeRef.current?.focus());
   }

@@ -5,7 +5,7 @@ import { formatReservationDate, formatReservationTimeRange } from "../catalog/re
 
 type Reservation = {
   id: string; laboratoryId: string; revision: number; activityName: string;
-  responsibleName: string; startsAt: string; endsAt: string;
+  responsibleName: string; startsAt: string; endsAt: string; training?: boolean;
 };
 
 export function AdministrativeCancellationDialog({ reservation, onClose, onSuccess }: {
@@ -79,6 +79,7 @@ export function AdministrativeCancellationDialog({ reservation, onClose, onSucce
       <p>{formatReservationDate(reservation.startsAt)} · {formatReservationTimeRange(reservation.startsAt, reservation.endsAt)}</p>
       <form noValidate onSubmit={(event) => { event.preventDefault(); void cancel(); }}>
         <div className="agenda-field">
+          {reservation.training && <p>Al cancelar esta capacitación, también se cancelarán las prácticas vinculadas.</p>}
           <label htmlFor="administrative-cancellation-reason">Motivo de la cancelación</label>
           <textarea id="administrative-cancellation-reason" ref={reasonInput} rows={4} maxLength={500} required
             value={reason} readOnly={busy || uncertain || stale} aria-invalid={Boolean(reasonError)}

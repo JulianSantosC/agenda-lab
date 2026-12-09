@@ -30,6 +30,7 @@ interface Reservation {
   practiceDecision?: PracticeDecision | null;
   attendance?: AgendaAttendance | null;
   canReschedule: boolean;
+  training?: boolean;
   canCancel: boolean;
   actualAttendees: number | null;
   canConfirmNoShow: boolean;

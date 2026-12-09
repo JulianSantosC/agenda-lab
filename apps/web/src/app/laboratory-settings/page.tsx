@@ -5,6 +5,8 @@ import { CatalogRequestError, mutateCatalogData } from "../catalog/catalog-api";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { useCatalogData } from "../catalog/use-catalog-data";
 
+import { TrainingSettings } from "./training-settings";
+
 interface DailyLimit { dailyReservationLimit: number; }
 
 function DailyLimitForm({ path, limit }: { path: string; limit: number }) {
@@ -83,6 +85,7 @@ export default function LaboratorySettingsPage() {
       </div> : <p className="catalog-muted">{labs.data[0].name}</p>}
       {path && settings.data ? <DailyLimitForm key={path} path={path} limit={settings.data.dailyReservationLimit} /> :
         <QueryFeedback error={settings.error} retry={settings.retry}>Consultando el límite diario…</QueryFeedback>}
+      <TrainingSettings key={lab} laboratoryId={lab} />
     </> : <p>No tiene laboratorios asignados.</p>) :
       <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
   </>;

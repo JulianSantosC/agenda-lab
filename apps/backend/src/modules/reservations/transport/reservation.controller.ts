@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
 import {
   ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiPropertyOptional, ApiTags, OmitType,
 } from "@nestjs/swagger";
@@ -40,6 +40,11 @@ class ReservationBody {
   @IsString({ message: "Ingrese el curso o grupo en texto." })
   @MaxLength(160, { message: "Ingrese un curso o grupo de hasta 160 caracteres." })
   courseGroup?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(databaseIdentifierPattern, { message: "Seleccione una franja de capacitación válida." })
+  trainingSlotId?: string;
 }
 
 const dateTime = { type: String, format: "date-time" };
@@ -57,6 +62,8 @@ class CancellationBody {
 }
 
 class CancellationPreviewResponse {
+  @ApiPropertyOptional()
+  training?: boolean;
   @ApiProperty()
   revision!: number;
 
@@ -102,6 +109,9 @@ export class ReservationEvaluationResponse extends ReservationBody {
 
   @ApiProperty({ enum: ["admin_approval", "instructor_endorsement"], isArray: true })
   reviews!: string[];
+
+  @ApiPropertyOptional()
+  trainingPending?: boolean;
 
   @ApiPropertyOptional({ description: "The authenticated user's follow-up requires an administrator decision." })
   requiresFollowUpReview?: boolean;
@@ -158,6 +168,14 @@ export const operationIdPipe = new ParseUUIDPipe({
 @Controller("laboratories/:laboratoryId/reservations")
 export class ReservationController {
   constructor(private readonly reservations: ReservationService) {}
+
+  @Get("eligible-training")
+  @UseGuards(BookingAccessGuard)
+  eligibleTraining(@Param("laboratoryId") lab: string, @Query("activityId") activity: string,
+    @Query("timeSlotId") slot: string, @Req() request: InstitutionalRequest) {
+    validateIds(lab, activity, slot);
+    return this.reservations.trainingOptions(lab, request.actor, activity, slot);
+  }
 
   @Post("evaluations")
   @HttpCode(200)

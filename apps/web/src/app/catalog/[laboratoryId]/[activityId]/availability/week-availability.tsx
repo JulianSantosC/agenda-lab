@@ -46,8 +46,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
     : waitlistOnly ? `Esta semana no hay cupo para ${groupSize}. Puede entrar en lista de espera o consultar otra semana.`
     : hasWaiting ? `Algunas franjas tienen cupo para ${groupSize}. Puede entrar en lista de espera en las franjas que ofrecen esa opción.` : undefined;
   const showResults = !allowWaitlist || (validDraft && draftCount === attendees);
-  const activityReason = data?.booking?.activityReason ??
-    (activity.requiresTraining && !activity.bookingForGroup ? "training_required" : null);
+  const activityReason = data?.booking?.activityReason;
 
   function consult() {
     if (!validDraft) {
@@ -82,6 +81,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
       <p className="catalog-muted">{allowWaitlist ? "Para reservar, su grupo debe alcanzar el mínimo y tener cupo para todos."
         : "Cada cupo es para una persona."}</p>
       <Tricolor />
+      {activity.requiresTraining && !activity.bookingForGroup && <TrainingBookingNotice bookable />}
       {data?.booking?.requiresFollowUpReview && <FollowUpBookingNotice />}
       <form className={allowWaitlist ? "attendee-form student-slot-search" : "attendee-form"} noValidate onSubmit={(event) => {
         event.preventDefault();

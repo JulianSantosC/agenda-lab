@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Activity, type AvailableSlot, type WaitlistType, waitlistReasons } from "./catalog-api";
-import { Breadcrumbs, FollowUpBookingNotice, Tricolor } from "./catalog-parts";
+import { Breadcrumbs, FollowUpBookingNotice, QueryFeedback, Tricolor } from "./catalog-parts";
+import { useCatalogData } from "./use-catalog-data";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "./reservation-dates";
 
 type Review = "admin_approval" | "instructor_endorsement";
@@ -12,6 +13,8 @@ type Summary = {
   courseGroup?: string | null;
   startsAt: string; endsAt: string; cancellationDeadline: string; rescheduleDeadline: string; reviews: Review[];
   requiresFollowUpReview?: boolean;
+  trainingSlotId?: string;
+  trainingPending?: boolean;
 };
 type Receipt = Summary & { reference: string; status: string; approvalExpiresAt: string | null; outcomeReason?: string | null };
 type Operation = { key: string; summary: Summary };
@@ -36,12 +39,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     code === "waitlist_available" && Object.hasOwn(waitlistReasons, waitlistType) ? waitlistType : undefined);
 }
 
-function post(body: Pick<Summary, "activityId" | "timeSlotId" | "attendees" | "courseGroup">, key?: string): RequestInit {
-  const { activityId, timeSlotId, attendees, courseGroup } = body;
+function post(body: Pick<Summary, "activityId" | "timeSlotId" | "attendees" | "courseGroup" | "trainingSlotId">, key?: string): RequestInit {
+  const { activityId, timeSlotId, attendees, courseGroup, trainingSlotId } = body;
   return {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}) },
-    body: JSON.stringify({ activityId, timeSlotId, attendees, ...(courseGroup && { courseGroup }) }),
+    body: JSON.stringify({ activityId, timeSlotId, attendees, ...(courseGroup && { courseGroup }), ...(trainingSlotId && { trainingSlotId }) }),
   };
 }
 
@@ -69,6 +72,13 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
   const groupBooking = activity.bookingForGroup === true;
   const storageKey = `agendalab:reservation:${activity.laboratoryId}:${activity.id}${groupBooking ? ":group" : ""}`;
   const [draft, setDraft] = useState(String(initialAttendees));
+  const [trainingChoice, setTrainingChoice] = useState<{ practice: string; training: string }>();
+  const requiresTraining = activity.requiresTraining && !groupBooking;
+  const options = useCatalogData<{ existing: boolean; slots: Pick<AvailableSlot, "id" | "startsAt" | "endsAt">[] }>(
+    requiresTraining && slot ? `laboratories/${activity.laboratoryId}/reservations/eligible-training?activityId=${activity.id}&timeSlotId=${slot.id}` : null,
+  );
+  const selectedTraining = options.data?.slots.find((option) => trainingChoice?.practice === slot?.id && option.id === trainingChoice?.training);
+  const trainingReady = !requiresTraining || options.data?.existing || Boolean(selectedTraining);
   const [course, setCourse] = useState("");
   const [courseError, setCourseError] = useState("");
   const [error, setError] = useState("");
@@ -120,7 +130,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
   }
 
   async function evaluate() {
-    if (!slot || inFlight.current) return;
+    if (!slot || inFlight.current || !trainingReady) return;
     const attendees = Number(draft);
     if (groupBooking && !course.trim()) {
       setCourseError("Ingrese el curso o grupo.");
@@ -139,6 +149,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
     try {
       setSummary(await request<Summary>(`${endpoint}/evaluations`, post({
         activityId: activity.id, timeSlotId: slot.id, attendees, courseGroup: groupBooking ? course.trim() : undefined,
+        trainingSlotId: selectedTraining?.id,
       })));
     } catch (failure) {
       if (!groupBooking && failure instanceof ReservationError && failure.waitlistType) {
@@ -230,6 +241,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           {pending && <div className="reservation-notice">
             <strong>Pendiente de aprobación</strong>
             <p>Esto aún no es una reserva confirmada.</p>
+            {receipt.trainingPending && <p>La práctica está pendiente de la aprobación de la capacitación. Consulte las dos solicitudes en Mis reservas.</p>}
             {receipt.approvalExpiresAt && <p>La solicitud vence el {formatDateTime(receipt.approvalExpiresAt)}</p>}
             <ul>{receipt.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul>
           </div>}
@@ -276,7 +288,22 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
               Ingrese entre {activity.minAttendees} y {activity.maxAttendees}. Cada cupo es para una persona.
             </p>
             {attendeeError && <p className="form-error" id="reservation-attendee-error" role="alert">{attendeeError}</p>}
-            {activity.requiresTraining && <p className="reservation-notice">La actividad exige capacitación previa. Por ahora AgendaLab no puede verificarla ni agendarla.</p>}
+            {requiresTraining && <fieldset className="training-fields">
+              <legend>Capacitación previa</legend>
+              {!options.data ? <QueryFeedback error={options.error} retry={options.retry}>Consultando capacitaciones disponibles…</QueryFeedback> :
+                options.data.existing ? <p>Usaremos su capacitación registrada para esta práctica.</p> :
+                options.data.slots.length ? <>
+                  <label htmlFor="reservation-training">Franja de capacitación</label>
+                  <select id="reservation-training" required value={selectedTraining?.id ?? ""} onChange={(event) =>
+                    setTrainingChoice({ practice: slot.id, training: event.target.value })}>
+                    <option value="">Seleccione una franja</option>
+                    {options.data.slots.map((option) => <option key={option.id} value={option.id}>
+                      {formatReservationDate(option.startsAt)} · {formatReservationTimeRange(option.startsAt, option.endsAt)}
+                    </option>)}
+                  </select>
+                  <p>La capacitación ocupa un cupo y cuenta como una reserva adicional. El laboratorio debe aprobarla.</p>
+                </> : <p>No hay una capacitación disponible antes de esta práctica. Puede escoger otra franja de práctica.</p>}
+            </fieldset>}
           </div>
           <div className="catalog-card reservation-card">
             <h2>Resumen</h2>
@@ -284,7 +311,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
               attendees: Number(draft), courseGroup: groupBooking ? course.trim() : undefined,
               activityName: activity.name, laboratoryName: activity.laboratoryName, startsAt: slot.startsAt, endsAt: slot.endsAt,
             }} />
-            <button ref={trigger} className="catalog-button" type="submit" disabled={busy || activity.requiresTraining}>Confirmar reserva</button>
+            <button ref={trigger} className="catalog-button" type="submit" disabled={busy || !trainingReady || (groupBooking && activity.requiresTraining)}>Confirmar reserva</button>
             <button className="catalog-button secondary" type="button" onClick={() => {
               const count = Number(draft);
               const refresh = bookingError?.status === 409 || bookingError?.status === 404;
@@ -303,14 +330,15 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           <h2 id="confirm-reservation-title">¿Confirma esta reserva?</h2>
           <Details summary={summary} />
           <p>Cancelar sin incumplimiento hasta el {formatDateTime(summary.cancellationDeadline)}</p>
-          {!groupBooking && <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>}
+          {!groupBooking && !requiresTraining && <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>}
           {summary.requiresFollowUpReview && <FollowUpBookingNotice />}
+          {summary.trainingPending && <p>La práctica quedará pendiente de la capacitación{selectedTraining ? ` del ${formatDateTime(selectedTraining.startsAt)}` : ""}.</p>}
           {summary.reviews.length ? <ul>{summary.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul> :
-            <p>Confirmación inmediata si la franja sigue disponible.</p>}
+            !summary.trainingPending && <p>Confirmación inmediata si la franja sigue disponible.</p>}
           <div className="reservation-actions">
             <button className="catalog-button secondary" autoFocus type="button" onClick={() => modal.current?.close()}>Volver y editar</button>
             <button className="catalog-button" type="button" onClick={() => void submit({ key: crypto.randomUUID(), summary })}>
-              {summary.reviews.length ? "Sí, enviar solicitud" : "Sí, confirmar reserva"}
+              {summary.reviews.length || summary.trainingPending ? "Sí, enviar solicitud" : "Sí, confirmar reserva"}
             </button>
           </div>
         </dialog>

@@ -44,10 +44,11 @@ export function ActivityRequirements({ activity }: { activity: Activity }) {
   );
 }
 
-export function TrainingBookingNotice() {
+export function TrainingBookingNotice({ bookable = false }: { bookable?: boolean }) {
   return <div className="catalog-alert warning" role="status">
     <strong>Esta actividad requiere capacitación previa.</strong>
-    <p>Antes de reservar, consulte con el laboratorio cómo realizar la capacitación o acreditar la que ya completó.</p>
+    <p>{bookable ? "Elija una franja de práctica. En el siguiente paso podrá elegir una capacitación que termine antes. El laboratorio debe aprobarla."
+      : "Antes de reservar, consulte con el laboratorio cómo realizar la capacitación o acreditar la que ya completó."}</p>
   </div>;
 }
 

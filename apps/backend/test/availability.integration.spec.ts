@@ -1171,6 +1171,74 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
   });
 
+  it("configures training, reviews it, and cancels its dependent practice", async () => {
+    const http = request(app.getHttpServer());
+    const admin = await sessionCookie(userId);
+    const owner = await addBookingAccount("training-owner", "Estudiante");
+    const other = await addBookingAccount("training-other", "Estudiante");
+    const outsider = await addBookingAccount("training-outside-admin", "Administrador del laboratorio");
+    const practice = await groupActivity("Training practice fixture", false, false);
+    await sql`update availability_fixture.activity_rules set requires_training = true where id = ${practice.rule}`.execute(database.db);
+    const practiceSlot = await createSlot(practice.rule, nextDate, "04:00", "05:00");
+    const root = `/laboratories/${laboratoryId}`;
+    const configure = (cookie: string, maxAttendees: number, slot?: { date: string; startTime: string; endTime: string }) =>
+      http.patch(`${root}/activities/${practice.id}/training`).set("Cookie", cookie).set("Origin", webOrigin).send({ maxAttendees, slot });
+    const before = { date: nextDate, startTime: "00:00", endTime: "01:00" };
+    const late = { date: nextDate, startTime: "03:00", endTime: "04:00" };
+    await configure(owner.cookie, 1, before).expect(403);
+    await configure(outsider.cookie, 1, before).expect(404);
+    await configure(admin, 0, before).expect(400);
+    await configure(admin, 1, before).expect(200);
+    await configure(admin, 1, before).expect(409);
+    const { body: { slots: configured } } = await configure(admin, 1, late).expect(200);
+    const invalidSlot = configured[1].id;
+    const { body: choices } = await http.get(`${root}/reservations/eligible-training`)
+      .query({ activityId: practice.id, timeSlotId: practiceSlot }).set("Cookie", owner.cookie).expect(200);
+    expect(choices.slots).toHaveLength(1);
+    const payload = { activityId: practice.id, timeSlotId: practiceSlot, attendees: 2, trainingSlotId: choices.slots[0].id };
+    const book = (cookie: string, key = randomUUID(), trainingSlotId = payload.trainingSlotId) =>
+      http.post(`${root}/reservations`).set("Cookie", cookie).set("Origin", webOrigin)
+        .set("Idempotency-Key", key).send({ ...payload, trainingSlotId });
+    await book(owner.cookie, randomUUID(), invalidSlot).expect(409);
+    await sql`update public.laboratories set daily_reservation_limit = 1 where id = ${laboratoryId}`.execute(database.db);
+    try {
+      await book(owner.cookie).expect(409).expect(({ body }) => expect(body.code).toBe("daily_reservation_limit"));
+    } finally {
+      await sql`update public.laboratories set daily_reservation_limit = 2 where id = ${laboratoryId}`.execute(database.db);
+    }
+    const key = randomUUID();
+    const { body: receipt } = await book(owner.cookie, key).expect(201);
+    expect(receipt).toMatchObject({ status: "pending_approval", trainingPending: true });
+    await book(owner.cookie, key).expect(200).expect(({ body }) => expect(body.id).toBe(receipt.id));
+    await book(other.cookie).expect(409);
+
+    const { rows: [linked] } = await sql<{ id: string; requestId: string }>`
+      select training.id::text, request.id::text as "requestId"
+      from availability_fixture.reservations practice
+      join availability_fixture.reservations training on training.id = practice.training_reservation_id
+      join availability_fixture.requests request on request.reservation_id = training.id
+      where practice.id = ${receipt.id} and training.type = 'training' and training.registered_attendees = 1
+        and request.type = 'admin_approval'
+    `.execute(database.db);
+    await configure(admin, 2).expect(200);
+    await configure(admin, 1).expect(200);
+    await http.get("/me/reservations").set("Cookie", owner.cookie).expect(200).expect(({ body }) => {
+      expect(body.upcoming).toEqual(expect.arrayContaining([expect.objectContaining({
+        id: linked.id, status: "pending_approval", attendees: 1,
+      })]));
+    });
+    await http.post(`${root}/reviews/${linked.requestId}/decisions`).set("Cookie", admin).set("Origin", webOrigin)
+      .send({ decision: "approve" }).expect(200);
+    await http.get(`${root}/reservations/${receipt.id}`).set("Cookie", owner.cookie).expect(200)
+      .expect(({ body }) => expect(body.status).toBe("confirmed"));
+    await http.get(`${root}/reservations/${linked.id}/cancellations/preview`).set("Cookie", owner.cookie).expect(200)
+      .expect(({ body }) => expect(body.training).toBe(true));
+    await http.post(`${root}/reservations/${linked.id}/cancellations`).set("Cookie", owner.cookie).set("Origin", webOrigin)
+      .send({ expectedCancellationType: "on_time" }).expect(200);
+    await http.get(`${root}/reservations/${receipt.id}`).set("Cookie", owner.cookie).expect(200)
+      .expect(({ body }) => expect(body.status).toBe("cancelled_by_lab"));
+  });
+
   it("defaults new laboratories to two and audits effective edits by the assigned administrator", async () => {
     const http = request(app.getHttpServer());
     const admin = await sessionCookie(userId);
