@@ -11,6 +11,7 @@ const config: NextConfig = {
       { source: "/api/catalog/:path*", destination: `${api}/catalog/:path*` },
       { source: "/api/laboratories/:path*", destination: `${api}/laboratories/:path*` },
       { source: "/api/me/reservations", destination: `${api}/me/reservations` },
+      { source: "/api/me/follow-up", destination: `${api}/me/follow-up` },
       { source: "/api/me/waitlist-entries", destination: `${api}/me/waitlist-entries` },
       { source: "/api/me/group-reservations", destination: `${api}/me/group-reservations` },
       { source: "/api/me/notifications", destination: `${api}/me/notifications` },

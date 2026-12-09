@@ -264,7 +264,7 @@
 
 .catalog-search label, .attendee-form label, .attendee-form .form-error { grid-column: 1 / -1; }
 .attendee-form { width: fit-content; grid-template-columns: minmax(72px, 100px) auto; }
-.catalog-main input {
+.catalog-main input:where(:not([type="radio"], [type="checkbox"])) {
   height: 48px;
   min-width: 0;
   width: 100%;

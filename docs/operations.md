@@ -19,9 +19,10 @@
 
 ## Cambios, ingreso y seguimiento
 
-- Los plazos predeterminados son 24 horas para cancelar y 12 horas para reprogramar, configurables por actividad. Los cambios tardíos atribuibles al estudiante se registran como incumplimientos. La reprogramación vuelve a evaluar la nueva franja y sus requisitos. La causa atribuible al laboratorio se registra como tal.
+- Los plazos predeterminados son 24 horas para cancelar y 12 horas para reprogramar, configurables por actividad. Los cambios tardíos atribuibles al titular de una reserva individual o de grupo se registran como incumplimientos. La reprogramación vuelve a evaluar la nueva franja y sus requisitos. La causa atribuible al laboratorio se registra como tal.
 - La reserva confirmada tiene un QR dinámico único, incluso si incluye varios asistentes. Tiene validez hasta el fin de la franja. Cancelar o reprogramar invalida la credencial anterior. El administrador verifica los asistentes efectivos y cuenta con registro manual de respaldo.
 - Al cierre se concilia la asistencia. La tasa de inasistencia usa reservas finalizadas con asistencia verificada. La corrección conserva ambos valores y contempla 48 horas hábiles, contando las 24 horas completas de cada día hábil.
-- Por tres incumplimientos acumulados entre inasistencia, cancelación tardía y reprogramación tardía se genera una nota. Las siguientes tres reservas requieren decisión del administrador. Para las diferencias entre documentos sobre liberación y asistencia consulta las [discrepancias](discrepancies.md).
+- Al cierre de una reserva confirmada, la agenda permite confirmar la inasistencia tras comprobar los registros y el respaldo manual. Un conteo positivo impide confirmarla.
+- Tres incumplimientos del mismo usuario en el mismo laboratorio generan una nota y un aviso en AgendaLab. Cada aprobación o rechazo administrativo de una reserva asignada descuenta una revisión. Si la reserva se cancela, vence o recibe un rechazo académico antes de esa decisión, la asignación pasa a la próxima reserva nueva. El seguimiento se completa con la tercera decisión. [Decisiones de HU-25](discrepancies.md)
 
 [Product Backlog, HU-17 a HU-19, HU-25 a HU-26 y HU-35 a HU-38](sisinfo/product-backlog.md) · [To-Be](sisinfo/to-be-diagram.md) · [CP-27](sisinfo/test-case-matrix.md)

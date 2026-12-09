@@ -75,3 +75,13 @@
 
 .agenda-reservation h4 { margin: 0; font-size: 18px; }
 .agenda-note { margin-left: 6px; }
+.no-show-check {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-block-size: 48px;
+  margin-block: 16px;
+  cursor: pointer;
+}
+.no-show-check input { inline-size: 20px; block-size: 20px; margin: 2px 0; accent-color: var(--brand); }
