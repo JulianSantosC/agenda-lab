@@ -4,6 +4,7 @@ import { isLaboratoryAdmin, type InstitutionalActor } from "../../../identity/do
 import { ReservationRepository, type ReservationTransaction } from "../../../reservations/persistence/reservation.repository";
 import { ManagedActivitiesRepository } from "../../persistence/managed-activities.repository";
 import type { ActivityUpdate, ActivityRestrictions } from "../entities/managed-activity";
+import type { ActivitySettings } from "../entities/managed-activity";
 
 @Injectable()
 export class ManagedActivitiesService {

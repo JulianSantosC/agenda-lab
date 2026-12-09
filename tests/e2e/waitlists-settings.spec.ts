@@ -166,7 +166,7 @@ for (const [index, width] of [360, 1366].entries()) {
     await expect(page.getByRole("heading", { name: "Configuración del laboratorio" })).toBeVisible();
     const limit = page.getByRole("spinbutton", { name: "Límite diario de reservas" });
     await expect(limit).toHaveValue("2");
-    const save = page.getByRole("button", { name: "Guardar cambios" });
+    const save = page.getByRole("form", { name: "Límite diario de reservas" }).getByRole("button", { name: "Guardar cambios" });
     await limit.fill("0");
     await save.press("Enter");
     await expect(limit).toBeFocused();

@@ -1,0 +1,41 @@
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+
+.activity-grid > * { min-width: 0; overflow-wrap: anywhere; }
+
+.activity-fields {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+}
+
+.activity-fields legend { font-weight: 700; }
+.activity-fields p { margin: 0; }
+
+.activity-fields :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin-top: .25rem;
+  padding: .5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.activity-fields textarea { resize: vertical; }
+
+@media (max-width: 650px) {
+  .admin-shell > .catalog-nav { gap: 4px; padding-inline: 8px; }
+  .admin-shell > .catalog-nav a { min-width: 0; padding-inline: 2px; text-align: center; overflow-wrap: anywhere; }
+}

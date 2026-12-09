@@ -1171,8 +1171,6 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
   });
 
-<<<<<<< Updated upstream
-=======
   it("manages activity revisions without changing existing bookings", async () => {
     const http = request(app.getHttpServer());
     const admin = await sessionCookie(userId);
@@ -1301,8 +1299,6 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       clock.mockRestore();
     }
   });
-
->>>>>>> Stashed changes
   it("defaults new laboratories to two and audits effective edits by the assigned administrator", async () => {
     const http = request(app.getHttpServer());
     const admin = await sessionCookie(userId);
