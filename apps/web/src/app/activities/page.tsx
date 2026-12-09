@@ -1,22 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { activitySummary, mutateCatalogData, type Activity } from "../catalog/catalog-api";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatDateTime } from "../catalog/reservation-dates";
+import { StudentShell } from "../catalog/student-shell";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { EquipmentList } from "./equipment-list";
 
-const restrictionFields = [
-  ["minBookingNoticeMinutes", "Anticipación mínima en minutos", 0, 0],
-  ["maxBookingNoticeMinutes", "Anticipación máxima en minutos", 10080, 0],
-  ["cancellationNoticeMinutes", "Plazo de cancelación en minutos", 1440, 0],
-  ["rescheduleNoticeMinutes", "Plazo de reprogramación en minutos", 720, 0],
-  ["maxUsesPerSlot", "Límite de reservas por franja", 1, 1],
+const minutesPerHour = 60;
+
+const timeRestrictions = [
+  ["minBookingNoticeMinutes", "Anticipación mínima (horas)", 0, "Por defecto 0. Tiempo mínimo antes del inicio de la franja."],
+  ["maxBookingNoticeMinutes", "Anticipación máxima (horas)", 168, "Por defecto 168 horas, equivalentes a siete días."],
+  ["cancellationNoticeMinutes", "Plazo de cancelación (horas)", 24, "Después de este plazo la cancelación cuenta como tardía."],
+  ["rescheduleNoticeMinutes", "Plazo de reprogramación (horas)", 12, "Por defecto 12 horas antes del inicio."],
 ] as const;
+
+type TimeRestriction = (typeof timeRestrictions)[number][0];
+
+function displayHours(minutes: number | null | undefined) {
+  return minutes == null ? "" : Number((minutes / minutesPerHour).toFixed(4));
+}
 
 type ManagedActivity = Omit<Activity, "laboratoryId" | "laboratoryName"> & {
   active: boolean; instructorId: string | null; revision: number; ruleVersion: string;
-} & Record<(typeof restrictionFields)[number][0], number | null>;
+} & Record<TimeRestriction | "maxUsesPerSlot", number | null>;
 type Management = { capacity: number; activities: ManagedActivity[]; instructors: { id: string; name: string }[] };
 type Impact = {
   status: "confirmation_required";
@@ -30,6 +39,21 @@ const requirements = [
   ["requiresAdminApproval", "Requiere aprobación del administrador"],
   ["requiresInstructorEndorsement", "Requiere aval docente"],
 ] as const;
+
+function YesNo({ name, label, initial, onChange }: {
+  name: string; label: string; initial?: boolean; onChange?: (value: boolean) => void;
+}) {
+  return <fieldset className="activity-choice">
+    <legend>{label}</legend>
+    <div className="activity-choice-options">
+      {["yes", "no"].map((value) => <label key={value}>
+        <input type="radio" name={name} value={value} defaultChecked={(value === "yes") === !!initial}
+          onChange={() => onChange?.(value === "yes")} />
+        <span>{value === "yes" ? "Sí" : "No"}</span>
+      </label>)}
+    </div>
+  </fieldset>;
+}
 
 function ImpactDialog({ impact, busy, error, onClose, onConfirm }: {
   impact: Impact; busy: boolean; error: string; onClose: () => void; onConfirm: () => void;
@@ -75,20 +99,33 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
   async function save(confirmation?: string) {
     if (pending.current || !form.current) return;
     const fields = new FormData(form.current);
-    const restrictions = Object.fromEntries(restrictionFields.flatMap(([key]) => {
-      const value = fields.get(key);
-      return value === "" ? [] : [[key, Number(value)]];
-    }));
-    if (restrictions.minBookingNoticeMinutes > restrictions.maxBookingNoticeMinutes) {
+    const readMinutes = (name: string, label: string, min: number, max: number) => {
+      const hours = Number(fields.get(name));
+      const minutes = Math.round(hours * minutesPerHour);
+      if (Number.isFinite(hours) && hours >= 0 && minutes >= min && minutes <= max) return minutes;
+      setError(`Ingrese un valor válido para ${label.toLocaleLowerCase("es-CO")}.`);
+      form.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus();
+      return undefined;
+    };
+    const durationMinutes = readMinutes("durationMinutes", "Duración en horas", 1, 32767);
+    if (durationMinutes === undefined) return;
+    const restrictions: Partial<Record<TimeRestriction, number>> = {};
+    for (const [key, label] of timeRestrictions) {
+      const minutes = readMinutes(key, label, 0, 2147483647);
+      if (minutes === undefined) return;
+      restrictions[key] = minutes;
+    }
+    const maxUsesPerSlot = fields.get("maxUsesPerSlot");
+    if ((restrictions.minBookingNoticeMinutes ?? 0) > (restrictions.maxBookingNoticeMinutes ?? 0)) {
       setError("La anticipación mínima no puede superar la anticipación máxima.");
       form.current.querySelector<HTMLInputElement>('[name="maxBookingNoticeMinutes"]')?.focus();
       return;
     }
     const payload = {
-      ...restrictions,
+      ...restrictions, maxUsesPerSlot: maxUsesPerSlot === "" ? undefined : Number(maxUsesPerSlot),
       name: fields.get("name"), description: fields.get("description"), additionalNote: fields.get("additionalNote"),
       providedEquipment: fields.get("providedEquipment"), requiredEquipment: fields.get("requiredEquipment"),
-      durationMinutes: Number(fields.get("durationMinutes")), minAttendees: Number(fields.get("minAttendees")),
+      durationMinutes, minAttendees: Number(fields.get("minAttendees")),
       maxAttendees: Number(fields.get("maxAttendees")), active, instructorId: fields.get("instructorId"),
       ...Object.fromEntries(requirements.map(([key]) => [key, fields.get(key) === "yes"])),
       revision: activity?.revision, confirmation,
@@ -111,70 +148,104 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
   }
 
   return <>
-    <h2 ref={heading} tabIndex={-1}>{activity ? "Editar actividad" : "Nueva actividad"}</h2>
-    <form ref={form} className="catalog-card reservation-card" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+    <header className="activity-form-header">
+      <nav aria-label="Ruta de navegación">
+        Administración <span aria-hidden="true">›</span>{" "}
+        <button type="button" onClick={cancel} disabled={busy}>Actividades</button>{" "}
+        <span aria-hidden="true">›</span>{" "}
+        <span aria-current="page">{activity ? "Editar actividad" : "Nueva actividad"}</span>
+      </nav>
+      <h1 ref={heading} tabIndex={-1}>{activity ? "Editar actividad" : "Nueva actividad"}</h1>
+      <p className="catalog-muted">Los campos con * son obligatorios.</p>
+    </header>
+    <form ref={form} className="activity-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {error && !impact && <p className="form-error" role="alert">{error}</p>}
-      <fieldset disabled={busy} className="activity-fields">
-        <legend>Datos de la actividad</legend>
-        <label>Nombre <input name="name" required defaultValue={activity?.name} /></label>
-        <label>Descripción <textarea name="description" required rows={3} defaultValue={activity?.description ?? ""} /></label>
+      <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-details">
+        <h2 id="activity-details">Información básica</h2>
+        <label>Nombre de la actividad <span aria-hidden="true">*</span>
+          <input name="name" required defaultValue={activity?.name} />
+        </label>
+        <label>Descripción <span aria-hidden="true">*</span>
+          <textarea name="description" required rows={3} defaultValue={activity?.description ?? ""} />
+        </label>
         <div className="activity-grid">
-          <label>Duración en minutos <input name="durationMinutes" type="number" min={1} max={32767} required defaultValue={activity?.durationMinutes} /></label>
-          <label>Mínimo de asistentes <input name="minAttendees" type="number" min={1} max={management.capacity} required defaultValue={activity?.minAttendees ?? 1} /></label>
-          <label>Máximo de asistentes <input name="maxAttendees" type="number" min={1} max={management.capacity} required
-            aria-describedby="activity-capacity" defaultValue={activity?.maxAttendees} /></label>
+          <label>Duración (horas) <span aria-hidden="true">*</span>
+            <input name="durationMinutes" type="number" min={0} step="any" required defaultValue={displayHours(activity?.durationMinutes)}
+              aria-describedby="activity-duration-help" />
+            <span className="catalog-muted" id="activity-duration-help">Determina la duración de cada franja en Horarios. Puede ingresar horas decimales.</span>
+          </label>
+          <label>Mínimo de participantes <span aria-hidden="true">*</span>
+            <input name="minAttendees" type="number" min={1} max={management.capacity} required defaultValue={activity?.minAttendees ?? 1}
+              aria-describedby="activity-min-help" />
+            <span className="catalog-muted" id="activity-min-help">Debe ser 1 o más.</span>
+          </label>
+          <label>Máximo de participantes <span aria-hidden="true">*</span>
+            <input name="maxAttendees" type="number" min={1} max={management.capacity} required defaultValue={activity?.maxAttendees}
+              aria-describedby="activity-capacity" />
+            <span className="catalog-muted" id="activity-capacity">No puede superar la capacidad del laboratorio ({management.capacity}).</span>
+          </label>
         </div>
-        <p className="catalog-muted" id="activity-capacity">Aforo del laboratorio: {management.capacity} personas.</p>
       </fieldset>
-      <fieldset disabled={busy} className="activity-fields">
-        <legend>Elementos y requisitos</legend>
-        <p className="catalog-muted" id="activity-equipment">Escriba un elemento por línea.</p>
-        <div className="activity-grid">
-          <label>Lo que proporciona el laboratorio <textarea rows={3} name="providedEquipment" aria-describedby="activity-equipment" defaultValue={activity?.providedEquipment ?? ""} /></label>
-          <label>Lo que debe traer el estudiante <textarea rows={3} name="requiredEquipment" aria-describedby="activity-equipment" defaultValue={activity?.requiredEquipment ?? ""} /></label>
+      <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-requirements">
+        <h2 id="activity-requirements">Requisitos</h2>
+        <p className="catalog-muted">Se guardan como Sí/No y se muestran al estudiante antes de reservar.</p>
+        <div className="activity-requirements">
+          <YesNo name="guided" label="¿Es práctica guiada?" initial={activity?.guided} />
+          <YesNo name="requiresTraining" label="¿Requiere capacitación previa?" initial={activity?.requiresTraining} />
+          <YesNo name="requiresInstructorEndorsement" label="¿Requiere aval docente?" initial={activity?.requiresInstructorEndorsement}
+            onChange={setEndorsement} />
+          <YesNo name="requiresAdminApproval" label="¿Requiere aprobación del administrador?" initial={activity?.requiresAdminApproval} />
         </div>
-        <div className="activity-grid">
-          {requirements.map(([key, label]) => <label key={key}>{label}
-            <select name={key} defaultValue={activity?.[key] ? "yes" : "no"}
-              onChange={key === "requiresInstructorEndorsement" ? (event) => setEndorsement(event.target.value === "yes") : undefined}
-              aria-describedby={key === "guided" ? "activity-guided-help" : undefined}>
-              <option value="no">No</option><option value="yes">Sí</option>
-            </select>
-          </label>)}
-        </div>
-        <p className="catalog-muted" id="activity-guided-help">La práctica guiada se coordina fuera de AgendaLab.</p>
-        {endorsement && <label>Docente o monitor que recibe el aval
-          <select name="instructorId" required defaultValue={activity?.instructorId ?? ""}>
+        {endorsement && <label>Docente o monitor que revisa el aval <span aria-hidden="true">*</span>
+          <select name="instructorId" required defaultValue={activity?.instructorId ?? ""} aria-describedby="activity-instructor-help">
             <option value="">Seleccione una persona</option>
             {management.instructors.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
+          <span id="activity-instructor-help" className="catalog-muted">Recibe la solicitud de aval de cada reserva (HU-51).</span>
         </label>}
-        <label>Notas <textarea name="additionalNote" rows={3} defaultValue={activity?.additionalNote ?? ""} /></label>
-        <label>Estado
-          <select value={active ? "active" : "inactive"} onChange={(event) => setActive(event.target.value === "active")}>
+      </fieldset>
+      <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-rules">
+        <h2 id="activity-rules">Reglas y plazos</h2>
+        <p className="catalog-muted" id="activity-hours-help">
+          Se aplican solo a las reservas nuevas. La aprobación del administrador se define en «Requisitos».
+          {" "}Los valores en horas se redondean al minuto más cercano.
+          {activity && ` Versión ${activity.ruleVersion}.`}
+        </p>
+        <div className="activity-grid">
+          {timeRestrictions.map(([key, label, initial, help]) => <Fragment key={key}>
+            {key === "cancellationNoticeMinutes" && <label>Veces por franja {activity?.maxUsesPerSlot !== null && <span aria-hidden="true">*</span>}
+              <input name="maxUsesPerSlot" type="number" min={1} max={32767} required={activity?.maxUsesPerSlot !== null}
+                defaultValue={activity ? activity.maxUsesPerSlot ?? "" : 1} aria-describedby="activity-max-uses-help" />
+              <span className="catalog-muted" id="activity-max-uses-help">{activity?.maxUsesPerSlot === null
+                ? "Deje el campo vacío para usar el límite configurado en cada franja."
+                : "Número máximo de reservas de esta actividad en la misma franja. Al menos 1."}</span>
+            </label>}
+            <label>
+              {label} <span aria-hidden="true">*</span>
+              <input name={key} type="number" min={0} step="any" required
+                defaultValue={activity ? displayHours(activity[key]) : initial}
+                aria-describedby={`activity-${key}-help activity-hours-help`} />
+              <span className="catalog-muted" id={`activity-${key}-help`}>{help}</span>
+            </label>
+          </Fragment>)}
+        </div>
+      </fieldset>
+      <EquipmentList title="Lo que proporciona el laboratorio" name="providedEquipment" initial={activity?.providedEquipment} disabled={busy}
+        description="Equipos, herramientas y materiales que entrega el laboratorio. Es informativo." />
+      <EquipmentList title="Lo que debe traer el estudiante" name="requiredEquipment" initial={activity?.requiredEquipment} disabled={busy}
+        description="Elementos personales que el estudiante debe llevar. Se muestran en la ficha de la actividad antes de reservar." />
+      <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-publication">
+        <h2 id="activity-publication">Notas y estado</h2>
+        <label>Notas adicionales
+          <textarea name="additionalNote" rows={3} defaultValue={activity?.additionalNote ?? ""} />
+        </label>
+        <label className="activity-state-field">Estado
+          <select value={active ? "active" : "inactive"} aria-describedby="activity-state-help"
+            onChange={(event) => setActive(event.target.value === "active")}>
             <option value="active">Activa</option><option value="inactive">Inactiva</option>
           </select>
+          <span id="activity-state-help" className="catalog-muted">Las actividades inactivas no aparecen en el catálogo ni admiten reservas nuevas.</span>
         </label>
-        {!active && <p>La actividad se ocultará del catálogo y dejará de recibir reservas nuevas. Las reservas existentes se conservan.</p>}
-      </fieldset>
-      <fieldset disabled={busy} className="activity-fields" aria-describedby={activity ? "activity-rules-notice" : undefined}>
-        <legend>Reglas de reserva</legend>
-        {activity && <p id="activity-rules-notice">
-          Versión {activity.ruleVersion}. Los cambios se aplican a reservas nuevas. Las reservas ya hechas conservan sus condiciones.
-        </p>}
-        <div className="activity-grid">
-          {restrictionFields.map(([key, label, initial, min]) => {
-            const inherited = key === "maxUsesPerSlot" && activity?.maxUsesPerSlot === null;
-            return <label key={key}>{label}
-              <input name={key} type="number" min={min} max={min === 1 ? 32767 : 2147483647}
-                required={!inherited} defaultValue={activity ? activity[key] ?? "" : initial}
-                aria-describedby={inherited ? "activity-slot-limit-help" : undefined} />
-            </label>;
-          })}
-        </div>
-        {activity?.maxUsesPerSlot === null && <p id="activity-slot-limit-help">
-          Deje el límite vacío para conservar el valor configurado en cada franja.
-        </p>}
       </fieldset>
       <p role="status">{busy && !impact ? "Guardando la actividad…" : ""}</p>
       <div className="reservation-actions">
@@ -188,11 +259,16 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
   </>;
 }
 
-function LaboratoryActivities({ path }: { path: string }) {
+function LaboratoryActivities({ path, laboratoryPicker }: { path: string; laboratoryPicker: ReactNode }) {
   const management = useCatalogData<Management>(path);
   const [editing, setEditing] = useState<ManagedActivity | "new" | null>(null);
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
   const listTitle = useRef<HTMLHeadingElement>(null);
+  const activities = management.data?.activities.filter((activity) =>
+    (status === "all" || activity.active === (status === "active"))
+    && activity.name.toLocaleLowerCase("es-CO").includes(search.trim().toLocaleLowerCase("es-CO")));
 
   function backToList() {
     setEditing(null);
@@ -200,25 +276,46 @@ function LaboratoryActivities({ path }: { path: string }) {
   }
 
   return <>
-    <p role="status">{notice}</p>
+    <p role="status" className="activity-notice">{notice}</p>
+    {!editing && <>
+      <h1 id="activity-page-title" tabIndex={-1}>Actividades del laboratorio</h1>
+      <Tricolor />
+      {laboratoryPicker}
+    </>}
     {management.data ? editing ? <ActivityForm path={path} management={management.data}
       activity={editing === "new" ? undefined : editing}
-      cancel={backToList} saved={() => { setNotice("Se guardó la actividad."); setEditing(null); management.retry(); document.getElementById("activity-page-title")?.focus(); }} />
-      : <section aria-labelledby="activities-list">
-        <div className="reservation-actions">
+      cancel={backToList} saved={() => { setNotice("Se guardó la actividad."); setEditing(null); management.retry(); requestAnimationFrame(() => document.getElementById("activity-page-title")?.focus()); }} />
+      : <section className="activity-list" aria-labelledby="activities-list">
+        <div className="activity-list-header">
           <h2 id="activities-list" ref={listTitle} tabIndex={-1}>Lista de actividades</h2>
-          <button className="catalog-button" type="button" onClick={() => { setNotice(""); setEditing("new"); }}>Nueva actividad</button>
+          <button className="catalog-button" type="button" onClick={() => { setNotice(""); setEditing("new"); }}>+ Nueva actividad</button>
         </div>
-        {management.data.activities.length === 0 && <p>Este laboratorio todavía no tiene actividades.</p>}
-        <div className="activity-grid">
-          {management.data.activities.map((activity) => <article className="catalog-card reservation-card" key={activity.id}>
-            <h3>{activity.name}</h3>
-            <p>{activity.active ? "Activa" : "Inactiva"} · {activitySummary(activity)}</p>
-            <p>{activity.description}</p>
-            <button className="catalog-button secondary" type="button" aria-label={`Editar ${activity.name}`}
-              onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button>
-          </article>)}
+        <div className="activity-filters catalog-card">
+          <label>Buscar actividad
+            <input type="search" value={search} placeholder="Nombre de la actividad" onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          <label>Estado
+            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+              <option value="all">Todas</option>
+              <option value="active">Activas</option>
+              <option value="inactive">Inactivas</option>
+            </select>
+          </label>
         </div>
+        {activities?.length === 0 && <p className="catalog-card" role="status">{management.data.activities.length
+          ? "No encontramos actividades con esos filtros." : "Este laboratorio todavía no tiene actividades."}</p>}
+        {activities?.map((activity) => <article className="catalog-card activity-list-item" key={activity.id}>
+          <div>
+            <div className="activity-list-title">
+              <h3>{activity.name}</h3>
+              <span className="activity-status" data-active={activity.active}>{activity.active ? "Activa" : "Inactiva"}</span>
+            </div>
+            <p className="catalog-muted">{activitySummary(activity)}</p>
+            {activity.description && <p>{activity.description}</p>}
+          </div>
+          <button className="catalog-button secondary" type="button" aria-label={`Editar ${activity.name}`}
+            onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button>
+        </article>)}
       </section> : <QueryFeedback error={management.error} retry={management.retry}>Consultando las actividades…</QueryFeedback>}
   </>;
 }
@@ -228,16 +325,19 @@ export default function ActivitiesPage() {
   const labs = useCatalogData<{ id: string; name: string }[]>("me/review-laboratories");
   const laboratory = selected || labs.data?.[0]?.id;
   const path = laboratory && `laboratories/${laboratory}/activities`;
-  return <>
-    <h1 id="activity-page-title" tabIndex={-1}>Actividades del laboratorio</h1>
-    <Tricolor />
-    {labs.data ? <>
-      {labs.data.length > 1 ? <div className="attendee-form"><label htmlFor="activities-laboratory">Laboratorio</label>
-        <select id="activities-laboratory" value={laboratory} onChange={(event) => setSelected(event.target.value)}>
-          {labs.data.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select>
-      </div> : <p className="catalog-muted">{labs.data[0]?.name}</p>}
-      {path ? <LaboratoryActivities key={path} path={path} /> : <p>No tiene laboratorios asignados.</p>}
-    </> : <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
-  </>;
+  const laboratoryPicker = labs.data && labs.data.length > 1 ? <div className="attendee-form">
+    <label htmlFor="activities-laboratory">Laboratorio</label>
+    <select id="activities-laboratory" value={laboratory} onChange={(event) => setSelected(event.target.value)}>
+      {labs.data.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+    </select>
+  </div> : <p className="catalog-muted">{labs.data?.[0]?.name}</p>;
+
+  return <StudentShell admin laboratoryName={labs.data?.find(({ id }) => id === laboratory)?.name}>
+    {path ? <LaboratoryActivities key={path} path={path} laboratoryPicker={laboratoryPicker} /> : <>
+      <h1>Actividades del laboratorio</h1>
+      <Tricolor />
+      {labs.data ? <p>No tiene laboratorios asignados.</p>
+        : <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
+    </>}
+  </StudentShell>;
 }

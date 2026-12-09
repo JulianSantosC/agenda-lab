@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+
+const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
+const fixture = fixturePath ? JSON.parse(readFileSync(fixturePath, "utf8")) as { administratorToken?: string } : undefined;
+
+for (const width of [360, 1366]) {
+  test(`manages activity equipment and approvals at ${width}px`, async ({ page, context, baseURL }, info) => {
+    const token = fixture?.administratorToken;
+    test.skip(!token, "Use the administrator fixture to pass the page access guard.");
+    await context.addCookies([{ name: "agenda_lab_session", value: token!, url: baseURL!, httpOnly: true }]);
+    await page.setViewportSize({ width, height: 900 });
+
+    let saved: Record<string, unknown> | undefined;
+    const sample = {
+      id: "8", name: "Práctica de medición", description: "Uso de instrumentos.", active: true,
+      durationMinutes: 61, minAttendees: 1, maxAttendees: 4, revision: 2, ruleVersion: "CA-8",
+      providedEquipment: "Regla\nEscuadra", requiredEquipment: "Cuaderno", maxUsesPerSlot: null,
+      minBookingNoticeMinutes: 0, maxBookingNoticeMinutes: 10080,
+      cancellationNoticeMinutes: 1440, rescheduleNoticeMinutes: 720,
+    };
+    await page.route("**/api/me/review-laboratories", (route) => route.fulfill({ json: [{ id: "1", name: "Laboratorio de prueba" }] }));
+    await page.route("**/api/laboratories/1/activities", (route) => route.fulfill({ json: {
+      capacity: 20, instructors: [{ id: "3", name: "Docente de prueba" }],
+      activities: [sample, { ...sample, id: "9", name: "Práctica de archivo", active: false }],
+    } }));
+    await page.route("**/api/laboratories/1/activities/8", (route) => {
+      saved = route.request().postDataJSON();
+      return route.fulfill({ json: { status: "saved" } });
+    });
+    await page.goto("/activities");
+    const nav = page.getByRole("navigation", { name: "Navegación de administrador" });
+    await expect(nav.getByRole("link", { name: "Actividades" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("button", { name: "Cerrar sesión" })).toBeInViewport({ ratio: 1 });
+    await page.getByRole("combobox", { name: "Estado" }).selectOption("active");
+    await expect(page.getByRole("heading", { name: "Práctica de archivo" })).toHaveCount(0);
+    await page.getByRole("searchbox").fill("medición");
+    await expect(page.getByRole("heading", { name: sample.name })).toBeVisible();
+    await page.screenshot({ path: info.outputPath("activities-list.png"), fullPage: true });
+
+    await page.getByRole("button", { name: "Editar Práctica de medición" }).press("Enter");
+    const form = page.locator("form.activity-form");
+    await expect(form.getByRole("heading", { level: 2 })).toHaveText([
+      "Información básica", "Requisitos", "Reglas y plazos",
+      "Lo que proporciona el laboratorio", "Lo que debe traer el estudiante", "Notas y estado",
+    ]);
+    const equipment = form.getByRole("region", { name: "Lo que proporciona el laboratorio" });
+    const add = equipment.getByRole("button", { name: /Agregar elemento/ });
+    await expect(equipment.getByText("Regla", { exact: true })).toBeVisible();
+    await expect(equipment.getByText("Escuadra", { exact: true })).toBeVisible();
+    await add.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Agregar elemento" });
+    const name = dialog.getByRole("textbox", { name: "Nombre del elemento" });
+    await expect(name).toBeFocused();
+    await name.fill("Calibrador");
+    await name.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+    expect(saved).toBeUndefined();
+    await equipment.getByRole("button", { name: "Quitar Regla" }).press("Enter");
+
+    const approval = form.getByRole("group", { name: "¿Requiere aprobación del administrador?" });
+    const endorsement = form.getByRole("group", { name: "¿Requiere aval docente?" });
+    await approval.getByText("Sí", { exact: true }).click();
+    await expect(approval.getByRole("radio", { name: "Sí" })).toBeChecked();
+    await endorsement.getByText("Sí", { exact: true }).click();
+    await form.getByRole("combobox", { name: "Docente o monitor que revisa el aval" }).selectOption("3");
+    await expect(form.getByRole("spinbutton", { name: "Anticipación máxima (horas)" }))
+      .toHaveAccessibleDescription(/168 horas/);
+    await expect(form.getByRole("spinbutton", { name: "Duración (horas)" })).toHaveValue("1.0167");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath("activities-form.png"), fullPage: true });
+
+    await form.getByRole("button", { name: "Guardar actividad" }).press("Enter");
+    await expect(page.getByText("Se guardó la actividad.")).toBeVisible();
+    expect(saved).toMatchObject({
+      providedEquipment: "Escuadra\nCalibrador", requiredEquipment: "Cuaderno",
+      requiresAdminApproval: true, requiresInstructorEndorsement: true, instructorId: "3", revision: 2, durationMinutes: 61,
+      minBookingNoticeMinutes: 0, maxBookingNoticeMinutes: 10080, cancellationNoticeMinutes: 1440, rescheduleNoticeMinutes: 720,
+    });
+    expect(saved).not.toHaveProperty("maxUsesPerSlot");
+
+    let created: Record<string, unknown> | undefined;
+    await page.route("**/api/laboratories/1/activities", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      created = route.request().postDataJSON();
+      return route.fulfill({ json: { status: "saved" } });
+    });
+    await page.getByRole("button", { name: /Nueva actividad/ }).press("Enter");
+    await form.getByRole("textbox", { name: "Nombre de la actividad" }).fill("Práctica de prueba");
+    await form.getByRole("textbox", { name: "Descripción" }).fill("Descripción de prueba");
+    await form.getByRole("spinbutton", { name: "Duración (horas)" }).fill("0.75");
+    await form.getByRole("spinbutton", { name: "Máximo de participantes" }).fill("6");
+    await form.getByRole("button", { name: "Guardar actividad" }).press("Enter");
+    await expect(page.getByText("Se guardó la actividad.")).toBeVisible();
+    expect(created).toMatchObject({
+      name: "Práctica de prueba", maxUsesPerSlot: 1, durationMinutes: 45,
+      minBookingNoticeMinutes: 0, maxBookingNoticeMinutes: 10080, cancellationNoticeMinutes: 1440, rescheduleNoticeMinutes: 720,
+      requiresAdminApproval: false, requiresInstructorEndorsement: false,
+    });
+
+
+    await page.route("**/api/auth/logout", (route) => route.fulfill({ json: { message: "Sesión cerrada." } }));
+    // The last registered route has priority.
+    await page.route("**/api/auth/logout", (route) => route.fulfill({ status: 503 }), { times: 1 });
+    const logout = nav.getByRole("button", { name: "Cerrar sesión" });
+    await logout.press("Enter");
+    await expect(nav.getByRole("alert")).toContainText("No pudimos cerrar la sesión");
+    await logout.press("Enter");
+    await expect(page).toHaveURL("/");
+  });
+}
+
