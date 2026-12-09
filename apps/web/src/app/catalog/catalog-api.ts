@@ -93,7 +93,7 @@ export function activityPath({ laboratoryId, id }: Activity): string {
   return `/catalog/${laboratoryId}/${id}`;
 }
 
-export function activitySummary(activity: Activity): string {
+export function activitySummary(activity: Pick<Activity, "durationMinutes" | "minAttendees" | "maxAttendees">): string {
   const duration = activity.durationMinutes;
   const time = duration % 60 === 0
     ? `${duration / 60} ${duration === 60 ? "hora" : "horas"}`

@@ -27,10 +27,10 @@ export async function proxy(request: NextRequest) {
         if (role !== "laboratory_admin") return NextResponse.redirect(new URL(role === "instructor" ? "/reviews" : "/catalog", request.url));
         return NextResponse.next();
       }
-      if (["/catalog", "/practices", "/agenda", "/laboratory-settings"].includes(path)) {
+      if (["/catalog", "/practices", "/agenda", "/laboratory-settings", "/activities"].includes(path)) {
         const profile = await fetch(api + "/auth/me", { ...options, signal: AbortSignal.timeout(3000) }).catch(() => undefined);
         const role = profile?.ok ? (await profile.json().catch(() => null))?.role : undefined;
-        const staffPage = path === "/agenda" || path === "/laboratory-settings";
+        const staffPage = path === "/agenda" || path === "/laboratory-settings" || path === "/activities";
         if (role === "laboratory_admin" && !staffPage) return NextResponse.redirect(new URL("/agenda", request.url));
         if ((role === "student" && path !== "/catalog") || (role === "instructor" && staffPage)) {
           return NextResponse.redirect(new URL("/catalog", request.url));
@@ -45,5 +45,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*"],
+  matcher: ["/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*", "/activities/:path*"],
 };
