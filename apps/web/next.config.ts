@@ -8,6 +8,7 @@ const config: NextConfig = {
       { source: "/auth/google/:path*", destination: `${api}/auth/google/:path*` },
       { source: "/api/me/aceptaciones-politica", destination: `${api}/me/aceptaciones-politica` },
       { source: "/api/auth/me", destination: `${api}/auth/me` },
+      { source: "/api/auth/logout", destination: `${api}/auth/logout` },
       { source: "/api/catalog/:path*", destination: `${api}/catalog/:path*` },
       { source: "/api/laboratories/:path*", destination: `${api}/laboratories/:path*` },
       { source: "/api/me/reservations", destination: `${api}/me/reservations` },

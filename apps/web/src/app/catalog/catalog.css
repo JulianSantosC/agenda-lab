@@ -444,6 +444,29 @@
 .next-availability { color: var(--focus); margin-block: 12px; }
 .empty-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 
+.admin-shell > .catalog-nav { gap: 8px; }
+.admin-shell > .catalog-nav a, .admin-nav-logout {
+  gap: 8px;
+  padding-inline: 12px;
+  border-radius: 4px;
+}
+.admin-nav-icon { flex-shrink: 0; }
+.admin-nav-logout {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border: 1px solid var(--divider);
+  color: var(--brand);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-nav-logout:not(:disabled):hover { background: var(--selected); }
+.admin-nav-logout:disabled { cursor: wait; }
+.admin-nav-error { margin: 0; }
+
+
 @media (min-width: 800px) {
   .admin-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "admin-nav main"; }
   .admin-shell > .catalog-main { grid-area: main; width: 100%; min-width: 0; }
@@ -461,6 +484,10 @@
     border-radius: 4px;
     padding-inline: 12px;
   }
+}
+
+@media (651px <= width < 800px) {
+  .admin-shell > .catalog-nav { flex-wrap: wrap; padding-inline: 16px; }
 }
 
 @media (max-width: 950px) {
@@ -491,11 +518,27 @@
   .catalog-nav a { flex: 1; gap: 2px; min-height: 50px; flex-direction: column; justify-content: center; border: 0; font-size: 14px; }
   .admin-shell > .catalog-nav {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
     padding-inline: 8px;
   }
-  .admin-shell > .catalog-nav a { font-size: .75rem; text-align: center; overflow-wrap: anywhere; }
+  .admin-shell > .catalog-nav :is(a, .admin-nav-logout) {
+    min-width: 0;
+    min-height: 50px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    font-size: .75rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .admin-nav-error {
+    position: absolute;
+    inset: auto 8px 100%;
+    background: var(--surface);
+    padding: 8px;
+  }
   .admin-nav-full-label { display: none; }
   .admin-nav-short-label { display: inline; }
   .catalog-nav a[aria-current="page"] { text-decoration: underline; }
