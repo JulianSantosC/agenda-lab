@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getCatalogData } from "./catalog-api";
+import { CatalogRequestError, getCatalogData } from "./catalog-api";
 
 interface CatalogResult<T> {
   path: string;
   attempt: number;
   data?: T;
   error?: string;
+  errorStatus?: number;
 }
 
 export function useCatalogData<T>(path: string | null) {
@@ -25,7 +26,7 @@ export function useCatalogData<T>(path: string | null) {
           const message = error instanceof Error && error.name !== "TypeError"
             ? error.message
             : "No se pudo conectar con AgendaLab. Inténtelo de nuevo.";
-          setResult({ path, attempt, error: message });
+          setResult({ path, attempt, error: message, errorStatus: error instanceof CatalogRequestError ? error.status : undefined });
         }
       },
     );
@@ -37,6 +38,7 @@ export function useCatalogData<T>(path: string | null) {
   return {
     data: current?.data,
     error: current?.error,
+    errorStatus: current?.errorStatus,
     loading: path !== null && current === undefined,
     retry,
   };

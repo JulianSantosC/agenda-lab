@@ -1,7 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
-import type { AvailabilityQuery, AvailableSlot } from "../domain/availability.service";
+import { FollowUpRepository } from "../../follow-up/persistence/follow-up.repository";
+import { dailyReservationCount } from "../../reservations/persistence/daily-reservation-count";
+import type { AvailabilityQuery, AvailableSlot, BookingContext } from "../domain/availability.service";
+import { approvalHoldActive, laboratoryTimeZone } from "./booking-times";
+
+export { approvalDeadline, approvalHoldActive, laboratoryTimeZone } from "./booking-times";
 
 interface Laboratory {
   schema_name: string;
@@ -12,47 +17,54 @@ interface AvailableSlotRow extends AvailableSlot {
   localDate: string;
 }
 
-export const laboratoryTimeZone = "America/Bogota";
-
-export function approvalDeadline(schema: string) {
-  return sql`least((slot.date + slot.start_time) at time zone ${laboratoryTimeZone},
-    coalesce(reservation.approval_expires_at, coalesce((
-      select min(request.created_at) from ${sql.table(`${schema}.requests`)} request
-      where request.reservation_id = reservation.id and request.reservation_revision = reservation.revision
-        and request.type in ('admin_approval', 'instructor_endorsement')
-    ), reservation.created_at) + interval '24 hours'))`;
-}
-
-export function approvalHoldActive(schema: string, asOf: Date) {
-  return sql`reservation.status in ('pending_approval', 'pending_training_approval')
-    and ${asOf} < ${approvalDeadline(schema)}`;
-}
-
 @Injectable()
 export class AvailabilityRepository {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly followUp: FollowUpRepository) {}
 
-  findBookableSlots({ laboratoryId, activityId, from, to, attendees, includeWaitlist }: AvailabilityQuery): Promise<AvailableSlotRow[]> {
+  findBookableSlots({ laboratoryId, ...query }: AvailabilityQuery): Promise<{ rows: AvailableSlotRow[]; booking?: BookingContext }> {
     return this.database.db.transaction()
       .setIsolationLevel("repeatable read")
-      .setAccessMode("read only")
+      .setAccessMode(query.studentId ? "read write" : "read only")
       .execute(async (transaction) => {
-        const { rows: [laboratory] } = await sql<Laboratory>`
-          select schema_name, max_capacity
+        const { rows: [laboratory] } = await sql<Laboratory & { dailyLimit: number }>`
+          select schema_name, max_capacity, daily_reservation_limit as "dailyLimit"
           from public.laboratories
           where id = ${laboratoryId} and status = 'active' and max_capacity > 0
         `.execute(transaction);
-        if (!laboratory) return [];
+        if (!laboratory) return { rows: [] };
 
         const { rows: [clock] } = await sql<{ now: Date }>`select now()`.execute(transaction);
-        return this.findSlots(transaction, laboratory, { activityId, from, to, attendees, includeWaitlist }, clock.now);
+        const { studentId, activityId } = query;
+        if (!studentId) return { rows: await this.findSlots(transaction, laboratory, query, clock.now) };
+
+        const schema = laboratory.schema_name;
+        const { rows: [activity] } = await sql<{ active: boolean; trainingRequired: boolean }>`
+          select activity.is_active as active, (activity.type = 'training' or rule.requires_training is true) as "trainingRequired"
+          from ${sql.table(`${schema}.activities`)} activity
+          left join lateral (
+            select requires_training from ${sql.table(`${schema}.activity_rules`)}
+            where activity_id = activity.id order by version desc limit 1
+          ) rule on true
+          where activity.id = ${activityId}
+        `.execute(transaction);
+        if (!activity) return { rows: [] };
+        const activityReason = !activity.active ? "activity_inactive" : activity.trainingRequired ? "training_required" : null;
+        if (activityReason) return { rows: [], booking: { activityReason, dailyLimit: null, requiresFollowUpReview: false } };
+
+        const rows = await this.findSlots(transaction, laboratory, query, clock.now, undefined, undefined, false, laboratory.dailyLimit);
+        const requiresFollowUpReview = Boolean(await this.followUp.availableNote(transaction, schema, studentId, clock.now));
+        await sql`
+          insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
+          values (${studentId}, 'availability.booking_context_read', 'activity', ${activityId}, 'success', '{"scope":"own"}', ${clock.now})
+        `.execute(transaction);
+        return { rows, booking: { activityReason, dailyLimit: laboratory.dailyLimit, requiresFollowUpReview } };
       });
   }
 
   async findSlots(
     transaction: Transaction<Record<never, never>>, laboratory: Laboratory,
-    { activityId, from, to, attendees, includeWaitlist = false }: Omit<AvailabilityQuery, "laboratoryId">,
-    asOf: Date, timeSlotId?: string, exclude?: { id: string; timeSlotId: string }, includeFullSlot = false,
+    { activityId, from, to, attendees, includeWaitlist = false, studentId }: Omit<AvailabilityQuery, "laboratoryId">,
+    asOf: Date, timeSlotId?: string, exclude?: { id: string; timeSlotId: string }, includeFullSlot = false, dailyLimit?: number,
   ): Promise<AvailableSlotRow[]> {
         const { schema_name: schema, max_capacity: capacity } = laboratory;
         const activities = sql.table(`${schema}.activities`);
@@ -60,6 +72,10 @@ export class AvailabilityRepository {
         const slots = sql.table(`${schema}.time_slots`);
         const blocks = sql.table(`${schema}.blocks`);
         const reservations = sql.table(`${schema}.reservations`);
+        const explain = studentId !== undefined;
+        const dailyLimitReached = studentId && dailyLimit !== undefined
+          ? sql`${dailyReservationCount(schema, studentId, sql`scheduled.date`, asOf)} >= ${dailyLimit}::integer`
+          : sql`false`;
         const { rows } = await sql<AvailableSlotRow>`
           with current_rules as (
             select rules.activity_id, rules.min_participants, rules.max_participants,
@@ -70,9 +86,13 @@ export class AvailabilityRepository {
             where activity.id = ${activityId} and activity.is_active
             order by rules.version desc
             limit 1
-          ), candidates as (
+          ), scheduled as (
             select slot.id, slot.date, slot_limit, rule.group_size, rule.min_participants, rule.max_participants,
-              slot.start_time, slot.end_time, times.starts_at, times.ends_at
+              slot.start_time, slot.end_time, times.starts_at, times.ends_at,
+              case when times.starts_at < ${asOf}::timestamptz + rule.min_booking_notice_minutes * interval '1 minute'
+                then 'minimum_notice'
+                when times.starts_at > ${asOf}::timestamptz + rule.max_booking_notice_minutes * interval '1 minute'
+                then 'maximum_notice' end as notice_reason
             from ${slots} slot
             join ${rules} slot_rule on slot_rule.id = slot.activity_rule_id
             join current_rules rule on rule.activity_id = slot_rule.activity_id
@@ -83,17 +103,26 @@ export class AvailabilityRepository {
             where slot.is_active and slot.id is distinct from ${exclude?.timeSlotId ?? null}::bigint
               and (${timeSlotId ?? null}::bigint is null or slot.id = ${timeSlotId ?? null}::bigint)
               and rule.group_size between (case when ${includeWaitlist} then 1 else rule.min_participants end) and rule.max_participants
-              and (not ${includeWaitlist} or greatest(rule.min_participants, rule.group_size) <= ${capacity}::integer)
+              and (${explain} or not ${includeWaitlist} or greatest(rule.min_participants, rule.group_size) <= ${capacity}::integer)
               and times.starts_at >= ${from}
               and times.starts_at > ${asOf}
-              and times.starts_at >= ${asOf}::timestamptz + rule.min_booking_notice_minutes * interval '1 minute'
-              and times.starts_at <= ${asOf}::timestamptz + rule.max_booking_notice_minutes * interval '1 minute'
+              and (times.starts_at <= ${asOf}::timestamptz + rule.max_booking_notice_minutes * interval '1 minute'
+                or (${explain} and times.starts_at < ${to}))
               and not exists (
                 select 1 from ${blocks} block
                 where (block.activity_id is null or block.activity_id = rule.activity_id)
                   and block.status in ('scheduled', 'in_progress')
                   and block.start_date < times.ends_at and block.end_date > times.starts_at
               )
+          ), daily_use as (
+            select scheduled.date, ${dailyLimitReached} as limit_reached
+            from (select distinct date from scheduled where notice_reason is null) scheduled
+          ), candidates as (
+            select scheduled.*, case when notice_reason is not null then notice_reason
+              when daily_use.limit_reached then 'daily_reservation_limit'
+              when ${explain} and greatest(min_participants, group_size) > ${capacity}::integer
+                then 'insufficient_capacity' end as unavailable_reason
+            from scheduled left join daily_use using (date)
           ), occupied as (
             select slot.date, slot.start_time, slot.end_time,
               sum(coalesce(reservation.registered_attendees, ${capacity}::integer)) as people,
@@ -101,7 +130,7 @@ export class AvailabilityRepository {
             from ${slots} slot
             join ${rules} rule on rule.id = slot.activity_rule_id
             join ${reservations} reservation on reservation.time_slot_id = slot.id
-            where slot.date in (select date from candidates)
+            where slot.date in (select date from candidates where unavailable_reason is null)
               and reservation.id is distinct from ${exclude?.id ?? null}::bigint
               and (
                 reservation.status in ('confirmed', 'in_progress')
@@ -111,10 +140,13 @@ export class AvailabilityRepository {
               reservation.waitlist_group_id, case when reservation.waitlist_group_id is null then reservation.id end
           ), bookable as (
             select candidate.id, candidate.date, candidate.starts_at, candidate.ends_at,
-              case when not ${includeWaitlist} then null
+              coalesce(candidate.unavailable_reason, case when ${explain} and not ${includeWaitlist}
+                and (${capacity}::integer - peak.people < candidate.group_size or peak.activity_uses >= candidate.slot_limit)
+                then 'insufficient_capacity' end) as unavailable_reason,
+              case when not ${includeWaitlist} or candidate.unavailable_reason is not null then null
                 when peak.activity_uses >= candidate.slot_limit or ${capacity}::integer - peak.people < candidate.group_size then 'availability'
                 when candidate.group_size < candidate.min_participants then 'incomplete_minimum' end as waitlist_type,
-              case when peak.activity_uses >= candidate.slot_limit then 0
+              case when candidate.unavailable_reason is not null or peak.activity_uses >= candidate.slot_limit then 0
                 else greatest(0, least(candidate.max_participants, ${capacity}::integer - peak.people)) end as available_attendees
             from candidates candidate
             cross join lateral (
@@ -139,15 +171,16 @@ export class AvailabilityRepository {
                      coalesce(max(activity_uses), 0) as activity_uses
               from occupancy
             ) peak
-            where ${includeWaitlist} or ${includeFullSlot} or (${capacity}::integer - peak.people >= candidate.group_size
-              and peak.activity_uses < candidate.slot_limit)
+            where (candidate.unavailable_reason is null and (${explain} or ${includeWaitlist} or ${includeFullSlot}
+                or (${capacity}::integer - peak.people >= candidate.group_size and peak.activity_uses < candidate.slot_limit)))
+              or (${explain} and candidate.unavailable_reason is not null and candidate.starts_at < ${to})
           )
           select id::text as id, starts_at as "startsAt", ends_at as "endsAt",
-            available_attendees::integer as "availableAttendees", waitlist_type as "waitlistType",
+            available_attendees::integer as "availableAttendees", waitlist_type as "waitlistType", unavailable_reason as "unavailableReason",
             to_char(date, 'YYYY-MM-DD') as "localDate"
           from bookable
           where starts_at < ${to} or id = (
-            select id from bookable where starts_at >= ${to} order by starts_at, id limit 1
+            select id from bookable where starts_at >= ${to} and unavailable_reason is null order by starts_at, id limit 1
           )
           order by bookable.starts_at, bookable.id
         `.execute(transaction);

@@ -26,6 +26,25 @@ const bogotaDay = new Intl.DateTimeFormat("en-CA", {
 });
 type Actor = InstitutionalActor;
 
+interface BookingWindow {
+  startsAt: Date;
+  minBookingNoticeMinutes: number;
+  maxBookingNoticeMinutes: number;
+}
+
+function requireBookingWindow(slot: BookingWindow, now: Date) {
+  const notice = slot.startsAt.getTime() - now.getTime();
+  if (notice <= 0) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
+  if (notice < slot.minBookingNoticeMinutes * minute) {
+    throw new ConflictException({ code: "minimum_notice",
+      message: "Esta franja está fuera de la anticipación mínima para reservar. Elija una franja más tarde." });
+  }
+  if (notice > slot.maxBookingNoticeMinutes * minute) {
+    throw new ConflictException({ code: "maximum_notice",
+      message: "Todavía es muy pronto para reservar esta franja. Elija una fecha más cercana o vuelva a consultar más adelante." });
+  }
+}
+
 interface CancellationCandidate {
   status: string;
   startsAt: Date;
@@ -80,7 +99,11 @@ export class ReservationService {
     const booking = this.bookingInput(actor, input);
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      return (await this.validate(transaction, lab, actor.userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME })).summary;
+      const { summary, followUpNoteId, now } = await this.validate(transaction, lab, actor.userId, booking,
+        { group: actor.role === INSTRUCTOR_ROLE_NAME });
+      if (actor.role !== STUDENT_ROLE_NAME) return summary;
+      await this.followUp.audit(transaction, lab.schema_name, actor.userId, null, "follow_up.booking_context_read", now, { scope: "own" });
+      return followUpNoteId ? { ...summary, requiresFollowUpReview: true } : summary;
     });
   }
 
@@ -102,7 +125,7 @@ export class ReservationService {
       }
       const quote = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
       const now = await this.reservations.clock(transaction);
-      if (quote.summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
+      requireBookingWindow(quote.bookingWindow, now);
       await this.checkWaitlistPriority(transaction, schema, booking.timeSlotId, now);
       const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now);
       return { created: true, receipt };
@@ -282,7 +305,7 @@ export class ReservationService {
       const candidates = await this.availability.findSlots(transaction, lab, { ...input, from, to }, now, undefined, source);
       const slots = [];
       const dailyCounts = new Map<string, number>();
-      for (const { localDate, waitlistType: _waitlistType, ...slot } of candidates) {
+      for (const { localDate, waitlistType: _waitlistType, unavailableReason: _unavailableReason, ...slot } of candidates) {
         if (slot.startsAt >= to) break;
         let count = dailyCounts.get(localDate);
         const student = source.ownerRole === STUDENT_ROLE_NAME;
@@ -534,16 +557,20 @@ export class ReservationService {
     const now = asOf ?? await this.reservations.clock(transaction);
     const schema = lab.schema_name;
     const slot = await this.reservations.slot(transaction, schema, input);
-    if (!slot) throw new NotFoundException("No encontramos esa franja para la actividad.");
+    if (!slot) throw new NotFoundException("No encontramos esa franja para la actividad. Vuelva a consultar las franjas.");
+    if (!slot.activityActive || lab.status !== "active") {
+      throw new ConflictException({ code: "activity_inactive", message: "Esta actividad está inactiva. Consulte otra actividad en el catálogo." });
+    }
     if (slot.requiresTraining || slot.training) {
-      throw new ConflictException("Esta actividad requiere una capacitación previa. Por ahora AgendaLab no puede verificarla ni agendarla.");
+      throw new ConflictException({ code: "training_required", message: "Esta actividad requiere una capacitación previa. Consulte con el laboratorio cómo realizarla o acreditar la que ya completó." });
     }
     const minimum = waitlist || allocation ? 1 : slot.min;
     if (input.attendees < minimum || input.attendees > slot.max) {
       throw new BadRequestException(allocation ? `La actividad admite entre ${minimum} y ${slot.max} asistentes para esta solicitud.`
         : `Ingrese un número entero entre ${slot.min} y ${slot.max} asistentes.`);
     }
-    const [open] = lab.status === "active" && lab.max_capacity > 0
+    requireBookingWindow(slot, now);
+    const [open] = lab.max_capacity > 0
       ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt, includeWaitlist: !group },
         now, input.timeSlotId, exclude, group)
       : [];
@@ -559,7 +586,7 @@ export class ReservationService {
     }
     if (enforceDailyLimit && slot.date !== originalDay &&
       await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id, allocation) >= lab.daily_limit) {
-      throw new ConflictException({ code: "daily_reservation_limit", message: "Ya alcanzó su límite de reservas para ese día en este laboratorio. Elija otro día." });
+      throw new ConflictException({ code: "daily_reservation_limit", message: `Ya alcanzó el límite de reservas de este laboratorio para ese día (${lab.daily_limit}). Elija otro día o revise en Mis reservas si puede cancelar una reserva o retirar una solicitud en espera.` });
     }
     if (!group && slot.instructorEndorsement && !slot.instructorId) {
       throw new ConflictException("La actividad requiere aval, pero aún no tiene un docente o monitor asignado.");
@@ -584,7 +611,7 @@ export class ReservationService {
     const assignedForReview = exclude && await this.followUp.hasPendingAssignment(transaction, schema, exclude.id);
     if (slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
-    return { summary, now, followUpNoteId, minimum: slot.min, available: open.availableAttendees,
+    return { summary, now, followUpNoteId, bookingWindow: slot, minimum: slot.min, available: open.availableAttendees,
       recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }
 }

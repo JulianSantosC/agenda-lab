@@ -1,5 +1,5 @@
 import { sql } from "kysely";
-import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+import { laboratoryTimeZone } from "../../scheduling/persistence/booking-times";
 
 export function waitlistFrom(schema: string) {
   return sql`${sql.table(`${schema}.waitlist_entries`)} entry

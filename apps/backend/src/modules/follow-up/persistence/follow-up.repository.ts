@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
 import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
-import { approvalHoldActive } from "../../scheduling/persistence/availability.repository";
+import { approvalHoldActive } from "../../scheduling/persistence/booking-times";
 
 export const infractionTypes = ["late_cancellation", "late_reschedule", "no_show"] as const;
 type InfractionType = (typeof infractionTypes)[number];
