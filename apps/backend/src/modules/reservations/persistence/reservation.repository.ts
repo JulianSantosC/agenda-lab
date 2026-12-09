@@ -98,8 +98,8 @@ export interface Laboratory {
 export class ReservationRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  transaction<T>(work: (transaction: ReservationTransaction) => Promise<T>) {
-    return this.database.db.transaction().setIsolationLevel("read committed").execute(work);
+  transaction<T>(work: (transaction: ReservationTransaction) => Promise<T>, isolation: "read committed" | "repeatable read" = "read committed") {
+    return this.database.db.transaction().setIsolationLevel(isolation).execute(work);
   }
 
   async laboratory(transaction: ReservationTransaction, id: string, lock = false) {

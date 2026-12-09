@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { QueryFeedback } from "../catalog/catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
 import { FollowUpDialog, remainingReviewsLabel } from "../reservations/follow-up-note";
+import { type ReviewLaboratory, ReviewLaboratorySelector } from "./review-laboratory";
 
 interface Review {
   id: string;
@@ -33,7 +35,8 @@ function Slot({ review }: { review: Review }) {
 }
 
 export default function ReviewsPage() {
-  const labs = useCatalogData<{ id: string; name: string }[]>("me/review-laboratories");
+  const profile = useCatalogData<{ role?: string }>("auth/me");
+  const labs = useCatalogData<ReviewLaboratory[]>("me/review-laboratories");
   const [selectedLab, setSelectedLab] = useState("");
   const [status, setStatus] = useState<"pending" | "resolved">("pending");
   const [selected, setSelected] = useState<{ review: Review; decision: Decision }>();
@@ -106,16 +109,11 @@ export default function ReviewsPage() {
       <p className="catalog-muted">Solicitudes</p>
       <h1 id="review-heading" tabIndex={-1} ref={heading}>Solicitudes de reserva</h1>
       <p className="catalog-muted">Apruebe o rechace las solicitudes de reserva que requieren su revisión.</p>
+      {profile.data?.role === "laboratory_admin" && <Link className="catalog-button secondary" href="/reviews/waitlists">Listas de espera</Link>}
       {!labs.data && <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
       {labs.data?.length === 0 && <p className="catalog-card review-card">No tiene solicitudes de reserva asignadas.</p>}
-      {lab && <>
-        {labs.data && labs.data.length > 1 ? (
-          <label className="review-lab">Laboratorio
-            <select value={lab} onChange={(event) => { setSelectedLab(event.target.value); setNotice(""); }}>
-              {labs.data.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
-            </select>
-          </label>
-        ) : <p>{labs.data?.[0]?.name}</p>}
+      {lab && labs.data && <>
+        <ReviewLaboratorySelector laboratories={labs.data} value={lab} onChange={(id) => { setSelectedLab(id); setNotice(""); }} />
         <div className="review-filters" role="group" aria-label="Estado de la solicitud">
           <button type="button" aria-pressed={status === "pending"} onClick={() => setStatus("pending")}>
             Pendientes{status === "pending" && queue.data ? ` (${queue.data.length})` : ""}
