@@ -21,6 +21,7 @@ export interface ReservationInput {
   timeSlotId: string;
   attendees: number;
   courseGroup?: string | null;
+  trainingSlotId?: string;
 }
 export interface ReservationSummary extends ReservationInput {
   laboratoryName: string;
@@ -31,6 +32,7 @@ export interface ReservationSummary extends ReservationInput {
   rescheduleDeadline: Date;
   reviews: ReviewType[];
   requiresFollowUpReview?: boolean;
+  trainingPending?: boolean;
 }
 export interface ReservationReceipt extends Omit<ReservationSummary, "attendees" | "cancellationDeadline" | "rescheduleDeadline"> {
   id: string;
@@ -55,6 +57,8 @@ export interface OwnReservation extends Pick<ReservationReceipt, "id" | "referen
   practiceDecision: PracticeDecision | null;
   cancellationType: CancellationType | null;
   cancelledAt: Date | null;
+  trainingLinked?: boolean;
+  trainingPending?: boolean;
 }
 
 export interface OwnReservationWithAttendance extends OwnReservation {
@@ -63,6 +67,7 @@ export interface OwnReservationWithAttendance extends OwnReservation {
 }
 
 export interface AgendaReservation extends OwnReservationWithAttendance {
+  training: boolean;
   responsibleId: string;
   responsibleName: string;
   attendance: PracticeAttendance | null;
@@ -134,6 +139,8 @@ export class ReservationRepository {
           select reservation.id::text as id, ${id}::text as "laboratoryId", ${name}::text as "laboratoryName",
             activity.name as "activityName", reservation.revision, reservation.reference, reservation.registered_attendees as attendees,
             activity.id::text as "activityId", reservation.actual_attendees as "actualAttendees",
+            (reservation.type = 'training' or reservation.training_reservation_id is not null) as "trainingLinked",
+            (reservation.training_reservation_id is not null and prerequisite.status = 'pending_approval') as "trainingPending",
             ${practiceDecisionProjection} as "practiceDecision",
             reservation.course_group as "courseGroup",
             (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
@@ -158,6 +165,7 @@ export class ReservationRepository {
           join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
           join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
           join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
+          left join ${sql.table(`${schema}.reservations`)} prerequisite on prerequisite.id = reservation.training_reservation_id
           ${practiceDecisionJoin(schema)}
           where reservation.user_id = ${userId} and (${!groupsOnly} or reservation.type = 'teaching_practice')
             and not (reservation.status = 'pending_spot_availability' and exists (
@@ -184,6 +192,8 @@ export class ReservationRepository {
       select reservation.id::text as id, ${laboratoryId}::text as "laboratoryId", ${lab.name}::text as "laboratoryName",
         activity.id::text as "activityId", activity.name as "activityName", owner.full_name as "responsibleName",
         owner.id::text as "responsibleId", reservation.actual_attendees as "actualAttendees",
+        reservation.type = 'training' as training,
+        (reservation.type = 'training' or reservation.training_reservation_id is not null) as "trainingLinked",
         reservation.reference, reservation.course_group as "courseGroup", reservation.revision,
         reservation.registered_attendees as attendees,
         ${practiceDecisionProjection} as "practiceDecision",
@@ -352,6 +362,7 @@ export class ReservationRepository {
       reservationType: string; approvalDeadline: Date;
     }>`
       select reservation.id::text as id, reservation.reference, reservation.revision,
+        (reservation.training_reservation_id is not null and prerequisite.status = 'pending_approval') as "trainingPending",
         ${practiceDecisionProjection} as "practiceDecision",
         case when reservation.status in ('pending_approval', 'pending_training_approval')
           and ${approvalDeadline(schema)} <= statement_timestamp()
@@ -375,6 +386,7 @@ export class ReservationRepository {
       join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
       join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
       join public.users owner on owner.id = reservation.user_id
+      left join ${sql.table(`${schema}.reservations`)} prerequisite on prerequisite.id = reservation.training_reservation_id
       join public.roles role on role.id = owner.role_id
       ${practiceDecisionJoin(schema)}
       where ${locator} and (${filter.userId ?? null}::bigint is null or reservation.user_id = ${filter.userId ?? null})
@@ -384,8 +396,9 @@ export class ReservationRepository {
 
   async insert(transaction: ReservationTransaction, schema: string, userId: string, operation: {
     id: string; payload: string; reference: string;
-  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null, ruleId: string,
-    allocation?: { groupId: string | null; legacyReservationId: string | null }) {
+  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null,
+    allocation?: { groupId: string | null; legacyReservationId: string | null },
+    training?: { reservationId?: string; isTraining: boolean }) {
     const confirmedAt = approvalExpiresAt ? null : now;
     const status = approvalExpiresAt ? "pending_approval" : "confirmed";
     const reservations = sql.table(`${schema}.reservations`);
@@ -399,11 +412,12 @@ export class ReservationRepository {
     `.execute(transaction) : await sql<{ id: string; revision: number; reference: string }>`
       insert into ${reservations}
         (user_id, time_slot_id, registered_attendees, status, created_at, updated_at, confirmed_at,
-         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference, type, course_group, waitlist_group_id, booking_rule_id)
+         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference, type, course_group, waitlist_group_id, training_reservation_id)
       values (${userId}, ${summary.timeSlotId}, ${summary.attendees}, ${status},
         ${now}, ${now}, ${confirmedAt}, ${approvalExpiresAt},
         ${summary.cancellationDeadline}, ${summary.rescheduleDeadline}, ${operation.id}, ${operation.payload}, ${operation.reference},
-        ${summary.courseGroup ? "teaching_practice" : "normal"}, ${summary.courseGroup ?? null}, ${allocation?.groupId ?? null}, ${ruleId})
+        ${training?.isTraining ? "training" : summary.courseGroup ? "teaching_practice" : "normal"}, ${summary.courseGroup ?? null},
+        ${allocation?.groupId ?? null}, ${training?.reservationId ?? null})
       returning id::text, revision, reference
     `.execute(transaction);
     if (!row) throw new Error("The legacy waitlist reservation could not be converted.");
@@ -468,8 +482,9 @@ export class ReservationRepository {
       cancellationType: CancellationType | null;
       cancelledAt: Date | null;
       reason: string | null;
+      training: boolean;
     }>`
-      select reservation.status, reservation.revision, (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
+      select reservation.type = 'training' as training, reservation.status, reservation.revision, (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
         ${approvalDeadline(schema)} as "approvalDeadline",
         reservation.cancellation_deadline as "cancellationDeadline",
         reservation.cancellation_type as "cancellationType", reservation.cancelled_at as "cancelledAt",
@@ -505,6 +520,29 @@ export class ReservationRepository {
       values (${actor}, 'reservation.cancelled_by_lab', 'reservation', ${id}, 'success',
         jsonb_build_object('reason', ${reason}::text, 'revision', ${revision}::integer), ${now})
     `.execute(transaction);
+  }
+
+  async cancelDependentPractices(transaction: ReservationTransaction, schema: string, trainingId: string, now: Date, actor: string | null) {
+    const reason = "La capacitación asociada ya no está disponible.";
+    const { rows } = await sql<{ id: string; revision: number; userId: string; slotId: string; wasConfirmed: boolean }>`
+      with linked as (
+        select id, status from ${sql.table(`${schema}.reservations`)}
+        where training_reservation_id = ${trainingId} and status in ('confirmed', 'pending_approval', 'pending_training_approval')
+      )
+      update ${sql.table(`${schema}.reservations`)} practice
+      set status = 'cancelled_by_lab', cancelled_at = ${now}, cancellation_reason = ${reason}, qr_code_hash = null
+      from linked where practice.id = linked.id
+      returning practice.id::text, practice.revision, practice.user_id::text as "userId",
+        practice.time_slot_id::text as "slotId", linked.status = 'confirmed' as "wasConfirmed"
+    `.execute(transaction);
+    for (const practice of rows) {
+      await this.closeOpenReviews(transaction, schema, practice.id, practice.revision, now);
+      await queueWaitlistRelease(transaction, schema, practice.slotId, now);
+      await this.audit(transaction, schema, actor, practice.id, "reservation.cancelled_with_training");
+      await this.notify(transaction, schema, practice.userId, practice.id,
+        "Su reserva de práctica se canceló porque la capacitación asociada ya no está disponible.", now);
+    }
+    return { reason, rows };
   }
 
   async notify(transaction: ReservationTransaction, schema: string, userId: string, id: string, message: string, now: Date) {
@@ -564,7 +602,7 @@ export class ReservationRepository {
     `.execute(transaction);
   }
 
-  async expirePending(enqueue: (transaction: ReservationTransaction, schema: string, id: string, reason: string) => Promise<void>) {
+  async expirePending(enqueue: (transaction: ReservationTransaction, schema: string, id: string, reason: string, dependent?: boolean) => Promise<void>) {
     const { rows: laboratories } = await sql<{ id: string; schema_name: string }>`
       select id::text as id, schema_name from public.laboratories
     `.execute(this.database.db);
@@ -589,6 +627,8 @@ export class ReservationRepository {
               and status = 'on_hold'
               and type in ('admin_approval', 'instructor_endorsement')
           `.execute(transaction);
+          const related = await this.cancelDependentPractices(transaction, schema, reservation.id, now, null);
+          for (const practice of related.rows) await enqueue(transaction, schema, practice.id, related.reason, true);
           await enqueue(transaction, schema, reservation.id, "Venció el plazo de aprobación.");
           await this.audit(transaction, schema, null, reservation.id, "reservation.expired");
           await sql`

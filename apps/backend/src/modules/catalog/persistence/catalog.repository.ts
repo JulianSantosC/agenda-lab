@@ -81,7 +81,7 @@ export class CatalogRepository {
               order by version desc
               limit 1
             ) rule on true
-            where activity.is_active
+            where activity.is_active and activity.type <> 'training'
               and (${activityId ?? null}::bigint is null or activity.id = ${activityId ?? null}::bigint)
             order by activity.name, activity.id
           `.execute(transaction);

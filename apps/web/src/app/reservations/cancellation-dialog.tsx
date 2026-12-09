@@ -15,6 +15,7 @@ interface CancellationPreview {
   revision?: number;
   cancellationType: CancellationType;
   cancellationDeadline: string;
+  training?: boolean;
 }
 
 interface CancellationTarget {
@@ -140,6 +141,7 @@ export function CancellationDialog({ reservation, onClose, onSuccess }: {
             <p>{late ? "El plazo venció el " : "Puede cancelar sin incumplimiento hasta el "}
               <time dateTime={preview.cancellationDeadline}>{formatDateTime(preview.cancellationDeadline)}</time>
             </p>
+            {preview.training && <p>Si cancela esta capacitación, también se cancelarán las prácticas vinculadas.</p>}
             <p>{late ? "Esta cancelación cuenta como incumplimiento." : "El cupo quedará disponible para otros estudiantes."}</p>
           </div>
         </div>

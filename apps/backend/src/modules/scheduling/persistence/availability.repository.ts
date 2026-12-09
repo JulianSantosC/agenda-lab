@@ -39,7 +39,9 @@ export class AvailabilityRepository {
 
         const schema = laboratory.schema_name;
         const { rows: [activity] } = await sql<{ active: boolean; trainingRequired: boolean }>`
-          select activity.is_active as active, (activity.type = 'training' or rule.requires_training is true) as "trainingRequired"
+          select activity.is_active as active, (activity.type = 'training' or (rule.requires_training is true and not exists (
+              select 1 from ${sql.table(`${schema}.activities`)} training
+              where training.training_for_activity_id = activity.id and training.is_active))) as "trainingRequired"
           from ${sql.table(`${schema}.activities`)} activity
           left join lateral (
             select requires_training from ${sql.table(`${schema}.activity_rules`)}
@@ -78,8 +80,8 @@ export class AvailabilityRepository {
           : sql`false`;
         const { rows } = await sql<AvailableSlotRow>`
           with current_rules as (
-            select rules.activity_id, rules.min_participants, rules.max_participants,
-              rules.min_booking_notice_minutes, rules.max_booking_notice_minutes, rules.max_uses_per_slot,
+            select rules.activity_id, rules.min_participants, rules.max_participants, activity.type,
+              rules.min_booking_notice_minutes, rules.max_booking_notice_minutes,
               coalesce(${attendees ?? null}::integer, rules.min_participants) as group_size
             from ${rules} rules
             join ${activities} activity on activity.id = rules.activity_id
@@ -87,7 +89,10 @@ export class AvailabilityRepository {
             order by rules.version desc
             limit 1
           ), scheduled as (
-            select slot.id, slot.date, coalesce(rule.max_uses_per_slot, slot.slot_limit) as slot_limit, rule.group_size, rule.min_participants, rule.max_participants,
+            select slot.id, slot.date,
+              case when rule.type = 'training' then least(slot.slot_limit, rule.max_participants)
+                else slot.slot_limit end as slot_limit,
+              rule.group_size, rule.min_participants, rule.max_participants,
               slot.start_time, slot.end_time, times.starts_at, times.ends_at,
               case when times.starts_at < ${asOf}::timestamptz + rule.min_booking_notice_minutes * interval '1 minute'
                 then 'minimum_notice'

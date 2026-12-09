@@ -15,6 +15,8 @@ import {
   type ReschedulingCause, ReservationRepository,
 } from "../persistence/reservation.repository";
 
+import { findEligibleTraining, findTrainingActivity, hasLinkedTraining } from "../persistence/training-reservations";
+
 const minute = 60_000;
 const hour = 60 * minute;
 const defaultCancellationNotice = 24 * hour;
@@ -96,12 +98,72 @@ export class ReservationService {
   constructor(private readonly reservations: ReservationRepository, private readonly availability: AvailabilityRepository,
     private readonly email: EnqueueReservationEmailUseCase, private readonly followUp: FollowUpRepository) {}
 
+  trainingOptions(laboratoryId: string, actor: Actor, activityId: string, timeSlotId: string) {
+    if (actor.role !== STUDENT_ROLE_NAME) throw new ForbiddenException("Esta operación está disponible para estudiantes.");
+    return this.reservations.transaction(async (tx) => {
+      const lab = await this.requireLaboratory(tx, laboratoryId);
+      const schema = lab.schema_name;
+      const now = await this.reservations.clock(tx);
+      const practice = await this.reservations.slot(tx, schema, { activityId, timeSlotId, attendees: 1 });
+      if (!practice?.requiresTraining || !practice.activityActive || lab.status !== "active" || practice.startsAt <= now) {
+        throw new NotFoundException("No encontramos una franja de práctica que requiera capacitación.");
+      }
+      const training = await findTrainingActivity(tx, schema, activityId);
+      if (!training) return { slots: [], existing: false };
+      const existing = await findEligibleTraining(tx, schema, training.id, actor.userId, practice.startsAt, now);
+      if (existing) return { slots: [], existing: true };
+      const candidates = await this.availability.findSlots(tx, lab, {
+        activityId: training.id, attendees: 1, from: now, to: practice.startsAt, studentId: actor.userId,
+      }, now, undefined, undefined, false, lab.daily_limit);
+      const slots = [];
+      for (const slot of candidates) {
+        if (slot.unavailableReason || slot.endsAt >= practice.startsAt ||
+            await this.reservations.hasOverlap(tx, actor.userId, slot.localDate, slot.startsAt, slot.endsAt, now)) continue;
+        if (slot.localDate === practice.date &&
+            (await this.reservations.dailyCount(tx, schema, actor.userId, slot.localDate, now)) + 1 >= lab.daily_limit) continue;
+        slots.push({ id: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt });
+      }
+      return { slots, existing: false };
+    });
+  }
+
+  private async prepareBooking(tx: ReservationTransaction, lab: Laboratory, actor: Actor, booking: ReservationInput) {
+    const now = await this.reservations.clock(tx);
+    const schema = lab.schema_name;
+    const slot = await this.reservations.slot(tx, schema, booking);
+    const group = actor.role === INSTRUCTOR_ROLE_NAME;
+    const training = !group && slot?.requiresTraining ? await findTrainingActivity(tx, schema, booking.activityId) : undefined;
+    const existing = training && slot ? await findEligibleTraining(tx, schema, training.id, actor.userId, slot.startsAt, now) : undefined;
+    const hasSelection = Boolean(training && booking.trainingSlotId && !existing);
+    if (booking.trainingSlotId && !hasSelection) {
+      throw new ConflictException("Cambió la capacitación requerida. Vuelva a consultar las opciones.");
+    }
+    const practice = await this.validate(tx, lab, actor.userId, booking, {
+      group, asOf: now, trainingSatisfied: Boolean(existing) || hasSelection,
+    });
+    if (!hasSelection || !training || !booking.trainingSlotId) {
+      return { practice, existing, trainingQuote: undefined };
+    }
+    const trainingQuote = await this.validate(tx, lab, actor.userId,
+      { activityId: training.id, timeSlotId: booking.trainingSlotId, attendees: 1 },
+      { group: false, asOf: now, trainingBooking: true });
+    if (trainingQuote.summary.endsAt >= practice.summary.startsAt) {
+      throw new ConflictException("La capacitación debe terminar antes del inicio de la práctica.");
+    }
+    if (trainingQuote.bookingWindow.date === practice.bookingWindow.date &&
+        (await this.reservations.dailyCount(tx, schema, actor.userId, practice.bookingWindow.date, now)) + 1 >= lab.daily_limit) {
+      throw new ConflictException({ code: "daily_reservation_limit",
+        message: "La capacitación y la práctica cuentan por separado. Elija una capacitación en otro día." });
+    }
+    return { practice, existing, trainingQuote };
+  }
+
   evaluate(laboratoryId: string, actor: Actor, input: ReservationInput) {
     const booking = this.bookingInput(actor, input);
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      const { summary, followUpNoteId, now } = await this.validate(transaction, lab, actor.userId, booking,
-        { group: actor.role === INSTRUCTOR_ROLE_NAME });
+      const { practice: { summary, followUpNoteId, now }, existing, trainingQuote } = await this.prepareBooking(transaction, lab, actor, booking);
+      if (existing?.pending || trainingQuote) summary.trainingPending = true;
       if (actor.role !== STUDENT_ROLE_NAME) return summary;
       await this.followUp.audit(transaction, lab.schema_name, actor.userId, null, "follow_up.booking_context_read", now, { scope: "own" });
       return followUpNoteId ? { ...summary, requiresFollowUpReview: true } : summary;
@@ -115,7 +177,7 @@ export class ReservationService {
       await this.reservations.lockStudent(transaction, userId);
       const lab = await this.requireLaboratory(transaction, laboratoryId, true);
       const schema = lab.schema_name;
-      const identity = [booking.activityId, booking.timeSlotId, booking.attendees];
+      const identity = [booking.activityId, booking.timeSlotId, booking.attendees, ...(booking.trainingSlotId ? [booking.trainingSlotId] : [])];
       const payload = JSON.stringify(booking.courseGroup ? [...identity, booking.courseGroup] : identity);
       const existing = await this.reservations.find(transaction, lab, { operationId, userId });
       if (existing) {
@@ -124,11 +186,22 @@ export class ReservationService {
         await this.reservations.audit(transaction, schema, userId, receipt.id, "reservation.read");
         return { receipt, created: false };
       }
-      const quote = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
+      const { practice: quote, existing: prerequisite, trainingQuote } = await this.prepareBooking(transaction, lab, actor, booking);
       const now = await this.reservations.clock(transaction);
       requireBookingWindow(quote.bookingWindow, now);
       await this.checkWaitlistPriority(transaction, schema, booking.timeSlotId, now);
-      const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now);
+      let trainingReservationId = prerequisite?.id;
+      if (trainingQuote) {
+        requireBookingWindow(trainingQuote.bookingWindow, now);
+        await this.checkWaitlistPriority(transaction, schema, trainingQuote.summary.timeSlotId, now);
+        const training = await this.saveBooking(transaction, schema, userId, trainingQuote, {
+          id: randomUUID(), payload: JSON.stringify([trainingQuote.summary.activityId, trainingQuote.summary.timeSlotId, 1]),
+        }, now, undefined, { isTraining: true });
+        trainingReservationId = training.id;
+      }
+      const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now,
+        undefined, trainingReservationId ? { isTraining: false, reservationId: trainingReservationId,
+          pending: Boolean(trainingQuote || prerequisite?.pending) } : undefined);
       return { created: true, receipt };
     });
   }
@@ -171,9 +244,9 @@ export class ReservationService {
     const { asOf, reservations } = await this.reservations.listOwn(userId, groupsOnly);
     const upcoming: OwnReservationItem[] = [];
     const past: OwnReservationItem[] = [];
-    for (const { activityId, actualAttendees, ...reservation } of reservations) {
+    for (const { activityId, actualAttendees, trainingLinked, ...reservation } of reservations) {
       const { endsAt } = reservation;
-      const movable = !groupsOnly && canReschedule(reservation, asOf);
+      const movable = !groupsOnly && !trainingLinked && canReschedule(reservation, asOf);
       const rescheduleDeadline = movable ? reschedulingDeadline(reservation) : reservation.rescheduleDeadline;
       const eligible = canCancel(reservation, asOf);
       const cancellationDeadline = eligible
@@ -203,7 +276,7 @@ export class ReservationService {
       const now = await this.reservations.clock(transaction);
       this.checkCancellation(reservation, now);
       await this.reservations.audit(transaction, schema, actor.userId, id, "reservation.cancellation_preview");
-      return { ...describeCancellation(reservation, now), revision: reservation.revision };
+      return { ...describeCancellation(reservation, now), revision: reservation.revision, ...(reservation.training && { training: true }) };
     });
   }
 
@@ -233,6 +306,7 @@ export class ReservationService {
         });
       }
       await this.reservations.recordCancellation(transaction, schema, id, userId, cancellationType, now, cancellationDeadline);
+      await this.cancelTrainingPractices(transaction, schema, id, now, userId);
       if (cancellationType === "late") await this.followUp.activate(transaction, schema, userId, now, userId);
       await this.email.execute(transaction, {
         schema, reservationId: id, event: status,
@@ -248,8 +322,8 @@ export class ReservationService {
       this.requireAdministrator(actor, lab);
       const now = await this.reservations.clock(transaction);
       const rows = await this.reservations.listAgenda(transaction, lab, laboratoryId, date, now, actor.userId, dateTo);
-      return rows.map((reservation) => ({
-        ...reservation, canCancel: canCancel(reservation, now), canReschedule: canReschedule(reservation, now, true),
+      return rows.map(({ trainingLinked, ...reservation }) => ({
+        ...reservation, canCancel: canCancel(reservation, now), canReschedule: !trainingLinked && canReschedule(reservation, now, true),
         canConfirmNoShow: canConfirmNoShow(reservation, now),
         attendance: reservation.attendance && {
           ...reservation.attendance, ...practiceAttendanceActions({ ...reservation, ...reservation.attendance }, now),
@@ -288,11 +362,20 @@ export class ReservationService {
       const now = await this.reservations.clock(transaction);
       this.checkCancellation(reservation, now);
       await this.reservations.recordAdministrativeCancellation(transaction, schema, id, actor.userId, expectedRevision, reason, now);
+      await this.cancelTrainingPractices(transaction, schema, id, now, actor.userId);
       await this.reservations.notify(transaction, schema, initial.ownerId, id, `El laboratorio canceló su reserva. Motivo: ${reason}`, now);
       await this.email.execute(transaction, { schema, reservationId: id, event: status, reason,
         includeCalendar: reservation.status === "confirmed" });
       return { id, status, cancelledAt: now, reason };
     });
+  }
+
+  private async cancelTrainingPractices(tx: ReservationTransaction, schema: string, id: string, now: Date, actor: string) {
+    const { reason, rows } = await this.reservations.cancelDependentPractices(tx, schema, id, now, actor);
+    for (const practice of rows) {
+      await this.email.execute(tx, { schema, reservationId: practice.id, event: "cancelled_by_lab", reason,
+        includeCalendar: practice.wasConfirmed });
+    }
   }
 
   reschedulingAvailability(laboratoryId: string, id: string, actor: Actor, from: Date, to: Date) {
@@ -301,6 +384,7 @@ export class ReservationService {
       const source = await this.requireReservation(transaction, lab, id, actor);
       const now = await this.reservations.clock(transaction);
       this.checkRescheduling(source, now, isLaboratoryAdmin(actor.role));
+      await this.requireStandaloneRescheduling(transaction, lab.schema_name, source.id);
       const input = { activityId: source.activityId, timeSlotId: source.timeSlotId, attendees: source.attendees! };
       const group = source.reservationType === "teaching_practice";
       const current = await this.reservations.slot(transaction, lab.schema_name, input);
@@ -360,6 +444,7 @@ export class ReservationService {
       const { preview, recipients } = await this.evaluateRescheduling(transaction, lab, source, timeSlotId, cause);
       const now = await this.reservations.clock(transaction);
       this.checkRescheduling(source, now, Boolean(cause));
+    await this.requireStandaloneRescheduling(transaction, lab.schema_name, source.id);
       const { summary } = preview;
       await this.checkWaitlistPriority(transaction, schema, timeSlotId, now);
       if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
@@ -425,6 +510,7 @@ export class ReservationService {
     source: ReschedulingSource, timeSlotId: string, cause?: ReschedulingCause) {
     const now = await this.reservations.clock(transaction);
     this.checkRescheduling(source, now, Boolean(cause));
+    await this.requireStandaloneRescheduling(transaction, lab.schema_name, source.id);
     if (timeSlotId === source.timeSlotId) throw new ConflictException("Elija una franja distinta a la actual.");
     const { summary, recipients } = await this.validate(transaction, lab, source.ownerId,
       { activityId: source.activityId, timeSlotId, attendees: source.attendees!, courseGroup: source.courseGroup },
@@ -438,6 +524,12 @@ export class ReservationService {
       rescheduleDeadline, rescheduleType, recipients, cause,
     ])).digest("hex");
     return { preview: { previous, summary, rescheduleDeadline, rescheduleType, previewToken, ...(cause && { cause }) }, recipients };
+  }
+
+  private async requireStandaloneRescheduling(tx: ReservationTransaction, schema: string, id: string) {
+    if (await hasLinkedTraining(tx, schema, id)) {
+      throw new ConflictException("Para cambiar estas franjas, cancele y solicite de nuevo la capacitación o la práctica.");
+    }
   }
 
   private async requireOwnCancellation(transaction: ReservationTransaction, schema: string, id: string, actor: Actor) {
@@ -474,8 +566,8 @@ export class ReservationService {
 
   private publicReceipt(row: ReschedulingSource) {
     const { operationPayload: _payload, revision: _revision, ownerId: _ownerId, ownerRole: _ownerRole,
-      reservationType: _type, approvalDeadline: _deadline, practiceDecision, ...receipt } = row;
-    return practiceDecision ? { ...receipt, practiceDecision } : receipt;
+      reservationType: _type, approvalDeadline: _deadline, practiceDecision, trainingPending, ...receipt } = row;
+    return { ...receipt, ...(trainingPending && { trainingPending }), ...(practiceDecision && { practiceDecision }) };
   }
 
   private checkCancellation(reservation: CancellationCandidate & { approvalDeadline: Date }, now: Date) {
@@ -487,8 +579,8 @@ export class ReservationService {
   }
 
   expirePending() {
-    return this.reservations.expirePending(async (transaction, schema, reservationId, reason) => {
-      await this.email.execute(transaction, { schema, reservationId, event: "expired", reason });
+    return this.reservations.expirePending(async (transaction, schema, reservationId, reason, dependent) => {
+      await this.email.execute(transaction, { schema, reservationId, event: dependent ? "cancelled_by_lab" : "expired", reason });
     });
   }
 
@@ -537,15 +629,14 @@ export class ReservationService {
   }
 
   private async saveBooking(transaction: ReservationTransaction, schema: string, userId: string,
-    { summary, recipients, followUpNoteId, bookingWindow }: Awaited<ReturnType<ReservationService["validate"]>>,
-    operation: { id: string; payload: string }, now: Date, allocation?: { groupId: string | null; legacyReservationId: string | null }) {
-    if (summary.reviews.length && summary.startsAt <= now) {
-      throw new ConflictException("La franja ya comenzó y no queda tiempo para tramitar la solicitud. Elija otra franja.");
-    }
-    const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
+    { summary, recipients, followUpNoteId }: Awaited<ReturnType<ReservationService["validate"]>>,
+    operation: { id: string; payload: string }, now: Date, allocation?: { groupId: string | null; legacyReservationId: string | null },
+    training?: { isTraining: boolean; reservationId?: string; pending?: boolean }) {
+    if (training?.pending) summary.trainingPending = true;
+    const expires = summary.reviews.length || training?.pending ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
     const { id, revision, reference } = await this.reservations.insert(transaction, schema, userId, {
       ...operation, reference: `AL-${randomBytes(8).toString("hex").toUpperCase()}`,
-    }, summary, now, expires, bookingWindow.ruleId, allocation);
+    }, summary, now, expires, allocation, training);
     for (const review of summary.reviews) {
       await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
     }
@@ -557,8 +648,9 @@ export class ReservationService {
   }
 
   private async validate(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput,
-    { exclude, asOf, group, enforceDailyLimit = !group, originalDay, waitlist, allocation }: {
+    { exclude, asOf, group, enforceDailyLimit = !group, originalDay, waitlist, allocation, trainingSatisfied, trainingBooking }: {
       exclude?: { id: string; timeSlotId: string }; asOf?: Date; group: boolean; enforceDailyLimit?: boolean;
+      trainingSatisfied?: boolean; trainingBooking?: boolean;
       originalDay?: string; waitlist?: WaitlistType; allocation?: string;
     }) {
     const now = asOf ?? await this.reservations.clock(transaction);
@@ -568,7 +660,7 @@ export class ReservationService {
     if (!slot.activityActive || lab.status !== "active") {
       throw new ConflictException({ code: "activity_inactive", message: "Esta actividad está inactiva. Consulte otra actividad en el catálogo." });
     }
-    if (slot.requiresTraining || slot.training) {
+    if ((slot.requiresTraining && !trainingSatisfied) || slot.training !== Boolean(trainingBooking)) {
       throw new ConflictException({ code: "training_required", message: "Esta actividad requiere una capacitación previa. Consulte con el laboratorio cómo realizarla o acreditar la que ya completó." });
     }
     const minimum = waitlist || allocation ? 1 : slot.min;
@@ -578,10 +670,11 @@ export class ReservationService {
     }
     requireBookingWindow(slot, now);
     const [open] = lab.max_capacity > 0
-      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt, includeWaitlist: !group },
+      ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt, includeWaitlist: !group && !trainingBooking },
         now, input.timeSlotId, exclude, group)
       : [];
     if (!open) throw new ConflictException("La franja ya no está disponible. Elija otra franja o cambie el número de asistentes.");
+    if (trainingBooking && open.availableAttendees < 1) throw new ConflictException("No hay cupo para esta capacitación.");
     if (group && open.availableAttendees < input.attendees) {
       throw new ConflictException({ code: "group_capacity_unavailable", message: "No hay cupo para su grupo en esta franja." });
     }
@@ -614,9 +707,9 @@ export class ReservationService {
       rescheduleDeadline: new Date(slot.startsAt.getTime() - slot.rescheduleNoticeMinutes * minute),
       reviews: [],
     };
-    const followUpNoteId = exclude || waitlist ? null : await this.followUp.availableNote(transaction, schema, userId, now);
+    const followUpNoteId = exclude || waitlist || trainingBooking ? null : await this.followUp.availableNote(transaction, schema, userId, now);
     const assignedForReview = exclude && await this.followUp.hasPendingAssignment(transaction, schema, exclude.id);
-    if (slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
+    if (trainingBooking || slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
     if (slot.startsAt.getTime() === now.getTime() && (summary.reviews.length || open.waitlistType)) {
       throw new ConflictException("La franja ya comenzó y no queda tiempo para tramitar la solicitud. Elija otra franja.");

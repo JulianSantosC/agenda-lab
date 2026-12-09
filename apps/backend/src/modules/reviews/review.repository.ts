@@ -36,6 +36,8 @@ interface ReviewRow {
   followUpRemaining: number | null;
   hasFollowUpHistory: boolean;
   assignedFollowUp: { noteId: string; remainingReviews: number; counted: boolean } | null;
+  trainingPending: boolean;
+  training: boolean;
   reviews: { id: string; type: string; status: ReviewStatus }[];
 }
 
@@ -74,6 +76,9 @@ export class ReviewRepository {
       select request.id::text, reservation.id::text as "reservationId", reservation.user_id::text as "userId",
         request.recipient_id::text as "recipientId", applicant.full_name as applicant, activity.name as activity,
         request.reservation_revision = reservation.revision as "currentRound",
+        reservation.type = 'training' as training,
+        (reservation.training_reservation_id is not null and
+          prerequisite.status not in ('confirmed', 'in_progress', 'completed')) as "trainingPending",
         reservation.registered_attendees as attendees, case when movement.revision is not null then 'confirmed' else reservation.status end as "reservationStatus",
         (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
         (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
@@ -94,6 +99,7 @@ export class ReviewRepository {
            and other.type in ('admin_approval', 'instructor_endorsement')) as reviews
       from ${requests} request
       join ${sql.table(`${schema}.reservations`)} reservation on reservation.id = request.reservation_id
+      left join ${sql.table(`${schema}.reservations`)} prerequisite on prerequisite.id = reservation.training_reservation_id
       join public.users applicant on applicant.id = reservation.user_id
       ${administrative ? sql`
         left join ${sql.table(`${schema}.follow_up_reservations`)} assignment on assignment.reservation_id = reservation.id
@@ -124,7 +130,7 @@ export class ReviewRepository {
         and reservation_revision = (select reservation_revision from ${requests} where id = ${review.id})
         and status = 'on_hold' and type in ('admin_approval', 'instructor_endorsement')`.execute(transaction);
     }
-    const reservationStatus = status === "rejected" ? "rejected" : review.reviews
+    const reservationStatus = status === "rejected" ? "rejected" : !review.trainingPending && review.reviews
       .filter(({ id }) => id !== review.id).every((entry) => entry.status === "approved")
       ? "confirmed" : review.reservationStatus;
     if (reservationStatus !== review.reservationStatus) {
@@ -140,6 +146,26 @@ export class ReviewRepository {
       }
     }
     return reservationStatus;
+  }
+
+  async confirmDependentPractices(tx: ReservationTransaction, schema: string, trainingId: string, actor: string, now: Date) {
+    const { rows } = await sql<{ id: string; userId: string; revision: number }>`
+      update ${sql.table(`${schema}.reservations`)} practice
+      set status = 'confirmed', confirmed_at = ${now}, qr_code_hash = null
+      where practice.training_reservation_id = ${trainingId} and practice.status = 'pending_approval'
+        and practice.approval_expires_at > ${now}
+        and not exists (
+          select 1 from ${sql.table(`${schema}.requests`)} request
+          where request.reservation_id = practice.id and request.reservation_revision = practice.revision
+            and request.type in ('admin_approval', 'instructor_endorsement') and request.status <> 'approved'
+        )
+      returning practice.id::text, practice.user_id::text as "userId", practice.revision
+    `.execute(tx);
+    for (const practice of rows) {
+      await issueReservationCredential(tx, schema, practice.id, practice.revision);
+      await this.audit(tx, schema, actor, "reservation.training_approved", practice.id, now, "reservation");
+    }
+    return rows;
   }
 
   async audit(transaction: ReservationTransaction, schema: string, actor: string, action: string, id: string | null, now: Date, entity: string) {

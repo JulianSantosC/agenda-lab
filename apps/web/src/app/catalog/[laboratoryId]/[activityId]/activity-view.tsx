@@ -34,7 +34,7 @@ export function ActivityView({ laboratoryId, activityId, today }: {
       <h1>{activity.name}</h1>
       <p className="catalog-muted">{activity.description}</p>
       <Tricolor />
-      {trainingRequired ? <TrainingBookingNotice /> : activity.requiresTraining && (
+      {trainingRequired ? <TrainingBookingNotice bookable /> : activity.requiresTraining && (
         <div className="catalog-alert warning">
           <strong>Esta actividad requiere capacitación previa.</strong>
           <p>Debe tenerla aprobada antes del inicio de la práctica.</p>
@@ -57,10 +57,9 @@ export function ActivityView({ laboratoryId, activityId, today }: {
           <p>{activitySummary(activity)}</p>
           <p>{activity.guided ? "Práctica guiada" : "Práctica autónoma"}</p>
           <ActivityRequirements activity={activity} />
-          {trainingRequired ? <Link className="catalog-button secondary" href="/catalog">Ver otras actividades</Link> :
-            <Link className="catalog-button" href={`${activityPath(activity)}/availability`}>
+          <Link className="catalog-button" href={`${activityPath(activity)}/availability`}>
               {activity.bookingForGroup ? "Reservar para un grupo" : "Ver franjas disponibles"}
-            </Link>}
+            </Link>
         </aside>
       </div>
     </>
