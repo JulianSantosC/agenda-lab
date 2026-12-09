@@ -29,6 +29,17 @@ interface Activity {
 export class CatalogRepository {
   constructor(private readonly database: DatabaseService) {}
 
+  async isInactive(laboratoryId: string, activityId: string) {
+    const { rows: [laboratory] } = await sql<{ schema: string }>`
+      select schema_name as schema from public.laboratories where id = ${laboratoryId} and status = 'active'
+    `.execute(this.database.db);
+    if (!laboratory) return false;
+    const { rows } = await sql`
+      select 1 from ${sql.table(`${laboratory.schema}.activities`)} where id = ${activityId} and not is_active
+    `.execute(this.database.db);
+    return rows.length > 0;
+  }
+
   async updateDailyLimit(transaction: ReservationTransaction, id: string, schema: string, actor: string, previous: number, limit: number) {
     await sql`update public.laboratories set daily_reservation_limit = ${limit} where id = ${id}`.execute(transaction);
     await sql`

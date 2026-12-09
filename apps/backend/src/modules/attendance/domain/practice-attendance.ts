@@ -11,6 +11,7 @@ export interface PracticeAttendance {
   actualAttendees: number | null;
   minimumAttendees: number;
   maximumAttendees: number;
+  groupAttendees?: number | null;
 }
 
 export interface AttendanceChange {
@@ -35,12 +36,16 @@ export function practiceAttendanceActions(reservation: PracticeAttendance & {
   practiceDecision: PracticeDecision | null;
 }, now: Date) {
   const { actualAttendees, minimumAttendees, maximumAttendees } = reservation;
-  const awaitingDecision = actualAttendees !== null && actualAttendees < minimumAttendees && !reservation.practiceDecision;
+  const grouped = reservation.groupAttendees !== undefined;
+  const total = reservation.groupAttendees === undefined ? actualAttendees : reservation.groupAttendees;
+  const awaitingDecision = total !== null && total < minimumAttendees && !reservation.practiceDecision;
   const isConfirmed = reservation.status === "confirmed";
   const isOpen = isConfirmed && reservation.startsAt <= now && now < reservation.endsAt;
+  const canRecord = grouped
+    ? reservation.practiceDecision?.result !== "do_not_proceed" && (actualAttendees === null || actualAttendees < maximumAttendees)
+    : !reservation.practiceDecision && (actualAttendees === null || (awaitingDecision && actualAttendees < maximumAttendees));
   return {
-    canRecordAttendance: isOpen && !reservation.practiceDecision &&
-      (actualAttendees === null || (awaitingDecision && actualAttendees < maximumAttendees)),
+    canRecordAttendance: isOpen && canRecord,
     canDecidePractice: isOpen && awaitingDecision,
     closedWithoutDecision: isConfirmed && now >= reservation.endsAt && awaitingDecision,
   };

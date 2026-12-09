@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { QueryFeedback } from "../catalog/catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { FollowUpDialog, remainingReviewsLabel } from "../reservations/follow-up-note";
+import { type ReviewLaboratory, ReviewLaboratorySelector } from "./review-laboratory";
 
 interface Review {
   id: string;
@@ -16,6 +19,8 @@ interface Review {
   decidedAt: string | null;
   reason: string | null;
   followUpRemaining: number | null;
+  followUpUserId?: string;
+  followUp?: { noteId: string; remainingReviews: number; state: "pending" | "counted" | "closed" };
   reservationStatus: string;
   status: string;
   reviews: { type: string; status: string }[];
@@ -30,10 +35,12 @@ function Slot({ review }: { review: Review }) {
 }
 
 export default function ReviewsPage() {
-  const labs = useCatalogData<{ id: string; name: string }[]>("me/review-laboratories");
+  const profile = useCatalogData<{ role?: string }>("auth/me");
+  const labs = useCatalogData<ReviewLaboratory[]>("me/review-laboratories");
   const [selectedLab, setSelectedLab] = useState("");
   const [status, setStatus] = useState<"pending" | "resolved">("pending");
   const [selected, setSelected] = useState<{ review: Review; decision: Decision }>();
+  const [followUp, setFollowUp] = useState<{ userId: string; laboratoryId: string; responsibleName: string; noteId?: string }>();
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -102,16 +109,11 @@ export default function ReviewsPage() {
       <p className="catalog-muted">Solicitudes</p>
       <h1 id="review-heading" tabIndex={-1} ref={heading}>Solicitudes de reserva</h1>
       <p className="catalog-muted">Apruebe o rechace las solicitudes de reserva que requieren su revisión.</p>
+      {profile.data?.role === "laboratory_admin" && <Link className="catalog-button secondary" href="/reviews/waitlists">Listas de espera</Link>}
       {!labs.data && <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
       {labs.data?.length === 0 && <p className="catalog-card review-card">No tiene solicitudes de reserva asignadas.</p>}
-      {lab && <>
-        {labs.data && labs.data.length > 1 ? (
-          <label className="review-lab">Laboratorio
-            <select value={lab} onChange={(event) => { setSelectedLab(event.target.value); setNotice(""); }}>
-              {labs.data.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
-            </select>
-          </label>
-        ) : <p>{labs.data?.[0]?.name}</p>}
+      {lab && labs.data && <>
+        <ReviewLaboratorySelector laboratories={labs.data} value={lab} onChange={(id) => { setSelectedLab(id); setNotice(""); }} />
         <div className="review-filters" role="group" aria-label="Estado de la solicitud">
           <button type="button" aria-pressed={status === "pending"} onClick={() => setStatus("pending")}>
             Pendientes{status === "pending" && queue.data ? ` (${queue.data.length})` : ""}
@@ -138,7 +140,19 @@ export default function ReviewsPage() {
                     {entry.type === "admin_approval" ? "Aprobación del laboratorio" : "Aval docente"} · {states[entry.status]}
                   </span>)}
                 </div>
-                {review.followUpRemaining !== null && <p className="review-follow-up">Nota de seguimiento vigente · {review.followUpRemaining} revisiones pendientes</p>}
+                {(review.followUp || review.followUpRemaining !== null || review.followUpUserId) && <div className="review-follow-up">
+                  {review.followUp ? <>
+                    <span className={`badge reservation-status ${review.followUp.state === "pending" ? "warning" : "neutral"}`}>Revisión por seguimiento</span>
+                    <p>{review.followUp.state === "pending" ? remainingReviewsLabel(review.followUp.remainingReviews)
+                      : review.followUp.state === "counted" ? "La decisión contó para el seguimiento."
+                        : "La asignación se cerró sin decisión del laboratorio."}</p>
+                  </> : review.followUpRemaining !== null && <p>Nota de seguimiento vigente · {remainingReviewsLabel(review.followUpRemaining)}</p>}
+                  {review.followUpUserId && <button type="button" className="catalog-button secondary" onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    setFollowUp({ userId: review.followUpUserId!, laboratoryId: lab, responsibleName: review.applicant,
+                      noteId: review.followUp?.noteId });
+                  }}>Ver nota de seguimiento<span className="catalog-visually-hidden"> de {review.applicant}</span></button>}
+                </div>}
                 {status === "resolved" && <>
                   {review.reservationStatus === "expired" && <p>Solicitud cancelada por vencimiento.</p>}
                   {review.decidedAt && <p>Decisión registrada el {formatDateTime(review.decidedAt)}.</p>}
@@ -179,6 +193,11 @@ export default function ReviewsPage() {
           </div>
         </form>}
       </dialog>
+      {followUp && <FollowUpDialog {...followUp} onClose={() => {
+        setFollowUp(undefined);
+        if (trigger.current?.isConnected) trigger.current.focus();
+        else heading.current?.focus();
+      }} />}
     </section>
   );
 }

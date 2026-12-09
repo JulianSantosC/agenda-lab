@@ -74,6 +74,8 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     expired: ["Solicitud vencida", "Su solicitud se canceló porque venció el plazo de aprobación."],
     instructor_approved: ["Aval docente registrado", "Su docente o monitor dio el aval. Aún falta la aprobación del laboratorio."],
     instructor_rejected: ["Solicitud rechazada", "Su docente o monitor rechazó su solicitud de reserva."],
+    reminder: ["Recordatorio de su reserva", "Le recordamos su próxima reserva. Si no puede asistir, cancélela a tiempo para no perder su cupo ni tener una inasistencia."],
+    waitlist_pending: ["Franja asignada desde la lista de espera", "Se asignó una franja a su solicitud. La reserva está pendiente de aprobación."],
   };
 
   const review = event in reviewLabels ? reviewLabels[event as keyof typeof reviewLabels] : undefined;
@@ -98,6 +100,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   rows.push({ label: "Código de referencia", value: reservation.referenceCode });
 
   const notes: string[] = [];
+  if (payload.pendingReviews?.length) notes.push(`La reserva requiere ${payload.pendingReviews.join(" y ")}.`);
   if (rescheduling?.late) notes.push("La reprogramación fue tardía y cuenta como incumplimiento.");
   if (cancellation) {
     notes.push(cancellation.type === "late"
@@ -105,7 +108,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
       : "La cancelación se registró dentro del plazo.");
   }
   if ((!confirmed || rescheduling) && reason) notes.push(`Motivo: ${reason}`);
-  if (confirmed || cancellation) {
+  if (confirmed || cancellation || event === "reminder") {
     const cancellationDeadline = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
     const reschedule = describeDeadline("Plazo para reprogramar", reservation.rescheduleDeadline, options.now);
     if (cancellationDeadline) notes.push(cancellationDeadline);
@@ -116,6 +119,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   const calendarHint = !includeCalendar ? "" : confirmed
     ? rescheduling ? "Adjuntamos el nuevo horario para actualizar su calendario." : "Adjuntamos un archivo de calendario para que agregue la reserva a su agenda."
     : "Adjuntamos la actualización del evento para retirarlo de su calendario.";
+  const viewLabel = event === "reminder" ? "Ver o cancelar mi reserva" : "Ver reserva";
   const footer = "Este mensaje es automático. Por favor, no responda a este correo.";
   const greeting = `Hola, ${singleLine(recipient.fullName)}.`;
 
@@ -127,7 +131,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     ...rows.map((row) => `${row.label}: ${row.value}`),
     ...(notes.length > 0 ? ["", ...notes] : []),
     "",
-    `Ver reserva: ${reservation.url}`,
+    `${viewLabel}: ${reservation.url}`,
     "",
     calendarHint,
     footer,
@@ -150,7 +154,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     `<h1 style="margin:0 0 16px;font-size:20px;">${escapeHtml(headline)}</h1>` +
     `<table role="presentation" style="border-collapse:collapse;margin:0 0 16px;">${rowsHtml}</table>` +
     notesHtml +
-    `<p style="margin:16px 0;"><a href="${escapeHtml(reservation.url)}" style="color:#1a56db;">Ver reserva</a></p>` +
+    `<p style="margin:16px 0;"><a href="${escapeHtml(reservation.url)}" style="color:#1a56db;">${escapeHtml(viewLabel)}</a></p>` +
     `<p style="margin:0 0 8px;color:#555555;font-size:13px;">${escapeHtml(calendarHint)}</p>` +
     `<p style="margin:0;color:#555555;font-size:13px;">${escapeHtml(footer)}</p>` +
     `</div></body></html>`;

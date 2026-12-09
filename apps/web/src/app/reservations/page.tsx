@@ -4,11 +4,13 @@ import Link from "next/link";
 import { type KeyboardEvent, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
+import { OwnFollowUpNotes, type FollowUpNote } from "./follow-up-note";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
 import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "./rescheduling-dialog";
 import { CancellationDialog, type CancellationResult, type CancellationType } from "./cancellation-dialog";
 import { reservationStatuses as statuses } from "./reservation-status";
+import { ReservationQr } from "./reservation-qr";
 import { OwnWaitlists } from "./own-waitlists";
 import { PracticeDecisionStatus, type PracticeDecision } from "./practice-decision";
 
@@ -117,6 +119,7 @@ function ReservationCard({ reservation, period, onCancel, onReschedule }: {
           <Deadlines reservation={reservation} />
           <DeadlineNotice reservation={reservation} />
           <div className="reservation-actions own-reservation-actions">
+          {reservation.status === "confirmed" && <ReservationQr key={reservation.revision} reservation={reservation} />}
           {reservation.canReschedule && <button type="button" className="catalog-button secondary"
             onClick={(event) => onReschedule(event.currentTarget)}>Reprogramar<span className="catalog-visually-hidden"> reserva de {activityName}</span></button>}
           {reservation.canCancel && <button type="button" className="catalog-button secondary cancel-reservation"
@@ -149,6 +152,7 @@ function OwnReservations() {
   const [notice, setNotice] = useState("");
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const { data, error, retry } = useCatalogData<Record<Period, Reservation[]>>("me/reservations");
+  const { data: notes, error: noteError, retry: retryNotes } = useCatalogData<FollowUpNote[]>("me/follow-up");
   const search = useSearchParams();
   const linked = `${search.get("laboratoryId")}-${search.get("reservationId")}`;
   const linkedPeriod = periods.find(({ key }) => data?.[key].some((item) => `${item.laboratoryId}-${item.id}` === linked))?.key;
@@ -173,10 +177,11 @@ function OwnReservations() {
       if (saved && !controller.signal.aborted) {
         announceRescheduling(saved.result);
         retry();
+        if (saved.result.rescheduleType === "late") retryNotes();
       }
     }).catch(() => { /* A missing result can be retried from the dialog. */ });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, retryNotes]);
 
   function completeCancellation(result: CancellationResult) {
     if (!selected) return;
@@ -186,6 +191,7 @@ function OwnReservations() {
       ? `Canceló su reserva de ${selected.activityName}. La cancelación fue tardía y cuenta como incumplimiento.`
       : `Canceló su reserva de ${selected.activityName} dentro del plazo.`);
     setSelected(undefined);
+    if (result.cancellationType === "late") retryNotes();
     requestAnimationFrame(() => noticeRef.current?.focus());
   }
 
@@ -230,6 +236,7 @@ function OwnReservations() {
       </div>
       <Tricolor />
       <p ref={noticeRef} tabIndex={-1} role="status" className={notice ? "cancellation-success" : "catalog-visually-hidden"}>{notice}</p>
+      <OwnFollowUpNotes data={notes} error={noteError} retry={retryNotes} />
       {data ? (
         <>
           <div ref={tabs} className="reservation-periods" role="tablist" aria-label="Periodo de las reservas">
@@ -283,9 +290,10 @@ function OwnReservations() {
         setMoveTarget(undefined);
         announceRescheduling(result);
         retry();
+        if (result.rescheduleType === "late") retryNotes();
       }} onClose={(refresh) => {
         setMoveTarget(undefined);
-        if (refresh) retry();
+        if (refresh) { retry(); retryNotes(); }
         requestAnimationFrame(() => {
           if (trigger.current?.isConnected) trigger.current.focus();
           else document.getElementById("own-reservations-title")?.focus();
@@ -295,6 +303,7 @@ function OwnReservations() {
         setSelected(undefined);
         if (refresh) {
           retry();
+          retryNotes();
           requestAnimationFrame(() => document.getElementById("own-reservations-title")?.focus());
         } else {
           trigger.current?.focus();

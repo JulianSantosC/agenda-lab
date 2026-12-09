@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiOkResponse, ApiProperty, ApiTags } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsIn, IsInt, IsString, Length, Max, Min, ValidateIf } from "class-validator";
+import { Equals, IsIn, IsInt, IsString, Length, Max, Min, ValidateIf } from "class-validator";
 import { InstitutionalAccessGuard, type InstitutionalRequest } from "../../identity/transport/student-access.guard";
 import { validateIds } from "../../reservations/transport/reservation.controller";
 import { AttendanceService } from "../domain/attendance.service";
@@ -55,6 +55,26 @@ class AttendanceResponse {
 
   @ApiProperty()
   minimumAttendees!: number;
+
+  @ApiProperty({ type: Number, required: false })
+  groupAttendees?: number;
+}
+
+class NoShowBody extends AttendanceChangeBody {
+  @ApiProperty({ type: Boolean, enum: [true] })
+  @Equals(true, { message: "Confirme que verificó los registros de asistencia y el respaldo manual." })
+  attendanceChecked!: true;
+}
+
+class NoShowResponse {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty({ enum: ["no_show"] })
+  status!: "no_show";
+
+  @ApiProperty({ type: String, format: "date-time" })
+  confirmedAt!: Date;
 }
 
 @ApiTags("Attendance")
@@ -80,5 +100,14 @@ export class AttendanceController {
     @Req() request: InstitutionalRequest) {
     validateIds(lab, id);
     return this.attendance.decide(lab, id, request.actor, body);
+  }
+
+  @Post("no-show-confirmations")
+  @HttpCode(200)
+  @ApiOkResponse({ type: NoShowResponse })
+  confirmNoShow(@Param("laboratoryId") lab: string, @Param("reservationId") id: string, @Body() body: NoShowBody,
+    @Req() request: InstitutionalRequest) {
+    validateIds(lab, id);
+    return this.attendance.confirmNoShow(lab, id, request.actor, body);
   }
 }

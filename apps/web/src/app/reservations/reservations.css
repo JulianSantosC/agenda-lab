@@ -95,6 +95,12 @@
 .reservation-deadlines dd { margin: 4px 0 0; font-weight: 600; }
 .reservation-deadlines .badge { margin-inline-start: 6px; }
 .deadline-notice { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; padding: 16px; }
+.follow-up-note { overflow-wrap: anywhere; }
+.follow-up-note h2 { margin-block: 0 8px; }
+.follow-up-note p { margin-block: 8px; }
+.follow-up-note ul { margin-block: 8px 0; padding-inline-start: 24px; }
+.follow-up-note li + li { margin-top: 4px; }
+.follow-up-note .reservation-actions { margin-block-start: 16px; }
 .deadline-notice strong { font-size: 18px; }
 .deadline-notice p { color: var(--ink); margin-top: 4px; }
 [data-high-contrast] .deadline-notice img { filter: brightness(0) invert(1); }
@@ -175,3 +181,17 @@
 .own-waitlists .reservation-details dd { margin-inline-start: 0; }
 .practice-decision { margin-block-start: 8px; overflow-wrap: anywhere; }
 .practice-decision p { margin: 4px 0; }
+.reservation-qr {
+  width: min(34rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.reservation-qr img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin: 1rem auto;
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+}
+.practice-actions { justify-content: start; }

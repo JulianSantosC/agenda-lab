@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { sql } from "kysely";
+import { FollowUpRepository } from "../follow-up/persistence/follow-up.repository";
 import { EnqueueReservationEmailUseCase } from "../notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import { ReservationRepository } from "../reservations/persistence/reservation.repository";
 import type { ReservationTransaction } from "../reservations/persistence/reservation.repository";
@@ -13,7 +14,7 @@ const instructorRole = "Docente/Monitor";
 @Injectable()
 export class ReviewService {
   constructor(private readonly reservations: ReservationRepository, private readonly reviews: ReviewRepository,
-    private readonly email: EnqueueReservationEmailUseCase) {}
+    private readonly email: EnqueueReservationEmailUseCase, private readonly followUp: FollowUpRepository) {}
 
   laboratories(actor: Actor) {
     const scope = this.scope(actor);
@@ -29,9 +30,20 @@ export class ReviewService {
       if ("id" in filter && !rows.length) throw new NotFoundException("No encontramos la solicitud.");
       await this.reviews.audit(transaction, schema, actor.userId,
         "id" in filter ? "review.read" : `review.list_${filter.status}`, "id" in filter ? filter.id : null, now, scope.entity);
-      const results = rows.map(({ userId, currentRound: _currentRound, ...row }) => {
+      const results = rows.map(({ userId, hasFollowUpHistory, currentRound, assignedFollowUp, ...row }) => {
         const pending = ["pending_approval", "pending_training_approval"].includes(row.reservationStatus);
-        return { ...row, followUpRemaining: scope.recipientId === null ? row.followUpRemaining : null, reservationStatus: pending && row.deadline <= now ? "expired" : row.reservationStatus };
+        const reservationStatus = pending && row.deadline <= now ? "expired" : row.reservationStatus;
+        const canDecide = currentRound && row.status === "on_hold" && pending && row.deadline > now;
+        return {
+          ...row,
+          reservationStatus,
+          ...(hasFollowUpHistory && { followUpUserId: userId }),
+          ...(assignedFollowUp && { followUp: {
+            noteId: assignedFollowUp.noteId,
+            remainingReviews: assignedFollowUp.remainingReviews,
+            state: assignedFollowUp.counted ? "counted" : canDecide ? "pending" : "closed",
+          } }),
+        };
       });
       return "id" in filter ? results[0] : results;
     });
@@ -62,6 +74,10 @@ export class ReviewService {
         throw new ConflictException("La solicitud tiene datos o revisiones incompatibles con la aprobación.");
       }
       const reservationStatus = await this.reviews.decide(transaction, schema, review, status, reason, actor.userId, now);
+      if (scope.type === "admin_approval") {
+        const note = await this.followUp.recordDecision(transaction, schema, review.reservationId, id, actor.userId, now);
+        if (note?.remainingReviews === 0) await this.followUp.activate(transaction, schema, review.userId, now, actor.userId);
+      }
       await this.reviews.audit(transaction, schema, actor.userId, `review.${status}`, id, now, scope.entity);
       const instructor = scope.type === "instructor_endorsement";
       const messages = {

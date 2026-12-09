@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
+import { issueReservationCredential } from "../reservations/persistence/reservation-credentials";
+import { queueWaitlistRelease } from "../waitlists/persistence/waitlist-releases";
 import type { ReservationTransaction } from "../reservations/persistence/reservation.repository";
 import { approvalDeadline, laboratoryTimeZone } from "../scheduling/persistence/availability.repository";
 
@@ -32,6 +34,8 @@ interface ReviewRow {
   status: ReviewStatus;
   reservationStatus: string;
   followUpRemaining: number | null;
+  hasFollowUpHistory: boolean;
+  assignedFollowUp: { noteId: string; remainingReviews: number; counted: boolean } | null;
   reviews: { id: string; type: string; status: ReviewStatus }[];
 }
 
@@ -59,6 +63,8 @@ export class ReviewRepository {
 
   async read(transaction: ReservationTransaction, schema: string, filter: { id: string } | { status: string; now: Date }, scope: ReviewScope) {
     const requests = sql.table(`${schema}.requests`);
+    const notes = sql.table(`${schema}.follow_up_notes`);
+    const administrative = scope.type === "admin_approval";
     const pending = sql`request.status = 'on_hold' and request.reservation_revision = reservation.revision
       and reservation.status in ('pending_approval', 'pending_training_approval')
       and ${approvalDeadline(schema)} > ${"now" in filter ? filter.now : null}`;
@@ -76,14 +82,25 @@ export class ReviewRepository {
           else ${approvalDeadline(schema)} end as deadline,
         request.created_at as "requestedAt", request.decided_at as "decidedAt",
         request.decided_by::text as "decidedBy", request.recipient_note as reason, request.status,
-        (select max(note.remaining_requests) from ${sql.table(`${schema}.follow_up_notes`)} note
-           where note.user_id = reservation.user_id and note.remaining_requests > 0) as "followUpRemaining",
+        ${administrative ? sql`(select note.remaining_requests from ${notes} note
+           where note.user_id = reservation.user_id and note.remaining_requests > 0 order by note.id limit 1)` : sql`null`} as "followUpRemaining",
+        ${administrative ? sql`exists (select 1 from ${notes} note
+           where note.user_id = reservation.user_id)` : sql`false`} as "hasFollowUpHistory",
+        ${administrative ? sql`case when assigned_note.id is not null then json_build_object(
+          'noteId', assigned_note.id::text, 'remainingReviews', assigned_note.remaining_requests,
+          'counted', coalesce(follow_up_decision.id = request.id, false)) end` : sql`null`} as "assignedFollowUp",
         (select json_agg(json_build_object('id', other.id::text, 'type', other.type, 'status', other.status) order by other.type, other.id)
            from ${requests} other where other.reservation_id = reservation.id and other.reservation_revision = request.reservation_revision
            and other.type in ('admin_approval', 'instructor_endorsement')) as reviews
       from ${requests} request
       join ${sql.table(`${schema}.reservations`)} reservation on reservation.id = request.reservation_id
       join public.users applicant on applicant.id = reservation.user_id
+      ${administrative ? sql`
+        left join ${sql.table(`${schema}.follow_up_reservations`)} assignment on assignment.reservation_id = reservation.id
+        left join ${requests} follow_up_decision on follow_up_decision.id = assignment.decided_request_id
+        left join ${notes} assigned_note on assigned_note.id = assignment.note_id
+          and (follow_up_decision.id is null or request.reservation_revision <= follow_up_decision.reservation_revision)
+      ` : sql``}
       left join ${sql.table(`${schema}.reservation_reschedulings`)} movement
         on movement.reservation_id = reservation.id and movement.revision = request.reservation_revision + 1
       join ${sql.table(`${schema}.time_slots`)} slot on slot.id = coalesce(movement.previous_slot_id, reservation.time_slot_id)
@@ -111,9 +128,16 @@ export class ReviewRepository {
       .filter(({ id }) => id !== review.id).every((entry) => entry.status === "approved")
       ? "confirmed" : review.reservationStatus;
     if (reservationStatus !== review.reservationStatus) {
-      await sql`update ${sql.table(`${schema}.reservations`)} set status = ${reservationStatus},
+      const { rows: [reservation] } = await sql<{ revision: number; slotId: string }>`
+        update ${sql.table(`${schema}.reservations`)} set status = ${reservationStatus},
         confirmed_at = ${reservationStatus === "confirmed" ? now : null},
-        qr_code_hash = null where id = ${review.reservationId}`.execute(transaction);
+        qr_code_hash = null where id = ${review.reservationId}
+        returning revision, time_slot_id::text as "slotId"`.execute(transaction);
+      if (reservationStatus === "confirmed") {
+        await issueReservationCredential(transaction, schema, review.reservationId, reservation.revision);
+      } else {
+        await queueWaitlistRelease(transaction, schema, reservation.slotId, now);
+      }
     }
     return reservationStatus;
   }

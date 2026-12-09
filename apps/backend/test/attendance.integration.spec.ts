@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type INestApplication, ValidationPipe } from "@nestjs/common";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { Test } from "@nestjs/testing";
 import cookieParser from "cookie-parser";
 import { sql } from "kysely";
@@ -75,14 +76,15 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     await sql`insert into public.data_policies (name, file_path, hash, version, is_current)
       values ('HU-22 Fixture', 'fixture', repeat('8', 64), 'fixture', true)`.execute(database.db);
     for (const [name, role] of Object.entries({ administrator: "Administrador del laboratorio", outsider: "Administrador del laboratorio",
-      student: "Estudiante", otherStudent: "Estudiante", teacher: "Docente/Monitor", withoutPolicy: "Administrador del laboratorio" })) {
+      student: "Estudiante", otherStudent: "Estudiante", teacher: "Docente/Monitor", otherTeacher: "Docente/Monitor",
+      withoutPolicy: "Administrador del laboratorio", withoutPolicyTeacher: "Docente/Monitor" })) {
       const { rows: [user] } = await sql<{ id: string }>`
         insert into public.users (public_id, full_name, email, google_sub, role_id)
         select gen_random_uuid(), ${name}, ${name.toLowerCase() + "@unal.edu.co"}, ${name}, id from public.roles where name = ${role}
         returning id
       `.execute(database.db);
       ids[name] = user.id;
-      if (name !== "withoutPolicy") await sql`insert into public.policy_acceptances (user_id, data_policy_id)
+      if (!name.startsWith("withoutPolicy")) await sql`insert into public.policy_acceptances (user_id, data_policy_id)
         select ${user.id}, id from public.data_policies where is_current`.execute(database.db);
       const token = randomBytes(32).toString("base64url");
       await sql`insert into public.sessions (user_id, token_hash, last_activity_at, expires_at)
@@ -172,6 +174,67 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     await decide(id, "proceed").expect(409);
     await post(id, "practice-decisions", { expectedRevision: 0, expectedActualAttendees: 2,
       expectedMinimumAttendees: 4, result: "proceed", reason: "Cambió el mínimo." }).expect(409);
+  });
+
+  it("lists recorded counts by group reservation with owner access, an audit and a dedicated schema", async () => {
+    const attended = await reserve(5, "teacher", "confirmed", "teaching_practice");
+    const zero = await reserve(5, "teacher", "confirmed", "teaching_practice");
+    const unknown = await reserve(5, "teacher", "confirmed", "teaching_practice");
+    const other = await reserve(5, "otherTeacher", "confirmed", "teaching_practice");
+    const individual = await reserve(5, "student");
+    await sql`with shared_practice as (select gen_random_uuid() as id)
+      update attendance_fixture.reservations set waitlist_group_id = shared_practice.id, course_group = 'Diseño · Grupo 1'
+      from shared_practice where reservations.id in (${sql.join([attended, zero, unknown, other])})`.execute(database.db);
+    await capture(attended, 2).expect(200);
+    await capture(zero, 0).expect(200);
+    await capture(other, 4).expect(200);
+    await capture(attended, 3, 2).expect(200);
+    await capture(individual, 1).expect(200);
+
+    now = new Date(endsAt.getTime() + 1);
+    const list = () => request(app.getHttpServer()).get("/me/group-reservations");
+    await list().expect(401);
+    await list().set("Cookie", cookies.student).expect(403);
+    await list().set("Cookie", cookies.administrator).expect(403);
+    await list().set("Cookie", cookies.withoutPolicyTeacher).expect(403).expect(({ body }) => {
+      expect(body.code).toBe("POLICY_ACCEPTANCE_REQUIRED");
+    });
+    const { rows: [activity] } = await sql<{ id: string }>`select id from attendance_fixture.activities`.execute(database.db);
+    await list().set("Cookie", cookies.teacher).expect(200).expect("Cache-Control", "private, no-store").expect(({ body }) => {
+      expect(body.upcoming).toEqual([]);
+      expect(body.past.filter((row: { id: string }) => [attended, zero, unknown].includes(row.id))).toEqual(
+        [[attended, 3], [zero, 0], [unknown, null]].map(([id, actualAttendees]) => expect.objectContaining({
+          id, activityId: activity.id, courseGroup: "Diseño · Grupo 1", attendees: 5, actualAttendees,
+        })),
+      );
+      expect(body.past.some((row: { id: string }) => row.id === other)).toBe(false);
+    });
+    await list().set("Cookie", cookies.otherTeacher).expect(200).expect(({ body }) => {
+      expect(body.past).toEqual([expect.objectContaining({ id: other, actualAttendees: 4 })]);
+    });
+    const { rows: audits } = await sql`select user_id, entity_id, detail from attendance_fixture.audit_logs
+      where action = 'reservation.list_read' and created_at = ${now} order by id`.execute(database.db);
+    expect(audits).toEqual([ids.teacher, ids.otherTeacher].map((user_id) => ({
+      user_id, entity_id: null, detail: { scope: "own_group_reservations" },
+    })));
+
+    await request(app.getHttpServer()).get("/me/reservations").set("Cookie", cookies.student).expect(200).expect(({ body }) => {
+      const row = body.past.find(({ id }: { id: string }) => id === individual);
+      expect(row).toBeDefined();
+      expect(row).not.toHaveProperty("actualAttendees");
+      expect(row).not.toHaveProperty("activityId");
+    });
+    const spec = SwaggerModule.createDocument(app, new DocumentBuilder().build());
+    expect(spec.paths["/me/group-reservations"].get?.responses["200"]).toMatchObject({
+      content: { "application/json": { schema: { $ref: "#/components/schemas/OwnGroupReservationsResponse" } } },
+    });
+    expect(spec.components?.schemas?.OwnGroupReservationsResponse).toMatchObject({ properties: {
+      upcoming: { items: { $ref: "#/components/schemas/OwnGroupReservationResponse" } },
+      past: { items: { $ref: "#/components/schemas/OwnGroupReservationResponse" } },
+    } });
+    expect(spec.components?.schemas?.OwnGroupReservationResponse).toMatchObject({ properties: {
+      activityId: { type: "string" }, actualAttendees: { type: "number", nullable: true },
+    } });
   });
 
   it.each([["proceed", "student", "normal", "/me/reservations"],

@@ -19,7 +19,11 @@ const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
   rescheduled: "confirmed",
   instructor_approved: "pending_approval",
   instructor_rejected: "rejected",
+  reminder: "confirmed",
+  waitlist_pending: "pending_approval",
 };
+
+const DEFAULT_CANCELLATION_NOTICE_MS = 24 * 60 * 60 * 1000;
 
 export interface EnqueueReservationEmailInput {
   schema: string;
@@ -27,6 +31,7 @@ export interface EnqueueReservationEmailInput {
   event: ReservationEmailEvent;
   includeCalendar?: boolean;
   reason?: string | null;
+  pendingReviews?: string[];
   cancellation?: ReservationEmailPayload["cancellation"];
   rescheduling?: Omit<NonNullable<ReservationEmailPayload["rescheduling"]>, "pending">;
 }
@@ -48,6 +53,9 @@ export class EnqueueReservationEmailUseCase {
       throw new Error(`Reservation ${input.reservationId} is "${snapshot.status}", not ready for "${input.event}".`);
     }
     if (!snapshot.recipientActive) return false;
+    // The reminder always shows the cancellation deadline, even when none is stored on the reservation.
+    const cancellationDeadline = snapshot.cancellationDeadline ??
+      (input.event === "reminder" ? new Date(snapshot.startsAt.getTime() - DEFAULT_CANCELLATION_NOTICE_MS) : null);
 
     const payload: ReservationEmailPayload = {
       event: input.event,
@@ -62,11 +70,12 @@ export class EnqueueReservationEmailUseCase {
         startsAt: snapshot.startsAt.toISOString(),
         endsAt: snapshot.endsAt.toISOString(),
         attendees: snapshot.attendees,
-        cancellationDeadline: snapshot.cancellationDeadline?.toISOString() ?? null,
+        cancellationDeadline: cancellationDeadline?.toISOString() ?? null,
         rescheduleDeadline: snapshot.rescheduleDeadline?.toISOString() ?? null,
         url: `${readAppBaseUrl()}/${snapshot.isGroup ? "practices" : "reservations"}?laboratoryId=${snapshot.laboratoryId}&reservationId=${input.reservationId}`,
       },
       reason: input.reason?.trim() || null,
+      pendingReviews: input.pendingReviews,
       includeCalendar: input.includeCalendar,
       cancellation: input.cancellation,
       rescheduling: input.rescheduling && { ...input.rescheduling, pending: snapshot.status === "pending_approval" },

@@ -8,10 +8,21 @@ export interface AvailabilityQuery {
   to: Date;
   attendees?: number;
   includeWaitlist?: boolean;
+  studentId?: string;
 }
 
 export const waitlistTypes = ["availability", "incomplete_minimum"] as const;
 export type WaitlistType = typeof waitlistTypes[number];
+export const slotUnavailableReasons = ["minimum_notice", "maximum_notice", "daily_reservation_limit", "insufficient_capacity"] as const;
+export type SlotUnavailableReason = typeof slotUnavailableReasons[number];
+export const activityBookingReasons = ["activity_inactive", "training_required"] as const;
+export type ActivityBookingReason = typeof activityBookingReasons[number];
+
+export interface BookingContext {
+  activityReason: ActivityBookingReason | null;
+  dailyLimit: number | null;
+  requiresFollowUpReview: boolean;
+}
 
 export interface AvailableSlot {
   id: string;
@@ -19,11 +30,13 @@ export interface AvailableSlot {
   endsAt: Date;
   availableAttendees: number;
   waitlistType?: WaitlistType | null;
+  unavailableReason?: SlotUnavailableReason;
 }
 
 export interface Availability {
   slots: AvailableSlot[];
   nextAvailableDate: string | null;
+  booking?: BookingContext;
 }
 
 @Injectable()
@@ -39,16 +52,17 @@ export class AvailabilityService {
       throw new RangeError("Attendee count must be a positive small integer.");
     }
 
-    const rows = await this.repository.findBookableSlots(query);
+    const { rows, booking } = await this.repository.findBookableSlots(query);
     const slots: AvailableSlot[] = [];
     let nextAvailableDate: string | null = null;
-    for (const { localDate, waitlistType, ...slot } of rows) {
+    for (const { localDate, waitlistType, unavailableReason, ...slot } of rows) {
       if (slot.startsAt >= to) {
-        if (!slots.length) nextAvailableDate = localDate;
+        if (!slots.some((item) => !item.unavailableReason)) nextAvailableDate = localDate;
         break;
       }
-      slots.push(query.includeWaitlist ? { ...slot, waitlistType: waitlistType ?? null } : slot);
+      slots.push({ ...slot, ...(query.includeWaitlist && { waitlistType: waitlistType ?? null }),
+        ...(unavailableReason && { unavailableReason }) });
     }
-    return { slots, nextAvailableDate };
+    return { slots, nextAvailableDate, ...(booking && { booking }) };
   }
 }

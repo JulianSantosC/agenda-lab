@@ -26,7 +26,12 @@ export class CatalogController {
       throw new BadRequestException("Seleccione un laboratorio y una actividad válidos.");
     }
     const [activity] = await this.catalog.list(laboratoryId, activityId);
-    if (!activity) throw new NotFoundException("La actividad seleccionada ya no está disponible.");
+    if (!activity) {
+      if (await this.catalog.isInactive(laboratoryId, activityId)) {
+        throw new NotFoundException({ code: "activity_inactive", message: "Esta actividad está inactiva. Consulte otra actividad en el catálogo." });
+      }
+      throw new NotFoundException("La actividad seleccionada ya no está disponible.");
+    }
     return request.actor.role === INSTRUCTOR_ROLE_NAME
       ? { ...activity, bookingForGroup: true, requiresInstructorEndorsement: false } : activity;
   }

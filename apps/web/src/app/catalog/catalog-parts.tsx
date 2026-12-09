@@ -43,3 +43,17 @@ export function ActivityRequirements({ activity }: { activity: Activity }) {
     </ul>
   );
 }
+
+export function TrainingBookingNotice() {
+  return <div className="catalog-alert warning" role="status">
+    <strong>Esta actividad requiere capacitación previa.</strong>
+    <p>Antes de reservar, consulte con el laboratorio cómo realizar la capacitación o acreditar la que ya completó.</p>
+  </div>;
+}
+
+export function FollowUpBookingNotice() {
+  return <div className="catalog-alert warning" role="status">
+    <strong>Su reserva requiere aprobación por seguimiento.</strong>
+    <p>Puede enviar la solicitud. Quedará pendiente hasta que el administrador del laboratorio la revise.</p>
+  </div>;
+}

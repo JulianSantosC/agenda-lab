@@ -23,6 +23,7 @@ export interface AvailableSlot {
   endsAt: string;
   availableAttendees: number;
   waitlistType?: WaitlistType | null;
+  unavailableReason?: "minimum_notice" | "maximum_notice" | "daily_reservation_limit" | "insufficient_capacity";
 }
 
 export const waitlistReasons = {
@@ -45,21 +46,29 @@ export interface WaitlistEntry {
   endsAt: string;
   attendees: number | null;
   type: WaitlistType;
+  requestedType: WaitlistType;
   status: keyof typeof waitlistStates;
   acceptsOtherSlot: boolean;
   position: number | null;
+  assignment: { reservationId: string; timeSlotId: string; startsAt: string; endsAt: string; status: string } | null;
+  outcomeReason: string | null;
 }
 
 export interface Availability {
   slots: AvailableSlot[];
   nextAvailableDate: string | null;
+  booking?: {
+    activityReason: "activity_inactive" | "training_required" | null;
+    dailyLimit: number | null;
+    requiresFollowUpReview: boolean;
+  };
 }
 
 export async function getCatalogData<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/api/${path}`, { cache: "no-store", signal });
   if (response.ok) return response.json();
 
-  if ([400, 401, 403, 404].includes(response.status)) {
+  if ([400, 401, 403, 404, 409].includes(response.status)) {
     const { message } = (await response.json().catch(() => ({}))) ?? {};
     if (typeof message === "string") throw new CatalogRequestError(response.status, message);
     if (Array.isArray(message)) throw new CatalogRequestError(response.status, message.join(" "));

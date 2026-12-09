@@ -8,7 +8,7 @@ interface CatalogResult<T> {
   attempt: number;
   data?: T;
   error?: string;
-  status?: number;
+  errorStatus?: number;
 }
 
 export function useCatalogData<T>(path: string | null) {
@@ -26,7 +26,7 @@ export function useCatalogData<T>(path: string | null) {
           const message = error instanceof Error && error.name !== "TypeError"
             ? error.message
             : "No se pudo conectar con AgendaLab. Inténtelo de nuevo.";
-          setResult({ path, attempt, error: message, status: error instanceof CatalogRequestError ? error.status : undefined });
+          setResult({ path, attempt, error: message, errorStatus: error instanceof CatalogRequestError ? error.status : undefined });
         }
       },
     );
@@ -38,7 +38,7 @@ export function useCatalogData<T>(path: string | null) {
   return {
     data: current?.data,
     error: current?.error,
-    status: current?.status,
+    errorStatus: current?.errorStatus,
     loading: path !== null && current === undefined,
     retry,
   };

@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { DatabaseService } from "../infrastructure/database/database.service";
 import { DeliverEmailOutboxUseCase } from "../modules/notifications/domain/use-cases/deliver-email-outbox.use-case";
+import { SendReservationRemindersUseCase } from "../modules/notifications/domain/use-cases/send-reservation-reminders.use-case";
 import { ReservationService } from "../modules/reservations/domain/reservation.service";
 import { WaitlistService } from "../modules/waitlists/domain/waitlist.service";
 
@@ -12,12 +13,16 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private connected?: boolean;
   private emailTimer?: NodeJS.Timeout;
+  private waitlistTimer?: NodeJS.Timeout;
   private deliveringEmails = false;
   private lastEmailError?: string;
+  private allocatingWaitlists = false;
+  private reconcileWaitlists = true;
 
   constructor(
     private readonly database: DatabaseService,
     private readonly deliverEmails: DeliverEmailOutboxUseCase,
+    private readonly sendReminders: SendReservationRemindersUseCase,
     private readonly reservations: ReservationService,
     private readonly waitlists: WaitlistService,
   ) {}
@@ -26,11 +31,14 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     void this.tick();
     this.timer = setInterval(() => void this.tick(), 30_000);
     this.emailTimer = setInterval(() => void this.deliverPendingEmails(), EMAIL_POLL_INTERVAL_MS);
+    void this.allocateWaitlists();
+    this.waitlistTimer = setInterval(() => void this.allocateWaitlists(), 5_000);
   }
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
     clearInterval(this.emailTimer);
+    clearInterval(this.waitlistTimer);
   }
 
   // HU-30: emails leave the outbox within seconds (CP-26: at most 60 s).
@@ -53,18 +61,31 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async allocateWaitlists() {
+    if (this.allocatingWaitlists) return;
+    this.allocatingWaitlists = true;
+    try {
+      await this.reservations.expirePending();
+      if (await this.waitlists.allocate(this.reconcileWaitlists)) this.reconcileWaitlists = false;
+    } catch (error) {
+      this.logger.warn(`Waitlist allocation failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      this.allocatingWaitlists = false;
+    }
+  }
+
   private async tick() {
     await this.checkDatabaseConnection();
     if (!this.connected) return;
     try {
-      await this.reservations.expirePending();
-    } catch {
-      this.logger.warn("Pending reservations could not be expired.");
-    }
-    try {
       await this.waitlists.expire();
     } catch {
       this.logger.warn("Waiting requests could not be expired.");
+    }
+    try {
+      await this.sendReminders.execute();
+    } catch (error) {
+      this.logger.warn(`Reservation reminders could not be queued: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 

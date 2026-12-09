@@ -9,7 +9,8 @@ if (!output || !connectionString) {
 }
 const url = new URL(connectionString);
 const fixtureDatabases = ["/availability_browser_fixture", "/availability_journey_fixture", "/waitlist_browser_fixture"];
-if (!fixtureDatabases.includes(url.pathname) || !["localhost", "127.0.0.1"].includes(url.hostname)) {
+if ((!fixtureDatabases.includes(url.pathname) && !/^\/hu28_browser_fixture(?:_\d+)?$/.test(url.pathname)) ||
+    !["localhost", "127.0.0.1"].includes(url.hostname)) {
   throw new Error("Use a supported local availability or waitlist fixture database.");
 }
 

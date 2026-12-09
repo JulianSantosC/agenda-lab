@@ -1,5 +1,5 @@
 import { sql } from "kysely";
-import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+import { laboratoryTimeZone } from "../../scheduling/persistence/booking-times";
 
 export function waitlistFrom(schema: string) {
   return sql`${sql.table(`${schema}.waitlist_entries`)} entry
@@ -15,3 +15,13 @@ export const waitingForSlot = sql`(
   (entry.reservation_id is null and entry.status in ('waiting', 'notified'))
   or (linked.status = 'pending_spot_availability' and entry.status in ('waiting', 'notified', 'accepted'))
 )`;
+
+export function waitlistStatus(now: Date) {
+  return sql`case
+    when ${waitingForSlot} then case when ${slotStartsAt()} <= ${now} then 'expired' else 'waiting' end
+    when entry.status = 'cancelled' then 'withdrawn'
+    when entry.status in ('expired', 'rejected') then entry.status
+    when entry.assigned_time_slot_id is not null or linked.status <> 'pending_spot_availability' then 'converted'
+    else 'withdrawn'
+  end`;
+}

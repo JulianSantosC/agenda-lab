@@ -12,7 +12,7 @@ export function CatalogNav({ admin = false, instructor = false }: { admin?: bool
   return (
     admin ? <nav className="catalog-nav" aria-label="Navegación de administrador">
       <Link href="/agenda" aria-current={pathname === "/agenda" ? "page" : undefined}>Agenda</Link>
-      <Link href="/reviews" aria-current={pathname === "/reviews" ? "page" : undefined}>Solicitudes</Link>
+      <Link href="/reviews" aria-current={pathname === "/reviews" ? "page" : pathname.startsWith("/reviews/") ? "location" : undefined}>Solicitudes</Link>
       <Link href="/blocks" aria-current={pathname === "/blocks" ? "page" : undefined}>Bloqueos</Link>
       <Link href="/laboratory-settings" aria-current={pathname === "/laboratory-settings" ? "page" : undefined}>Configuración del laboratorio</Link>
     </nav> : <nav className="catalog-nav" aria-label={groups ? "Navegación de docente o monitor" : "Navegación de estudiante"}>
