@@ -8,6 +8,7 @@ import type { Laboratory } from '../domain/entities/laboratory.entity';
 import { LaboratoryRepository } from '../domain/repositories/laboratory.repository';
 
 import type {
+  LaboratorySettingsChange,
   LaboratoryChanges,
   UpdateLaboratoryResult,
   CapacityConflict,
@@ -46,6 +47,31 @@ export class KyselyLaboratoryRepository implements LaboratoryRepository {
     `.execute(this.database.db);
 
     return result.rows[0] ?? null;
+  }
+
+  async findSettingsHistory(laboratoryPublicId: string, adminUserId: string): Promise<LaboratorySettingsChange[] | null> {
+    const { rows: [lab] } = await sql<{ schemaName: string }>`
+      SELECT schema_name AS "schemaName"
+      FROM public.laboratories
+      WHERE public_id = ${laboratoryPublicId} AND admin_id = ${adminUserId}
+    `.execute(this.database.db);
+    if (!lab) return null;
+
+    const { rows } = await sql<LaboratorySettingsChange>`
+      SELECT 'CL-' || log.id::text AS version,
+             log.created_at AS "changedAt", actor.full_name AS "changedBy", log.detail AS changes
+      FROM ${sql.table(`${lab.schemaName}.audit_logs`)} log
+      JOIN public.laboratories laboratory ON laboratory.id = log.entity_id
+      LEFT JOIN public.users actor ON actor.id = log.user_id
+      WHERE laboratory.public_id = ${laboratoryPublicId}
+        AND laboratory.admin_id = ${adminUserId}
+        AND log.entity = 'laboratory'
+        AND log.action = 'laboratory.updated'
+        AND log.result = 'success'
+      ORDER BY log.created_at DESC, log.id DESC
+      LIMIT 25
+    `.execute(this.database.db);
+    return rows;
   }
 
     // Updates laboratory information and records the audit entry

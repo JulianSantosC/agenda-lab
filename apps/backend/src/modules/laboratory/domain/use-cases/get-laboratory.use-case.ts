@@ -14,6 +14,15 @@ import { LaboratoryRepository } from '../repositories/laboratory.repository';
 export class GetLaboratoryUseCase {
   constructor(private readonly laboratories: LaboratoryRepository) {}
 
+  async getSettingsHistory(laboratoryPublicId: string, actor: InstitutionalActor) {
+    if (!isLaboratoryAdmin(actor.role)) {
+      throw new ForbiddenException('Su rol no permite consultar el historial del laboratorio.');
+    }
+    const history = await this.laboratories.findSettingsHistory(laboratoryPublicId, actor.userId);
+    if (!history) throw new NotFoundException('No encontramos un laboratorio a su cargo.');
+    return history;
+  }
+
   async getLaboratory(laboratoryPublicId: string, actor: InstitutionalActor) {
     if (!isLaboratoryAdmin(actor.role)) {
       throw new ForbiddenException('Su rol no permite configurar el laboratorio.');

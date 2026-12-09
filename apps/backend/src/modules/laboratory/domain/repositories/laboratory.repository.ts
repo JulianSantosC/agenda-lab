@@ -17,6 +17,13 @@ export type UpdateLaboratoryResult =
   | { status: 'not_found' }
   | { status: 'capacity_conflict'; affectedSlots: CapacityConflict[] };
 
+export interface LaboratorySettingsChange {
+  version: string;
+  changedAt: Date;
+  changedBy: string | null;
+  changes: Partial<Record<keyof LaboratoryChanges, { previous: string | number | null; current: string | number | null }>>;
+}
+
 export abstract class LaboratoryRepository {
   abstract findByLaboratoryAndAdmin(
     laboratoryPublicId: string,
@@ -26,6 +33,11 @@ export abstract class LaboratoryRepository {
 
   /*The implementation will check the laboratory in charge, evaluate the capacity, and
   save the changes along with their audit in a single transaction.*/
+  abstract findSettingsHistory(
+    laboratoryPublicId: string,
+    adminUserId: string,
+  ): Promise<LaboratorySettingsChange[] | null>;
+
   abstract updateSettings(
     laboratoryPublicId: string,
     adminUserId: string,
