@@ -30,7 +30,7 @@ export class LaboratoryController {
     }
 
     // Updates the laboratory information and validates capacity conflicts.
-    @Patch(':laboratoryPublicId/settings')
+    @Patch('settings')
     updateLaboratory(
         @Param('laboratoryPublicId', ParseUUIDPipe)
         laboratoryPublicId: string,
