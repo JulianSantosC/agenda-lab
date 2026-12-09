@@ -13,20 +13,21 @@ for (const width of [360, 1366]) {
 
     let saved: Record<string, unknown> | undefined;
     const sample = {
-      id: "8", name: "Práctica de medición", description: "Uso de instrumentos.", active: true,
+      id: "8", type: "normal", trainingForActivityId: null, name: "Práctica de medición", description: "Uso de instrumentos.", active: true,
       durationMinutes: 61, minAttendees: 1, maxAttendees: 4, revision: 2, ruleVersion: "CA-8",
       providedEquipment: "Regla\nEscuadra", requiredEquipment: "Cuaderno", maxUsesPerSlot: null,
       minBookingNoticeMinutes: 0, maxBookingNoticeMinutes: 10080,
       cancellationNoticeMinutes: 1440, rescheduleNoticeMinutes: 720,
     };
+    const createdActivities: Record<string, unknown>[] = [];
     await page.route("**/api/me/review-laboratories", (route) => route.fulfill({ json: [{ id: "1", name: "Laboratorio de prueba" }] }));
     await page.route("**/api/laboratories/1/activities", (route) => route.fulfill({ json: {
       capacity: 20, instructors: [{ id: "3", name: "Docente de prueba" }],
-      activities: [sample, { ...sample, id: "9", name: "Práctica de archivo", active: false }],
+      activities: [sample, { ...sample, id: "9", name: "Práctica de archivo", active: false }, ...createdActivities],
     } }));
     await page.route("**/api/laboratories/1/activities/8", (route) => {
       saved = route.request().postDataJSON();
-      return route.fulfill({ json: { status: "saved" } });
+      return route.fulfill({ json: { status: "saved", activity: { ...sample, ...saved } } });
     });
     await page.goto("/activities");
     const nav = page.getByRole("navigation", { name: "Navegación de administrador" });
@@ -92,21 +93,40 @@ for (const width of [360, 1366]) {
     await page.route("**/api/laboratories/1/activities", (route) => {
       if (route.request().method() !== "POST") return route.fallback();
       created = route.request().postDataJSON();
-      return route.fulfill({ json: { status: "saved" } });
+      const activity = { ...sample, ...created, id: String(10 + createdActivities.length) };
+      createdActivities.push(activity);
+      return route.fulfill({ json: { status: "saved", activity } });
     });
     await page.getByRole("button", { name: /Nueva actividad/ }).press("Enter");
     await form.getByRole("textbox", { name: "Nombre de la actividad" }).fill("Práctica de prueba");
     await form.getByRole("textbox", { name: "Descripción" }).fill("Descripción de prueba");
     await form.getByRole("spinbutton", { name: "Duración (horas)" }).fill("0.75");
     await form.getByRole("spinbutton", { name: "Máximo de participantes" }).fill("6");
+    await form.getByRole("group", { name: "¿Requiere capacitación previa?" }).getByText("Sí", { exact: true }).click();
     await form.getByRole("button", { name: "Guardar actividad" }).press("Enter");
-    await expect(page.getByText("Se guardó la actividad.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nueva capacitación" })).toBeFocused();
+    await expect(form.getByRole("combobox", { name: "Tipo de actividad" })).toHaveValue("training");
+    await expect(form.getByRole("combobox", { name: "Actividad asociada" })).toHaveValue("10");
+    await expect(form.getByRole("spinbutton", { name: "Mínimo de participantes" })).toHaveCount(0);
     expect(created).toMatchObject({
       name: "Práctica de prueba", maxUsesPerSlot: 1, durationMinutes: 45,
       minBookingNoticeMinutes: 0, maxBookingNoticeMinutes: 10080, cancellationNoticeMinutes: 1440, rescheduleNoticeMinutes: 720,
       requiresAdminApproval: false, requiresInstructorEndorsement: false,
     });
 
+
+    await form.getByRole("textbox", { name: "Nombre de la actividad" }).fill("Inducción de prueba");
+    await form.getByRole("textbox", { name: "Descripción" }).fill("Uso seguro de los instrumentos.");
+    await form.getByRole("spinbutton", { name: "Duración (horas)" }).fill("1");
+    await form.getByRole("spinbutton", { name: "Máximo de participantes" }).fill("3");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath("training-activity-form.png"), fullPage: true });
+    await form.getByRole("button", { name: "Guardar actividad" }).press("Enter");
+    await expect(page.getByText("Se guardó la capacitación.")).toBeVisible();
+    expect(created).toMatchObject({ type: "training", trainingForActivityId: "10", minAttendees: 1, maxAttendees: 3,
+      requiresAdminApproval: true, requiresTraining: false });
+    await page.getByRole("searchbox").clear();
+    await expect(list.getByRole("rowheader", { name: /Inducción de prueba.*Capacitación/ })).toBeVisible();
 
     await page.route("**/api/auth/logout", (route) => route.fulfill({ json: { message: "Sesión cerrada." } }));
     // The last registered route has priority.

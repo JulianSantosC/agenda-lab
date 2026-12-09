@@ -24,6 +24,7 @@ function displayHours(minutes: number | null | undefined) {
 }
 
 type ManagedActivity = Omit<Activity, "laboratoryId" | "laboratoryName"> & {
+  type: "normal" | "training"; trainingForActivityId: string | null;
   active: boolean; instructorId: string | null; revision: number; ruleVersion: string;
 } & Record<TimeRestriction | "maxUsesPerSlot", number | null>;
 type Management = { capacity: number; activities: ManagedActivity[]; instructors: { id: string; name: string }[] };
@@ -82,9 +83,17 @@ function ImpactDialog({ impact, busy, error, onClose, onConfirm }: {
   </dialog>;
 }
 
-function ActivityForm({ path, management, activity, cancel, saved }: {
-  path: string; management: Management; activity?: ManagedActivity; cancel: () => void; saved: () => void;
+function ActivityForm({ path, management, activity, practice, cancel, saved }: {
+  path: string; management: Management; activity?: ManagedActivity; practice?: ManagedActivity;
+  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void;
 }) {
+  const [type, setType] = useState(activity?.type ?? (practice ? "training" : "normal"));
+  const [parentId, setParentId] = useState(activity?.trainingForActivityId ?? practice?.id ?? "");
+  const isTraining = type === "training";
+  const availablePractices = management.activities.filter((candidate) =>
+    candidate.type === "normal" && candidate.requiresTraining &&
+    !management.activities.some((child) => child.trainingForActivityId === candidate.id));
+  if (practice && !availablePractices.some(({ id }) => id === practice.id)) availablePractices.push(practice);
   const [endorsement, setEndorsement] = useState(activity?.requiresInstructorEndorsement ?? false);
   const [active, setActive] = useState(activity?.active ?? true);
   const [impact, setImpact] = useState<Impact>();
@@ -122,23 +131,25 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
       return;
     }
     const payload = {
-      ...restrictions, maxUsesPerSlot: maxUsesPerSlot === "" ? undefined : Number(maxUsesPerSlot),
+      ...restrictions, maxUsesPerSlot: maxUsesPerSlot ? Number(maxUsesPerSlot) : undefined,
+      type, trainingForActivityId: isTraining ? parentId || null : null,
       name: fields.get("name"), description: fields.get("description"), additionalNote: fields.get("additionalNote"),
       providedEquipment: fields.get("providedEquipment"), requiredEquipment: fields.get("requiredEquipment"),
-      durationMinutes, minAttendees: Number(fields.get("minAttendees")),
+      durationMinutes, minAttendees: isTraining ? 1 : Number(fields.get("minAttendees")),
       maxAttendees: Number(fields.get("maxAttendees")), active, instructorId: fields.get("instructorId"),
       ...Object.fromEntries(requirements.map(([key]) => [key, fields.get(key) === "yes"])),
+      ...(isTraining && { requiresAdminApproval: true, requiresTraining: false, requiresInstructorEndorsement: false }),
       revision: activity?.revision, confirmation,
     };
     pending.current = true;
     setBusy(true);
     setError("");
     try {
-      const result = await mutateCatalogData<Impact | { status: "saved" }>(activity ? `${path}/${activity.id}` : path, {
+      const result = await mutateCatalogData<Impact | { status: "saved"; activity: ManagedActivity }>(activity ? `${path}/${activity.id}` : path, {
         method: activity ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       if (result.status === "confirmation_required") setImpact(result);
-      else saved();
+      else saved(result.activity, !activity);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "No pudimos guardar la actividad. Inténtelo de nuevo.");
     } finally {
@@ -153,15 +164,30 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
         Administración <span aria-hidden="true">›</span>{" "}
         <button type="button" onClick={cancel} disabled={busy}>Actividades</button>{" "}
         <span aria-hidden="true">›</span>{" "}
-        <span aria-current="page">{activity ? "Editar actividad" : "Nueva actividad"}</span>
+        <span aria-current="page">{activity ? "Editar actividad" : isTraining ? "Nueva capacitación" : "Nueva actividad"}</span>
       </nav>
-      <h1 ref={heading} tabIndex={-1}>{activity ? "Editar actividad" : "Nueva actividad"}</h1>
+      <h1 ref={heading} tabIndex={-1}>{activity ? "Editar actividad" : isTraining ? "Nueva capacitación" : "Nueva actividad"}</h1>
       <p className="catalog-muted">Los campos con * son obligatorios.</p>
     </header>
     <form ref={form} className="activity-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {error && !impact && <p className="form-error" role="alert">{error}</p>}
       <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-details">
         <h2 id="activity-details">Información básica</h2>
+        <label>Tipo de actividad
+          <select value={type} disabled={Boolean(activity || practice)} onChange={(event) => setType(event.target.value as ManagedActivity["type"])}>
+            <option value="normal">Actividad</option>
+            <option value="training">Capacitación</option>
+          </select>
+        </label>
+        {isTraining && (activity ? <p>Actividad asociada: {
+          management.activities.find(({ id }) => id === parentId)?.name ?? "Sin actividad asociada"
+        }</p> : <label>Actividad asociada <span aria-hidden="true">*</span>
+          <select required value={parentId} onChange={(event) => setParentId(event.target.value)}>
+            <option value="">Seleccione una actividad</option>
+            {availablePractices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          {!availablePractices.length && <span className="catalog-muted">Cree primero una actividad que requiera capacitación.</span>}
+        </label>)}
         <label>Nombre de la actividad <span aria-hidden="true">*</span>
           <input name="name" required defaultValue={activity?.name} />
         </label>
@@ -174,11 +200,11 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
               aria-describedby="activity-duration-help" />
             <span className="catalog-muted" id="activity-duration-help">Determina la duración de cada franja en Horarios. Puede ingresar horas decimales.</span>
           </label>
-          <label>Mínimo de participantes <span aria-hidden="true">*</span>
+          {!isTraining && <label>Mínimo de participantes <span aria-hidden="true">*</span>
             <input name="minAttendees" type="number" min={1} max={management.capacity} required defaultValue={activity?.minAttendees ?? 1}
               aria-describedby="activity-min-help" />
             <span className="catalog-muted" id="activity-min-help">Debe ser 1 o más.</span>
-          </label>
+          </label>}
           <label>Máximo de participantes <span aria-hidden="true">*</span>
             <input name="maxAttendees" type="number" min={1} max={management.capacity} required defaultValue={activity?.maxAttendees}
               aria-describedby="activity-capacity" />
@@ -191,12 +217,15 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
         <p className="catalog-muted">Se guardan como Sí/No y se muestran al estudiante antes de reservar.</p>
         <div className="activity-requirements">
           <YesNo name="guided" label="¿Es práctica guiada?" initial={activity?.guided} />
+          {!isTraining && <>
           <YesNo name="requiresTraining" label="¿Requiere capacitación previa?" initial={activity?.requiresTraining} />
           <YesNo name="requiresInstructorEndorsement" label="¿Requiere aval docente?" initial={activity?.requiresInstructorEndorsement}
             onChange={setEndorsement} />
           <YesNo name="requiresAdminApproval" label="¿Requiere aprobación del administrador?" initial={activity?.requiresAdminApproval} />
+          </>}
+          {isTraining && <p>La capacitación admite inscripciones individuales y requiere aprobación del administrador.</p>}
         </div>
-        {endorsement && <label>Docente o monitor que revisa el aval <span aria-hidden="true">*</span>
+        {!isTraining && endorsement && <label>Docente o monitor que revisa el aval <span aria-hidden="true">*</span>
           <select name="instructorId" required defaultValue={activity?.instructorId ?? ""} aria-describedby="activity-instructor-help">
             <option value="">Seleccione una persona</option>
             {management.instructors.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
@@ -207,13 +236,13 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
       <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-rules">
         <h2 id="activity-rules">Reglas y plazos</h2>
         <p className="catalog-muted" id="activity-hours-help">
-          Se aplican solo a las reservas nuevas. La aprobación del administrador se define en «Requisitos».
+          Se aplican solo a las reservas nuevas. {!isTraining && "La aprobación del administrador se define en «Requisitos»."}
           {" "}Los valores en horas se redondean al minuto más cercano.
           {activity && ` Versión ${activity.ruleVersion}.`}
         </p>
         <div className="activity-grid">
           {timeRestrictions.map(([key, label, initial, help]) => <Fragment key={key}>
-            {key === "cancellationNoticeMinutes" && <label>Veces por franja {activity?.maxUsesPerSlot !== null && <span aria-hidden="true">*</span>}
+            {!isTraining && key === "cancellationNoticeMinutes" && <label>Veces por franja {activity?.maxUsesPerSlot !== null && <span aria-hidden="true">*</span>}
               <input name="maxUsesPerSlot" type="number" min={1} max={32767} required={activity?.maxUsesPerSlot !== null}
                 defaultValue={activity ? activity.maxUsesPerSlot ?? "" : 1} aria-describedby="activity-max-uses-help" />
               <span className="catalog-muted" id="activity-max-uses-help">{activity?.maxUsesPerSlot === null
@@ -277,6 +306,7 @@ function formatListDuration(minutes: number) {
 function LaboratoryActivities({ path, laboratoryPicker }: { path: string; laboratoryPicker: ReactNode }) {
   const management = useCatalogData<Management>(path);
   const [editing, setEditing] = useState<ManagedActivity | "new" | null>(null);
+  const [practice, setPractice] = useState<ManagedActivity>();
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -287,6 +317,8 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
   const activeCount = activities.filter(({ active }) => active).length;
 
   function backToList() {
+    if (practice) management.retry();
+    setPractice(undefined);
     setEditing(null);
     requestAnimationFrame(() => listTitle.current?.focus());
   }
@@ -297,9 +329,20 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
       <ActivityListHeading headingRef={listTitle} />
       {laboratoryPicker}
     </>}
-    {management.data ? editing ? <ActivityForm path={path} management={management.data}
+    {management.data ? editing ? <ActivityForm key={practice?.id ?? "activity"} path={path} management={management.data}
       activity={editing === "new" ? undefined : editing}
-      cancel={backToList} saved={() => { setNotice("Se guardó la actividad."); setEditing(null); management.retry(); requestAnimationFrame(() => document.getElementById("activity-page-title")?.focus()); }} />
+      practice={practice} cancel={backToList} saved={(savedActivity, created) => {
+        if (created && savedActivity.type === "normal" && savedActivity.requiresTraining) {
+          setNotice("Se guardó la actividad. Complete ahora los datos de su capacitación.");
+          setPractice(savedActivity);
+          return;
+        }
+        setNotice(savedActivity.type === "training" ? "Se guardó la capacitación." : "Se guardó la actividad.");
+        setPractice(undefined);
+        setEditing(null);
+        management.retry();
+        requestAnimationFrame(() => document.getElementById("activity-page-title")?.focus());
+      }} />
       : <section className="activity-list" aria-labelledby="activity-page-title">
         <div className="activity-list-header">
           <p className="catalog-muted" role="status">
@@ -334,9 +377,9 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
               </thead>
               <tbody>
                 {activities.map((activity) => <tr key={activity.id}>
-                  <th scope="row">{activity.name}</th>
+                  <th scope="row">{activity.name}{activity.type === "training" && <small className="catalog-muted"> · Capacitación</small>}</th>
                   <td>{formatListDuration(activity.durationMinutes)}</td>
-                  <td>{activity.minAttendees === activity.maxAttendees
+                  <td>{activity.type === "training" ? `Hasta ${activity.maxAttendees}` : activity.minAttendees === activity.maxAttendees
                     ? activity.minAttendees : `${activity.minAttendees} – ${activity.maxAttendees}`}</td>
                   <td><span className="activity-status" data-active={activity.active}>{activity.active ? "Activa" : "Inactiva"}</span></td>
                   <td><button className="activity-edit" type="button" aria-label={`Editar ${activity.name}`}

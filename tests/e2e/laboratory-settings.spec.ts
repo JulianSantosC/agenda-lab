@@ -5,7 +5,7 @@ const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
 const fixture = fixturePath ? JSON.parse(readFileSync(fixturePath, "utf8")) as { administratorToken?: string } : undefined;
 
 for (const width of [360, 1366]) {
-  test(`restores general settings alongside daily limits and training at ${width}px`, async ({ page, context, baseURL }, info) => {
+  test(`restores general settings alongside daily limits at ${width}px`, async ({ page, context, baseURL }, info) => {
     const token = fixture?.administratorToken;
     test.skip(!token, "Use the administrator fixture to pass the page access guard.");
     await context.addCookies([{ name: "agenda_lab_session", value: token!, url: baseURL!, httpOnly: true }]);
@@ -43,10 +43,6 @@ for (const width of [360, 1366]) {
           return route.fulfill({ json: laboratory });
         case "/api/laboratories/laboratorio-prueba/settings/history":
           return route.fulfill({ json: history });
-        case "/api/laboratories/1/training-configuration":
-          return route.fulfill({ json: { capacity: 60, activities: [{ id: "3", name: "Actividad de prueba" }] } });
-        case "/api/laboratories/1/activities/3/training":
-          return route.fulfill({ json: { name: "Capacitación de prueba", maxAttendees: 10, slots: [] } });
         default:
           return route.fulfill({ status: 404 });
       }
@@ -64,7 +60,7 @@ for (const width of [360, 1366]) {
     await expect(form.getByLabel("Descripción")).toHaveValue(laboratory.description);
     await expect(capacity).toHaveValue("60");
     await expect(page.getByRole("spinbutton", { name: "Límite diario de reservas" })).toHaveValue("2");
-    await expect(page.getByLabel("Cupo máximo por franja")).toHaveValue("10");
+    await expect(page.getByRole("heading", { name: "Capacitaciones" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath("laboratory-settings.png"), fullPage: true });
 

@@ -8,7 +8,6 @@ import { useCatalogData } from "../catalog/use-catalog-data";
 import { DailyLimitForm } from "./daily-limit-form";
 import { LaboratoryForm, type Laboratory } from "./laboratory-form";
 import { LaboratoryHistory } from "./laboratory-history";
-// import { TrainingSettings } from "./training-settings";
 
 const title = "Configuración del laboratorio";
 
@@ -55,7 +54,6 @@ export default function LaboratorySettingsPage() {
         <div className="laboratory-daily-limit">
           <DailyLimitForm key={lab.id} path={`laboratories/${lab.id}/daily-reservation-limit`} limit={settings.data.dailyReservationLimit} />
         </div>
-        {/* <TrainingSettings key={lab.id} laboratoryId={lab.id} /> */}
       </> : <QueryFeedback error={settings.error} retry={settings.retry}>Consultando la configuración…</QueryFeedback>}
   </StudentShell>;
 }

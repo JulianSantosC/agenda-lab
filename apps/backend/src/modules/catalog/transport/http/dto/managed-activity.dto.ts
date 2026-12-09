@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import type { ActivityType } from "../../../domain/entities/managed-activity";
 import { validateIds } from "../../../../reservations/transport/reservation.controller";
 
 export function parseManagedActivity(input: unknown, updating = false) {
@@ -25,11 +26,19 @@ export function parseManagedActivity(input: unknown, updating = false) {
     return value;
   }
 
+  const type = body.type;
+  if (type !== undefined && type !== "normal" && type !== "training") {
+    throw new BadRequestException("Seleccione un tipo de actividad válido.");
+  }
+  const trainingForActivityId = body.trainingForActivityId === undefined ? undefined : text(body.trainingForActivityId, "la actividad asociada");
+  if (trainingForActivityId) validateIds(trainingForActivityId);
   const requiresInstructorEndorsement = flag(body.requiresInstructorEndorsement, "si exige aval docente");
   const instructorId = requiresInstructorEndorsement ? text(body.instructorId, "el docente o monitor", true) : null;
   if (instructorId) validateIds(instructorId);
   return {
     settings: {
+      type: type as ActivityType | undefined,
+      trainingForActivityId,
       name: text(body.name, "el nombre", true),
       description: text(body.description, "la descripción", true),
       additionalNote: text(body.additionalNote, "las notas"),

@@ -1181,17 +1181,30 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     await sql`update availability_fixture.activity_rules set requires_training = true where id = ${practice.rule}`.execute(database.db);
     const practiceSlot = await createSlot(practice.rule, nextDate, "04:00", "05:00");
     const root = `/laboratories/${laboratoryId}`;
-    const configure = (cookie: string, maxAttendees: number, slot?: { date: string; startTime: string; endTime: string }) =>
-      http.patch(`${root}/activities/${practice.id}/training`).set("Cookie", cookie).set("Origin", webOrigin).send({ maxAttendees, slot });
-    const before = { date: nextDate, startTime: "00:00", endTime: "01:00" };
-    const late = { date: nextDate, startTime: "03:00", endTime: "04:00" };
-    await configure(owner.cookie, 1, before).expect(403);
-    await configure(outsider.cookie, 1, before).expect(404);
-    await configure(admin, 0, before).expect(400);
-    await configure(admin, 1, before).expect(200);
-    await configure(admin, 1, before).expect(409);
-    const { body: { slots: configured } } = await configure(admin, 1, late).expect(200);
-    const invalidSlot = configured[1].id;
+    const settings = {
+      name: "Training activity fixture", description: "Training activity", durationMinutes: 60,
+      type: "training", trainingForActivityId: practice.id, maxAttendees: 1, minAttendees: 2,
+      guided: false, requiresTraining: true, requiresAdminApproval: false, requiresInstructorEndorsement: false, active: true,
+    };
+    const create = (cookie: string, changes = {}) => http.post(`${root}/activities`)
+      .set("Cookie", cookie).set("Origin", webOrigin).send({ ...settings, ...changes });
+    await create(owner.cookie).expect(403);
+    await create(outsider.cookie).expect(404);
+    await create(admin, { maxAttendees: 0 }).expect(400);
+    await create(admin, { trainingForActivityId: null }).expect(400);
+    const { body: { activity: training } } = await create(admin).expect(201);
+    expect(training).toMatchObject({
+      type: "training", trainingForActivityId: practice.id, minAttendees: 1,
+      requiresAdminApproval: true, requiresTraining: false,
+    });
+    await create(admin, { name: "Duplicate training" }).expect(409);
+    await create(admin, { trainingForActivityId: training.id }).expect(400);
+    const edit = (changes: object) => http.patch(`${root}/activities/${training.id}`)
+      .set("Cookie", admin).set("Origin", webOrigin).send({ ...settings, revision: training.revision, ...changes });
+    await edit({ trainingForActivityId: null }).expect(409);
+    const ruleId = training.ruleVersion.slice(3);
+    await createSlot(ruleId, nextDate, "00:00", "01:00");
+    const invalidSlot = await createSlot(ruleId, nextDate, "03:00", "04:00");
     const { body: choices } = await http.get(`${root}/reservations/eligible-training`)
       .query({ activityId: practice.id, timeSlotId: practiceSlot }).set("Cookie", owner.cookie).expect(200);
     expect(choices.slots).toHaveLength(1);
@@ -1220,8 +1233,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       where practice.id = ${receipt.id} and training.type = 'training' and training.registered_attendees = 1
         and request.type = 'admin_approval'
     `.execute(database.db);
-    await configure(admin, 2).expect(200);
-    await configure(admin, 1).expect(200);
+    await edit({ maxAttendees: 2 }).expect(200);
     await http.get("/me/reservations").set("Cookie", owner.cookie).expect(200).expect(({ body }) => {
       expect(body.upcoming).toEqual(expect.arrayContaining([expect.objectContaining({
         id: linked.id, status: "pending_approval", attendees: 1,
