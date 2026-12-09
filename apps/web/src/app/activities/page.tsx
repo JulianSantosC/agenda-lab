@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { activitySummary, mutateCatalogData, type Activity } from "../catalog/catalog-api";
-import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { mutateCatalogData, type Activity } from "../catalog/catalog-api";
+import { QueryFeedback } from "../catalog/catalog-parts";
 import { formatDateTime } from "../catalog/reservation-dates";
 import { StudentShell } from "../catalog/student-shell";
 import { useCatalogData } from "../catalog/use-catalog-data";
@@ -259,6 +259,21 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
   </>;
 }
 
+function ActivityListHeading({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
+  return <header className="activity-list-heading">
+    <p className="catalog-muted">Administración <span aria-hidden="true">›</span> Actividades</p>
+    <h1 ref={headingRef} id="activity-page-title" tabIndex={-1}>Actividades del laboratorio</h1>
+    <p className="catalog-muted">Lo que los estudiantes pueden reservar. Solo las actividades activas aparecen en el catálogo.</p>
+  </header>;
+}
+
+function formatListDuration(minutes: number) {
+  const hours = Math.floor(minutes / minutesPerHour);
+  const remainder = minutes % minutesPerHour;
+  if (!hours) return `${remainder} min`;
+  return remainder ? `${hours} h ${remainder} min` : `${hours} h`;
+}
+
 function LaboratoryActivities({ path, laboratoryPicker }: { path: string; laboratoryPicker: ReactNode }) {
   const management = useCatalogData<Management>(path);
   const [editing, setEditing] = useState<ManagedActivity | "new" | null>(null);
@@ -268,7 +283,8 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
   const listTitle = useRef<HTMLHeadingElement>(null);
   const activities = management.data?.activities.filter((activity) =>
     (status === "all" || activity.active === (status === "active"))
-    && activity.name.toLocaleLowerCase("es-CO").includes(search.trim().toLocaleLowerCase("es-CO")));
+    && activity.name.toLocaleLowerCase("es-CO").includes(search.trim().toLocaleLowerCase("es-CO"))) ?? [];
+  const activeCount = activities.filter(({ active }) => active).length;
 
   function backToList() {
     setEditing(null);
@@ -278,19 +294,20 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
   return <>
     <p role="status" className="activity-notice">{notice}</p>
     {!editing && <>
-      <h1 id="activity-page-title" tabIndex={-1}>Actividades del laboratorio</h1>
-      <Tricolor />
+      <ActivityListHeading headingRef={listTitle} />
       {laboratoryPicker}
     </>}
     {management.data ? editing ? <ActivityForm path={path} management={management.data}
       activity={editing === "new" ? undefined : editing}
       cancel={backToList} saved={() => { setNotice("Se guardó la actividad."); setEditing(null); management.retry(); requestAnimationFrame(() => document.getElementById("activity-page-title")?.focus()); }} />
-      : <section className="activity-list" aria-labelledby="activities-list">
+      : <section className="activity-list" aria-labelledby="activity-page-title">
         <div className="activity-list-header">
-          <h2 id="activities-list" ref={listTitle} tabIndex={-1}>Lista de actividades</h2>
+          <p className="catalog-muted" role="status">
+            {activities.length} {activities.length === 1 ? "actividad" : "actividades"} · {activeCount} {activeCount === 1 ? "activa" : "activas"}
+          </p>
           <button className="catalog-button" type="button" onClick={() => { setNotice(""); setEditing("new"); }}>+ Nueva actividad</button>
         </div>
-        <div className="activity-filters catalog-card">
+        <div className="activity-filters">
           <label>Buscar actividad
             <input type="search" value={search} placeholder="Nombre de la actividad" onChange={(event) => setSearch(event.target.value)} />
           </label>
@@ -302,20 +319,32 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
             </select>
           </label>
         </div>
-        {activities?.length === 0 && <p className="catalog-card" role="status">{management.data.activities.length
-          ? "No encontramos actividades con esos filtros." : "Este laboratorio todavía no tiene actividades."}</p>}
-        {activities?.map((activity) => <article className="catalog-card activity-list-item" key={activity.id}>
-          <div>
-            <div className="activity-list-title">
-              <h3>{activity.name}</h3>
-              <span className="activity-status" data-active={activity.active}>{activity.active ? "Activa" : "Inactiva"}</span>
-            </div>
-            <p className="catalog-muted">{activitySummary(activity)}</p>
-            {activity.description && <p>{activity.description}</p>}
-          </div>
-          <button className="catalog-button secondary" type="button" aria-label={`Editar ${activity.name}`}
-            onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button>
-        </article>)}
+        {activities.length === 0 ? <p className="catalog-card" role="status">{management.data.activities.length
+          ? "No encontramos actividades con esos filtros." : "Este laboratorio todavía no tiene actividades."}</p>
+          : <div className="activity-table-panel">
+            <table className="activity-table" aria-label="Lista de actividades">
+              <thead>
+                <tr>
+                  <th scope="col">Actividad</th>
+                  <th scope="col">Duración</th>
+                  <th scope="col">Participantes</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" aria-label="Acciones" />
+                </tr>
+              </thead>
+              <tbody>
+                {activities.map((activity) => <tr key={activity.id}>
+                  <th scope="row">{activity.name}</th>
+                  <td>{formatListDuration(activity.durationMinutes)}</td>
+                  <td>{activity.minAttendees === activity.maxAttendees
+                    ? activity.minAttendees : `${activity.minAttendees} – ${activity.maxAttendees}`}</td>
+                  <td><span className="activity-status" data-active={activity.active}>{activity.active ? "Activa" : "Inactiva"}</span></td>
+                  <td><button className="activity-edit" type="button" aria-label={`Editar ${activity.name}`}
+                    onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button></td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>}
       </section> : <QueryFeedback error={management.error} retry={management.retry}>Consultando las actividades…</QueryFeedback>}
   </>;
 }
@@ -330,12 +359,11 @@ export default function ActivitiesPage() {
     <select id="activities-laboratory" value={laboratory} onChange={(event) => setSelected(event.target.value)}>
       {labs.data.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
     </select>
-  </div> : <p className="catalog-muted">{labs.data?.[0]?.name}</p>;
+  </div> : null;
 
   return <StudentShell admin laboratoryName={labs.data?.find(({ id }) => id === laboratory)?.name}>
     {path ? <LaboratoryActivities key={path} path={path} laboratoryPicker={laboratoryPicker} /> : <>
-      <h1>Actividades del laboratorio</h1>
-      <Tricolor />
+      <ActivityListHeading />
       {labs.data ? <p>No tiene laboratorios asignados.</p>
         : <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
     </>}
