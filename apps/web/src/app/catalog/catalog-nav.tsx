@@ -15,7 +15,10 @@ export function CatalogNav({ admin = false, instructor = false }: { admin?: bool
       <Link href="/reviews" aria-current={pathname === "/reviews" ? "page" : pathname.startsWith("/reviews/") ? "location" : undefined}>Solicitudes</Link>
       <Link href="/blocks" aria-current={pathname === "/blocks" ? "page" : undefined}>Bloqueos</Link>
       <Link href="/activities" aria-current={pathname === "/activities" ? "page" : undefined}>Actividades</Link>
-      <Link href="/laboratory-settings" aria-current={pathname === "/laboratory-settings" ? "page" : undefined}>Configuración del laboratorio</Link>
+      <Link href="/laboratory-settings" aria-label="Configuración del laboratorio" aria-current={pathname === "/laboratory-settings" ? "page" : undefined}>
+        <span className="admin-nav-full-label">Configuración del laboratorio</span>
+        <span className="admin-nav-short-label" aria-hidden="true">Config.</span>
+      </Link>
     </nav> : <nav className="catalog-nav" aria-label={groups ? "Navegación de docente o monitor" : "Navegación de estudiante"}>
       <Link href="/catalog" aria-current={pathname === "/catalog" || pathname.startsWith("/catalog/") ? "page" : undefined}>
         <span className="catalog-nav-icon">

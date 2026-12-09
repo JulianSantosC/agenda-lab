@@ -79,11 +79,11 @@ export function TrainingSettings({ laboratoryId }: { laboratoryId: string }) {
   const activity = selected || data?.activities[0]?.id;
   const path = activity ? `${base}/activities/${activity}/training` : null;
   const configuration = useCatalogData<Configuration>(path);
-  return <section aria-labelledby="training-settings-heading">
+  return <section className="laboratory-training" aria-labelledby="training-settings-heading">
     <h2 id="training-settings-heading">Capacitaciones</h2>
     {!data ? <QueryFeedback error={error} retry={retry}>Consultando las actividades…</QueryFeedback> :
       !path ? <p>Este laboratorio no tiene actividades activas que requieran capacitación.</p> : <>
-        <div className="attendee-form">
+        <div className="laboratory-selector">
           <label htmlFor="training-activity">Actividad que requiere capacitación</label>
           <select id="training-activity" value={activity} onChange={(event) => setSelected(event.target.value)}>
             {data.activities.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}

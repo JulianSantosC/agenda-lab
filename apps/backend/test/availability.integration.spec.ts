@@ -1768,7 +1768,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
         expect(history[0]).toMatchObject({ timeSlotId: slot, metrics: null, requests: [{ status: "expired" }, { status: "expired" }] });
         expect(history[1]).toMatchObject({ metrics: null, requests: [{ status: "expired" }, { status: "withdrawn" }] });
       });
-      const { rows: [entry] } = await sql`select status from availability_fixture.waitlist_entries where id = ${lateEntry.id}`.execute(database.db);
+      const { rows: [entry] } = await sql<{ status: string }>`select status from availability_fixture.waitlist_entries where id = ${lateEntry.id}`.execute(database.db);
       expect(entry.status).toBe("waiting");
     } finally {
       clock.mockRestore();

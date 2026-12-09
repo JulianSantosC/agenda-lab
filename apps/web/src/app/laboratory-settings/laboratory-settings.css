@@ -20,7 +20,7 @@
 .laboratory-field-description { grid-column: 1 / -1; }
 .laboratory-field-maxCapacity, .laboratory-selector { max-width: 300px; }
 .laboratory-selector, .laboratory-alert { margin-bottom: 24px; }
-.laboratory-daily-limit { margin-top: 24px; }
+.laboratory-daily-limit, .laboratory-training { margin-top: 24px; }
 .laboratory-alert { padding: 16px; border: 1px solid currentColor; border-radius: 4px; }
 .laboratory-alert p { margin: 4px 0 0; }
 .laboratory-alert[data-kind="success"] { color: var(--success); background: var(--success-background); }
