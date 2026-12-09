@@ -9,7 +9,11 @@
     "start:worker": "node --env-file-if-exists=../../.env dist/worker.js",
     "test": "jest --runInBand",
     "migrate:central": "node --env-file=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir migrations/central --schema public",
-    "migrate:laboratory": "node --env-file=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir migrations/laboratory --config-file laboratory-migrations.config.cjs"
+    "migrate:laboratory": "node --env-file=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js up --migrations-dir migrations/laboratory --config-file laboratory-migrations.config.cjs",
+    "migrate:central:create": "node-pg-migrate create -j ts -m migrations/central",
+    "migrate:lab:create": "node-pg-migrate create -j ts -m migrations/laboratory",
+    "migrate:central:down": "node --env-file=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js down --migrations-dir migrations/central --schema public",
+    "migrate:lab:down": "node --env-file=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js down --migrations-dir migrations/laboratory --config-file laboratory-migrations.config.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

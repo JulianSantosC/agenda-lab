@@ -43,8 +43,8 @@ interface ReviewRow {
 export class ReviewRepository {
   async laboratories(transaction: ReservationTransaction, actorId: string, scope: ReviewScope) {
   if (scope.recipientId === null) {
-    return (await sql<{ id: string; name: string }>`
-      select id::text, name from public.laboratories where admin_id = ${actorId} order by name, id
+    return (await sql<{ id: string; publicId: string; name: string }>`
+      select id::text, public_id as "publicId", name from public.laboratories where admin_id = ${actorId} order by name, id
     `.execute(transaction)).rows;
   }
   // An instructor sees the laboratories where an activity names them as the endorsing instructor.

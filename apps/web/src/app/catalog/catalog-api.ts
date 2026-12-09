@@ -69,23 +69,24 @@ export async function getCatalogData<T>(path: string, signal: AbortSignal): Prom
   if (response.ok) return response.json();
 
   if ([400, 401, 403, 404, 409].includes(response.status)) {
-    const { message } = await response.json();
+    const { message } = (await response.json().catch(() => ({}))) ?? {};
     if (typeof message === "string") throw new CatalogRequestError(response.status, message);
     if (Array.isArray(message)) throw new CatalogRequestError(response.status, message.join(" "));
   }
-  throw new Error("No pudimos completar la consulta. Inténtelo de nuevo.");
+  throw new CatalogRequestError(response.status, "No pudimos completar la consulta. Inténtelo de nuevo.");
 }
 
 export class CatalogRequestError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+  constructor(readonly status: number, message: string, readonly body?: Record<string, unknown>) { super(message); }
 }
 
 export async function mutateCatalogData<T>(path: string, options: RequestInit): Promise<T> {
   const response = await fetch(`/api/${path}`, { cache: "no-store", ...options });
   if (response.ok) return response.json();
-  const { message } = await response.json().catch(() => ({}));
+  const body = (await response.json().catch(() => ({}))) ?? {};
+  const { message } = body;
   throw new CatalogRequestError(response.status, Array.isArray(message) ? message.join(" ") :
-    typeof message === "string" ? message : "No pudimos completar la solicitud. Inténtelo de nuevo.");
+    typeof message === "string" ? message : "No pudimos completar la solicitud. Inténtelo de nuevo.", body);
 }
 
 export function activityPath({ laboratoryId, id }: Activity): string {
