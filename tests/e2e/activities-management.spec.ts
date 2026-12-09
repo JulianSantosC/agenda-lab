@@ -32,11 +32,19 @@ for (const width of [360, 1366]) {
     const nav = page.getByRole("navigation", { name: "Navegación de administrador" });
     await expect(nav.getByRole("link", { name: "Actividades" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("button", { name: "Cerrar sesión" })).toBeInViewport({ ratio: 1 });
-    await page.getByRole("combobox", { name: "Estado" }).selectOption("active");
-    await expect(page.getByRole("heading", { name: "Práctica de archivo" })).toHaveCount(0);
-    await page.getByRole("searchbox").fill("medición");
-    await expect(page.getByRole("heading", { name: sample.name })).toBeVisible();
+    const list = page.getByRole("table", { name: "Lista de actividades" });
+    await expect(list.getByRole("columnheader")).toHaveText(["Actividad", "Duración", "Participantes", "Estado", ""]);
+    await expect(list.getByRole("rowheader", { name: "Práctica de archivo" })).toBeVisible();
+    await expect(page.getByText("2 actividades · 1 activa")).toBeVisible();
     await page.screenshot({ path: info.outputPath("activities-list.png"), fullPage: true });
+    await page.getByRole("combobox", { name: "Estado" }).selectOption("active");
+    await expect(list.getByRole("rowheader", { name: "Práctica de archivo" })).toHaveCount(0);
+    await page.getByRole("searchbox").fill("sin coincidencias");
+    await expect(page.getByText("No encontramos actividades con esos filtros.")).toBeVisible();
+    await page.getByRole("searchbox").fill("medición");
+    await expect(list.getByRole("rowheader", { name: sample.name })).toBeVisible();
+    await expect(list.getByRole("cell", { name: "1 h 1 min" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await page.getByRole("button", { name: "Editar Práctica de medición" }).press("Enter");
     const form = page.locator("form.activity-form");
