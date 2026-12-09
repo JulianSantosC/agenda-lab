@@ -36,7 +36,7 @@ interface BookingWindow {
 
 function requireBookingWindow(slot: BookingWindow, now: Date) {
   const notice = slot.startsAt.getTime() - now.getTime();
-  if (notice <= 0) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
+  if (notice < 0) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
   if (notice < slot.minBookingNoticeMinutes * minute) {
     throw new ConflictException({ code: "minimum_notice",
       message: "Esta franja está fuera de la anticipación mínima para reservar. Elija una franja más tarde." });
@@ -711,6 +711,9 @@ export class ReservationService {
     const assignedForReview = exclude && await this.followUp.hasPendingAssignment(transaction, schema, exclude.id);
     if (trainingBooking || slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
+    if (slot.startsAt.getTime() === now.getTime() && (summary.reviews.length || open.waitlistType)) {
+      throw new ConflictException("La franja ya comenzó y no queda tiempo para tramitar la solicitud. Elija otra franja.");
+    }
     return { summary, now, followUpNoteId, bookingWindow: slot, minimum: slot.min, available: open.availableAttendees,
       recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }

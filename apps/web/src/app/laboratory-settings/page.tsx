@@ -1,77 +1,43 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CatalogRequestError, mutateCatalogData } from "../catalog/catalog-api";
-import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
+import Link from "next/link";
+import { useState } from "react";
+import { StudentShell } from "../catalog/student-shell";
+import { QueryFeedback } from "../catalog/catalog-parts";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { DailyLimitForm } from "./daily-limit-form";
+import { LaboratoryForm, type Laboratory } from "./laboratory-form";
 
 import { TrainingSettings } from "./training-settings";
 
 interface DailyLimit { dailyReservationLimit: number; }
 
-function DailyLimitForm({ path, limit }: { path: string; limit: number }) {
-  const [saved, setSaved] = useState(limit);
-  const [draft, setDraft] = useState(String(limit));
-  const [error, setError] = useState("");
-  const [invalid, setInvalid] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
-  const pending = useRef(false);
+const title = "Configuración del laboratorio";
 
-  async function save() {
-    if (pending.current) return;
-    const value = Number(draft);
-    setNotice("");
-    if (!/^\d+$/.test(draft) || value < 1 || value > 32767) {
-      setInvalid(true);
-      setError("Ingrese un número entero entre 1 y 32.767.");
-      field.current?.focus();
-      return;
-    }
-    pending.current = true;
-    setError("");
-    setInvalid(false);
-    setBusy(true);
-    try {
-      const { dailyReservationLimit } = await mutateCatalogData<DailyLimit>(path, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dailyReservationLimit: value }),
-      });
-      setSaved(dailyReservationLimit);
-      setDraft(String(dailyReservationLimit));
-      setNotice("Se guardó el límite diario de reservas.");
-    } catch (failure) {
-      setError(failure instanceof CatalogRequestError ? failure.message : "No pudimos confirmar el cambio. Inténtelo de nuevo.");
-    } finally {
-      setBusy(false);
-      pending.current = false;
-    }
-  }
-
-  return <form className="catalog-card reservation-card" noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
-    <label htmlFor="daily-reservation-limit"><strong>Límite diario de reservas</strong></label>
-    <input ref={field} id="daily-reservation-limit" type="number" min={1} max={32767} inputMode="numeric"
-      required disabled={busy} value={draft} aria-invalid={invalid || undefined}
-      aria-describedby={`daily-limit-help${invalid ? " daily-limit-error" : ""}`}
-      onChange={(event) => { setDraft(event.target.value); setError(""); setInvalid(false); setNotice(""); }} />
-    <p className="catalog-muted" id="daily-limit-help">Máximo por estudiante y fecha en este laboratorio. Incluye capacitaciones y solicitudes activas en lista de espera.</p>
-    {error && <p role="alert" id="daily-limit-error" className="form-error">{error}</p>}
-    <p role="status">{busy ? "Guardando el límite diario…" : notice}</p>
-    <div className="reservation-actions">
-      <button className="catalog-button secondary" type="button" disabled={busy || draft === String(saved)} onClick={() => {
-        setDraft(String(saved)); setError(""); setInvalid(false); setNotice(""); field.current?.focus();
-      }}>Cancelar cambios</button>
-      <button className="catalog-button" type="submit" disabled={busy || draft === String(saved)}>Guardar cambios</button>
+function AccessDenied() {
+  return <main className="catalog-main" id="main-content" tabIndex={-1}>
+    <h1>{title}</h1>
+    <div className="catalog-card laboratory-denied">
+      <div className="laboratory-alert" data-kind="error" role="alert">
+        <strong>No tiene permisos suficientes</strong>
+        <p>Solo las personas autorizadas para este laboratorio pueden ver y modificar su configuración.</p>
+      </div>
+      <Link href="/" className="catalog-button">Volver al panel principal</Link>
     </div>
-  </form>;
+  </main>;
 }
 
 export default function LaboratorySettingsPage() {
-  const [laboratory, setLaboratory] = useState("");
-  const labs = useCatalogData<{ id: string; name: string }[]>("me/review-laboratories");
-  const lab = laboratory || labs.data?.[0]?.id;
-  const path = lab ? `laboratories/${lab}/daily-reservation-limit` : null;
-  const settings = useCatalogData<DailyLimit>(path);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [selected, setSelected] = useState("");
+  const labs = useCatalogData<{ id: string; publicId: string; name: string }[]>("me/review-laboratories");
+  const lab = labs.data?.find(({ publicId }) => publicId === selected) ?? labs.data?.[0];
+  const path = lab?.publicId ? `laboratories/${lab.publicId}` : null;
+  const settings = useCatalogData<Laboratory>(path);
+  const denied = labs.status === 403 || labs.data?.length === 0 ||
+    settings.status === 403 || settings.status === 404 || (!!lab && !path);
+
+  if (denied) return <div className="catalog-shell"><AccessDenied /></div>;
 
   return <>
     <h1>Configuración del laboratorio</h1>

@@ -110,7 +110,7 @@ export class AvailabilityRepository {
               and rule.group_size between (case when ${includeWaitlist} then 1 else rule.min_participants end) and rule.max_participants
               and (${explain} or not ${includeWaitlist} or greatest(rule.min_participants, rule.group_size) <= ${capacity}::integer)
               and times.starts_at >= ${from}
-              and times.starts_at > ${asOf}
+              and times.starts_at >= ${asOf}
               and (times.starts_at <= ${asOf}::timestamptz + rule.max_booking_notice_minutes * interval '1 minute'
                 or (${explain} and times.starts_at < ${to}))
               and not exists (
