@@ -83,6 +83,22 @@ class OwnReservationsResponse {
   past!: OwnReservationResponse[];
 }
 
+class OwnGroupReservationResponse extends OwnReservationResponse {
+  @ApiProperty({ example: "1" })
+  activityId!: string;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 0, description: "Recorded count for this reservation, or null if no count has been recorded." })
+  actualAttendees!: number | null;
+}
+
+class OwnGroupReservationsResponse extends OwnReservationsResponse {
+  @ApiProperty({ type: [OwnGroupReservationResponse] })
+  declare upcoming: OwnGroupReservationResponse[];
+
+  @ApiProperty({ type: [OwnGroupReservationResponse] })
+  declare past: OwnGroupReservationResponse[];
+}
+
 @ApiTags("Reservations")
 @ApiCookieAuth()
 @Controller("me")
@@ -100,8 +116,10 @@ export class OwnReservationsController {
 
   @Get("group-reservations")
   @UseGuards(InstructorAccessGuard)
-  @ApiOkResponse({ type: OwnReservationsResponse })
-  listGroups(@Req() request: InstitutionalRequest): Promise<OwnReservationsResponse> {
+  @ApiOkResponse({ type: OwnGroupReservationsResponse })
+  @ApiUnauthorizedResponse({ description: "An active institutional session is required." })
+  @ApiForbiddenResponse({ description: "Only instructors and monitors who accepted the current data policy can list their group reservations." })
+  listGroups(@Req() request: InstitutionalRequest): Promise<OwnGroupReservationsResponse> {
     return this.reservations.listOwn(request.actor.userId, true);
   }
 }
