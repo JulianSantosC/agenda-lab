@@ -8,7 +8,7 @@ import type { ActivityRestrictions, ActivitySettings, ManagedActivity } from "..
 
 const auditedRules = [
   "minBookingNoticeMinutes", "maxBookingNoticeMinutes", "cancellationNoticeMinutes", "rescheduleNoticeMinutes",
-  "maxUsesPerSlot", "requiresAdminApproval", "requiresInstructorEndorsement",
+  "maxUsesPerSlot", "requiresAdminApproval", "requiresInstructorEndorsement", "type", "trainingForActivityId",
 ] as const;
 
 @Injectable()
@@ -16,7 +16,8 @@ export class ManagedActivitiesRepository {
   async list(tx: ReservationTransaction, schema: string, id?: string) {
     const { rows } = await sql<ManagedActivity>`
       select a.id::text, r.version as revision, 'CA-' || r.id as "ruleVersion", a.name, a.description,
-        a.additional_note as "additionalNote", a.is_active as active, r.duration as "durationMinutes",
+        a.additional_note as "additionalNote", a.is_active as active, a.type,
+        a.training_for_activity_id::text as "trainingForActivityId", r.duration as "durationMinutes",
         r.min_participants as "minAttendees", r.max_participants as "maxAttendees",
         r.provided_equipment as "providedEquipment", r.required_equipment as "requiredEquipment",
         r.is_guided as guided, r.requires_training as "requiresTraining",
@@ -46,6 +47,13 @@ export class ManagedActivitiesRepository {
       order by u.full_name, u.id
     `.execute(tx);
     return rows;
+  }
+
+  async hasTraining(tx: ReservationTransaction, schema: string, activityId: string) {
+    const { rows } = await sql`
+      select 1 from ${sql.table(`${schema}.activities`)} where training_for_activity_id = ${activityId}
+    `.execute(tx);
+    return rows.length > 0;
   }
 
   async hasName(tx: ReservationTransaction, schema: string, name: string, id?: string) {
@@ -90,8 +98,9 @@ export class ManagedActivitiesRepository {
         additional_note = ${data.additionalNote}, is_active = ${data.active}
       where id = ${before.id} returning id::text
     ` : sql<{ id: string }>`
-      insert into ${activities} (code, name, description, additional_note, is_active)
-      values (${randomUUID()}, ${data.name}, ${data.description}, ${data.additionalNote}, ${data.active}) returning id::text
+      insert into ${activities} (code, name, description, additional_note, is_active, type, training_for_activity_id)
+      values (${randomUUID()}, ${data.name}, ${data.description}, ${data.additionalNote}, ${data.active},
+        ${data.type}, ${data.trainingForActivityId}) returning id::text
     `).execute(tx);
     const { rows: [rule] } = await sql<{ id: string }>`
       insert into ${rules} (activity_id, version, duration, min_participants, max_participants,

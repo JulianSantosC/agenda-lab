@@ -3,8 +3,7 @@ import { createHash } from "node:crypto";
 import { isLaboratoryAdmin, type InstitutionalActor } from "../../../identity/domain/services/user-identity.service";
 import { ReservationRepository, type ReservationTransaction } from "../../../reservations/persistence/reservation.repository";
 import { ManagedActivitiesRepository } from "../../persistence/managed-activities.repository";
-import type { ActivityUpdate, ActivityRestrictions } from "../entities/managed-activity";
-import type { ActivitySettings } from "../entities/managed-activity";
+import type { ActivityUpdate, ActivityRestrictions, ActivitySettings } from "../entities/managed-activity";
 
 @Injectable()
 export class ManagedActivitiesService {
@@ -24,7 +23,6 @@ export class ManagedActivitiesService {
   save(id: string, actor: InstitutionalActor, data: ActivityUpdate, activityId?: string, revision?: number, confirmation?: string) {
     return this.reservations.transaction(async (tx) => {
       const lab = await this.laboratory(tx, id, actor, true);
-      if (data.minAttendees > data.maxAttendees) throw new BadRequestException("El mínimo de asistentes no puede superar el máximo.");
       if (data.maxAttendees > lab.max_capacity) throw new BadRequestException(`El máximo de asistentes no puede superar el aforo de ${lab.max_capacity} personas.`);
       if (data.requiresInstructorEndorsement && (!data.instructorId || !(await this.activities.instructors(tx, data.instructorId)).length)) {
         throw new BadRequestException("Seleccione un docente o monitor activo para recibir el aval.");
@@ -33,6 +31,27 @@ export class ManagedActivitiesService {
       const [before] = activityId ? await this.activities.list(tx, schema, activityId) : [];
       if (activityId && !before) throw new NotFoundException("No encontramos esta actividad en el laboratorio.");
       if (before && before.revision !== revision) throw new ConflictException("La actividad cambió. Vuelva a abrirla antes de guardar.");
+      const type = data.type ?? before?.type ?? "normal";
+      const trainingForActivityId = data.trainingForActivityId === undefined ? before?.trainingForActivityId ?? null : data.trainingForActivityId;
+      if (before && (type !== before.type || trainingForActivityId !== before.trainingForActivityId)) {
+        throw new ConflictException("El tipo y la actividad asociada se fijan al crear la actividad.");
+      }
+      if (!before && type === "training") {
+        const [practice] = trainingForActivityId ? await this.activities.list(tx, schema, trainingForActivityId) : [];
+        if (!practice || practice.type !== "normal" || !practice.requiresTraining) {
+          throw new BadRequestException("Seleccione una actividad de este laboratorio que requiera capacitación.");
+        }
+        if (await this.activities.hasTraining(tx, schema, practice.id)) {
+          throw new ConflictException("La actividad seleccionada ya tiene una capacitación asociada.");
+        }
+      } else if (type === "normal" && trainingForActivityId) {
+        throw new BadRequestException("Solo una capacitación puede tener una actividad asociada.");
+      }
+      const settings: ActivitySettings = type === "training"
+        ? { ...data, type, trainingForActivityId, minAttendees: 1, requiresTraining: false,
+            requiresAdminApproval: true, requiresInstructorEndorsement: false, instructorId: null }
+        : { ...data, type, trainingForActivityId };
+      if (settings.minAttendees > settings.maxAttendees) throw new BadRequestException("El mínimo de asistentes no puede superar el máximo.");
       const restrictions: ActivityRestrictions = {
         minBookingNoticeMinutes: data.minBookingNoticeMinutes ?? before?.minBookingNoticeMinutes ?? 0,
         maxBookingNoticeMinutes: data.maxBookingNoticeMinutes ?? before?.maxBookingNoticeMinutes ?? 10080,
@@ -46,11 +65,11 @@ export class ManagedActivitiesService {
       if (await this.activities.hasName(tx, schema, data.name, activityId)) throw new ConflictException("Ya existe una actividad con este nombre.");
 
       if (before) {
-        const affected = await this.activities.affected(tx, schema, before, data, await this.reservations.clock(tx));
-        const token = createHash("sha256").update(JSON.stringify([id, activityId, revision, data, affected])).digest("hex");
+        const affected = await this.activities.affected(tx, schema, before, settings, await this.reservations.clock(tx));
+        const token = createHash("sha256").update(JSON.stringify([id, activityId, revision, settings, restrictions, affected])).digest("hex");
         if (affected.length && token !== confirmation) return { status: "confirmation_required", affected, confirmation: token } as const;
       }
-      const activity = await this.activities.save(tx, schema, actor.userId, { ...data, ...restrictions }, before);
+      const activity = await this.activities.save(tx, schema, actor.userId, { ...settings, ...restrictions }, before);
       return { status: "saved", activity } as const;
     });
   }

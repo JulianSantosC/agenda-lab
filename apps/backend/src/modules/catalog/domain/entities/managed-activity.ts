@@ -6,7 +6,11 @@ export interface ActivityRestrictions {
   maxUsesPerSlot: number | null;
 }
 
+export type ActivityType = "normal" | "training";
+
 export interface ActivitySettings {
+  type: ActivityType;
+  trainingForActivityId: string | null;
   name: string;
   description: string;
   additionalNote: string | null;
@@ -23,7 +27,8 @@ export interface ActivitySettings {
   active: boolean;
 }
 
-export type ActivityUpdate = ActivitySettings & Partial<ActivityRestrictions>;
+export type ActivityUpdate = Omit<ActivitySettings, "type" | "trainingForActivityId"> &
+  Partial<Pick<ActivitySettings, "type" | "trainingForActivityId"> & ActivityRestrictions>;
 
 export interface ManagedActivity extends Omit<ActivitySettings, "description">, ActivityRestrictions {
   ruleVersion: string;
