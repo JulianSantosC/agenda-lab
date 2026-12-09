@@ -4,7 +4,7 @@ import type { WaitlistType } from "../../scheduling/domain/availability.service"
 import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
 import { STUDENT_ROLE_NAME } from "../../identity/domain/services/user-identity.service";
 import type { ReservationInput, ReservationTransaction } from "../../reservations/persistence/reservation.repository";
-import { slotStartsAt, waitlistFrom, waitingForSlot } from "./waitlist-queries";
+import { slotStartsAt, waitlistFrom, waitlistStatus, waitingForSlot } from "./waitlist-queries";
 
 export const waitlistStatuses = ["waiting", "withdrawn", "expired", "converted", "rejected"] as const;
 type WaitlistStatus = typeof waitlistStatuses[number];
@@ -32,6 +32,33 @@ export interface WaitlistEntry {
   position: number | null;
   assignment: { reservationId: string; timeSlotId: string; startsAt: string; endsAt: string; status: string } | null;
   outcomeReason: string | null;
+}
+
+export const waitlistViews = ["active", "resolved"] as const;
+export interface LaboratoryWaitlistFilter {
+  view: typeof waitlistViews[number];
+  date?: string;
+  activityId?: string;
+  type?: WaitlistType;
+}
+
+export interface LaboratoryWaitlistRequest {
+  id: string;
+  applicantName: string;
+  attendees: number | null;
+  requestedAt: Date;
+  acceptsOtherSlot: boolean;
+  status: WaitlistStatus;
+}
+
+interface LaboratoryWaitlistRow extends LaboratoryWaitlistRequest {
+  activityId: string;
+  activityName: string;
+  timeSlotId: string;
+  startsAt: Date;
+  endsAt: Date;
+  type: WaitlistType;
+  minimumAttendees: number;
 }
 
 export interface AllocationCandidate {
@@ -75,13 +102,7 @@ export class WaitlistRepository {
         select entry.id, entry.student_id, slot.id as slot_id, entry.type, coalesce(entry.original_type, entry.type) as requested_type,
           entry.created_at, entry.operation_id, entry.outcome_reason,
           (${waitingForSlot} and ${slotStartsAt()} > ${now}) as active,
-          case
-            when ${waitingForSlot} then case when ${slotStartsAt()} <= ${now} then 'expired' else 'waiting' end
-            when entry.status = 'cancelled' then 'withdrawn'
-            when entry.status in ('expired', 'rejected') then entry.status
-            when entry.assigned_time_slot_id is not null or linked.status <> 'pending_spot_availability' then 'converted'
-            else 'withdrawn'
-          end as status,
+          ${waitlistStatus(now)} as status,
           entry.accepts_other_slot, coalesce(entry.attendees, linked.registered_attendees) as attendees,
           ${slotStartsAt()} as starts_at, (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as ends_at,
           rule.activity_id, activity.name as activity_name,
@@ -113,6 +134,44 @@ export class WaitlistRepository {
       where entry.student_id = ${userId} and ${locator}
       order by entry.starts_at, entry.id
     `.execute(transaction)).rows;
+  }
+
+  async listLaboratory(transaction: ReservationTransaction, schema: string, filter: LaboratoryWaitlistFilter, now: Date) {
+    const entries = await sql<LaboratoryWaitlistRow>`
+      with scoped_entries as (
+        select entry.id as request_id, applicant.full_name as "applicantName",
+          coalesce(entry.attendees, linked.registered_attendees) as attendees,
+          entry.created_at as "requestedAt", entry.accepts_other_slot as "acceptsOtherSlot",
+          ${waitlistStatus(now)} as status,
+          activity.id::text as "activityId", activity.name as "activityName", slot.id as slot_id,
+          ${slotStartsAt()} as "startsAt", (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
+          entry.type, current_rule.min_participants as "minimumAttendees"
+        from ${waitlistFrom(schema)}
+        join public.users applicant on applicant.id = entry.student_id
+        join ${sql.table(`${schema}.activity_rules`)} slot_rule on slot_rule.id = slot.activity_rule_id
+        join ${sql.table(`${schema}.activities`)} activity on activity.id = slot_rule.activity_id
+        join lateral (
+          select min_participants from ${sql.table(`${schema}.activity_rules`)}
+          where activity_id = activity.id order by version desc limit 1
+        ) current_rule on true
+        where (${filter.activityId ?? null}::bigint is null or activity.id = ${filter.activityId ?? null})
+          and (${filter.type ?? null}::text is null or entry.type = ${filter.type ?? null})
+          and (${filter.date ?? null}::date is null or slot.date = ${filter.date ?? null})
+      )
+      select request_id::text as id, "applicantName", attendees, "requestedAt", "acceptsOtherSlot", status,
+        "activityId", "activityName", slot_id::text as "timeSlotId", "startsAt", "endsAt", type, "minimumAttendees"
+      from scoped_entries
+      where (status = 'waiting') = ${filter.view === "active"}
+      order by "startsAt", "activityName", slot_id, type, "requestedAt", request_id
+    `.execute(transaction);
+    return entries.rows;
+  }
+
+  async auditLaboratoryRead(transaction: ReservationTransaction, lab: Laboratory, actor: string, filter: LaboratoryWaitlistFilter, now: Date) {
+    await sql`
+      insert into ${sql.table(`${lab.schema_name}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
+      values (${actor}, 'waitlist.laboratory_list_read', 'laboratory', ${lab.id}, 'success', ${JSON.stringify(filter)}::jsonb, ${now})
+    `.execute(transaction);
   }
 
   async candidates(transaction: ReservationTransaction, schema: string, now: Date) {

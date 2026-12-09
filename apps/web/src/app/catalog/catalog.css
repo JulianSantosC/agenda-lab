@@ -196,7 +196,7 @@
   text-decoration: none;
 }
 
-.catalog-nav a[aria-current="page"] { border-bottom-color: currentColor; color: var(--brand); }
+.catalog-nav a:is([aria-current="page"], [aria-current="location"]) { border-bottom-color: currentColor; color: var(--brand); }
 
 .catalog-nav-icon { display: none; }
 .catalog-main {
@@ -437,7 +437,7 @@
     width: 100%;
     padding: 58px 16px 24px;
   }
-  .admin-shell > .catalog-nav a[aria-current="page"] {
+  .admin-shell > .catalog-nav a:is([aria-current="page"], [aria-current="location"]) {
     background: var(--selected);
     border: 1px solid var(--divider);
     border-radius: 4px;

@@ -19,6 +19,14 @@ export async function proxy(request: NextRequest) {
     if (result.status === 401) return NextResponse.redirect(new URL("/", request.url));
     if (result.ok && (await result.json()).accepted === true) {
       const path = request.nextUrl.pathname;
+      if (path === "/reviews/waitlists") {
+        const profile = await fetch(api + "/auth/me", { ...options, signal: AbortSignal.timeout(3000) });
+        if (profile.status === 401) return NextResponse.redirect(new URL("/", request.url));
+        if (!profile.ok) return NextResponse.redirect(destination);
+        const { role } = await profile.json();
+        if (role !== "laboratory_admin") return NextResponse.redirect(new URL(role === "instructor" ? "/reviews" : "/catalog", request.url));
+        return NextResponse.next();
+      }
       if (["/catalog", "/practices", "/agenda", "/laboratory-settings"].includes(path)) {
         const profile = await fetch(api + "/auth/me", { ...options, signal: AbortSignal.timeout(3000) }).catch(() => undefined);
         const role = profile?.ok ? (await profile.json().catch(() => null))?.role : undefined;
