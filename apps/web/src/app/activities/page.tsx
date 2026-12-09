@@ -6,9 +6,17 @@ import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatDateTime } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
 
+const restrictionFields = [
+  ["minBookingNoticeMinutes", "Anticipación mínima en minutos", 0, 0],
+  ["maxBookingNoticeMinutes", "Anticipación máxima en minutos", 10080, 0],
+  ["cancellationNoticeMinutes", "Plazo de cancelación en minutos", 1440, 0],
+  ["rescheduleNoticeMinutes", "Plazo de reprogramación en minutos", 720, 0],
+  ["maxUsesPerSlot", "Límite de reservas por franja", 1, 1],
+] as const;
+
 type ManagedActivity = Omit<Activity, "laboratoryId" | "laboratoryName"> & {
-  active: boolean; instructorId: string | null; revision: number;
-};
+  active: boolean; instructorId: string | null; revision: number; ruleVersion: string;
+} & Record<(typeof restrictionFields)[number][0], number | null>;
 type Management = { capacity: number; activities: ManagedActivity[]; instructors: { id: string; name: string }[] };
 type Impact = {
   status: "confirmation_required";
@@ -67,7 +75,17 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
   async function save(confirmation?: string) {
     if (pending.current || !form.current) return;
     const fields = new FormData(form.current);
+    const restrictions = Object.fromEntries(restrictionFields.flatMap(([key]) => {
+      const value = fields.get(key);
+      return value === "" ? [] : [[key, Number(value)]];
+    }));
+    if (restrictions.minBookingNoticeMinutes > restrictions.maxBookingNoticeMinutes) {
+      setError("La anticipación mínima no puede superar la anticipación máxima.");
+      form.current.querySelector<HTMLInputElement>('[name="maxBookingNoticeMinutes"]')?.focus();
+      return;
+    }
     const payload = {
+      ...restrictions,
       name: fields.get("name"), description: fields.get("description"), additionalNote: fields.get("additionalNote"),
       providedEquipment: fields.get("providedEquipment"), requiredEquipment: fields.get("requiredEquipment"),
       durationMinutes: Number(fields.get("durationMinutes")), minAttendees: Number(fields.get("minAttendees")),
@@ -138,6 +156,25 @@ function ActivityForm({ path, management, activity, cancel, saved }: {
           </select>
         </label>
         {!active && <p>La actividad se ocultará del catálogo y dejará de recibir reservas nuevas. Las reservas existentes se conservan.</p>}
+      </fieldset>
+      <fieldset disabled={busy} className="activity-fields" aria-describedby={activity ? "activity-rules-notice" : undefined}>
+        <legend>Reglas de reserva</legend>
+        {activity && <p id="activity-rules-notice">
+          Versión {activity.ruleVersion}. Los cambios se aplican a reservas nuevas. Las reservas ya hechas conservan sus condiciones.
+        </p>}
+        <div className="activity-grid">
+          {restrictionFields.map(([key, label, initial, min]) => {
+            const inherited = key === "maxUsesPerSlot" && activity?.maxUsesPerSlot === null;
+            return <label key={key}>{label}
+              <input name={key} type="number" min={min} max={min === 1 ? 32767 : 2147483647}
+                required={!inherited} defaultValue={activity ? activity[key] ?? "" : initial}
+                aria-describedby={inherited ? "activity-slot-limit-help" : undefined} />
+            </label>;
+          })}
+        </div>
+        {activity?.maxUsesPerSlot === null && <p id="activity-slot-limit-help">
+          Deje el límite vacío para conservar el valor configurado en cada franja.
+        </p>}
       </fieldset>
       <p role="status">{busy && !impact ? "Guardando la actividad…" : ""}</p>
       <div className="reservation-actions">

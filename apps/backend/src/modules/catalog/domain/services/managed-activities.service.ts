@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { isLaboratoryAdmin, type InstitutionalActor } from "../../../identity/domain/services/user-identity.service";
 import { ReservationRepository, type ReservationTransaction } from "../../../reservations/persistence/reservation.repository";
 import { ManagedActivitiesRepository } from "../../persistence/managed-activities.repository";
+import type { ActivityUpdate, ActivityRestrictions } from "../entities/managed-activity";
 import type { ActivitySettings } from "../entities/managed-activity";
 
 @Injectable()
@@ -20,7 +21,7 @@ export class ManagedActivitiesService {
     }, "repeatable read");
   }
 
-  save(id: string, actor: InstitutionalActor, data: ActivitySettings, activityId?: string, revision?: number, confirmation?: string) {
+  save(id: string, actor: InstitutionalActor, data: ActivityUpdate, activityId?: string, revision?: number, confirmation?: string) {
     return this.reservations.transaction(async (tx) => {
       const lab = await this.laboratory(tx, id, actor, true);
       if (data.minAttendees > data.maxAttendees) throw new BadRequestException("El mínimo de asistentes no puede superar el máximo.");
@@ -32,6 +33,16 @@ export class ManagedActivitiesService {
       const [before] = activityId ? await this.activities.list(tx, schema, activityId) : [];
       if (activityId && !before) throw new NotFoundException("No encontramos esta actividad en el laboratorio.");
       if (before && before.revision !== revision) throw new ConflictException("La actividad cambió. Vuelva a abrirla antes de guardar.");
+      const restrictions: ActivityRestrictions = {
+        minBookingNoticeMinutes: data.minBookingNoticeMinutes ?? before?.minBookingNoticeMinutes ?? 0,
+        maxBookingNoticeMinutes: data.maxBookingNoticeMinutes ?? before?.maxBookingNoticeMinutes ?? 10080,
+        cancellationNoticeMinutes: data.cancellationNoticeMinutes ?? before?.cancellationNoticeMinutes ?? 1440,
+        rescheduleNoticeMinutes: data.rescheduleNoticeMinutes ?? before?.rescheduleNoticeMinutes ?? 720,
+        maxUsesPerSlot: data.maxUsesPerSlot ?? (before ? before.maxUsesPerSlot : 1),
+      };
+      if (restrictions.minBookingNoticeMinutes > restrictions.maxBookingNoticeMinutes) {
+        throw new BadRequestException("La anticipación mínima no puede superar la anticipación máxima.");
+      }
       if (await this.activities.hasName(tx, schema, data.name, activityId)) throw new ConflictException("Ya existe una actividad con este nombre.");
 
       if (before) {
@@ -39,7 +50,7 @@ export class ManagedActivitiesService {
         const token = createHash("sha256").update(JSON.stringify([id, activityId, revision, data, affected])).digest("hex");
         if (affected.length && token !== confirmation) return { status: "confirmation_required", affected, confirmation: token } as const;
       }
-      const activity = await this.activities.save(tx, schema, actor.userId, data, before);
+      const activity = await this.activities.save(tx, schema, actor.userId, { ...data, ...restrictions }, before);
       return { status: "saved", activity } as const;
     });
   }

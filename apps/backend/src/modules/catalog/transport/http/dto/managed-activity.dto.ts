@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { validateIds } from "../../../../reservations/transport/reservation.controller";
 
-export function parseManagedActivity(input: unknown) {
+export function parseManagedActivity(input: unknown, updating = false) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new BadRequestException("Ingrese los datos de la actividad.");
   const body = input as Record<string, unknown>;
 
@@ -13,9 +13,9 @@ export function parseManagedActivity(input: unknown) {
     throw new BadRequestException(`Ingrese ${label}.`);
   }
 
-  function integer(value: unknown, label: string) {
-    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 32767) {
-      throw new BadRequestException(`Ingrese ${label} como un número entero entre 1 y 32.767.`);
+  function integer(value: unknown, label: string, min = 1, max = 32767) {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+      throw new BadRequestException(`Ingrese ${label} como un número entero entre ${min} y ${max.toLocaleString("es-CO")}.`);
     }
     return value;
   }
@@ -40,7 +40,12 @@ export function parseManagedActivity(input: unknown) {
       maxAttendees: integer(body.maxAttendees, "el máximo de asistentes"),
       guided: flag(body.guided, "si la práctica es guiada"),
       requiresTraining: flag(body.requiresTraining, "si exige capacitación"),
-      requiresAdminApproval: flag(body.requiresAdminApproval, "si exige aprobación del administrador"),
+      minBookingNoticeMinutes: body.minBookingNoticeMinutes === undefined ? undefined : integer(body.minBookingNoticeMinutes, "la anticipación mínima", 0, 2147483647),
+      maxBookingNoticeMinutes: body.maxBookingNoticeMinutes === undefined ? undefined : integer(body.maxBookingNoticeMinutes, "la anticipación máxima", 0, 2147483647),
+      cancellationNoticeMinutes: body.cancellationNoticeMinutes === undefined ? undefined : integer(body.cancellationNoticeMinutes, "el plazo de cancelación", 0, 2147483647),
+      rescheduleNoticeMinutes: body.rescheduleNoticeMinutes === undefined ? undefined : integer(body.rescheduleNoticeMinutes, "el plazo de reprogramación", 0, 2147483647),
+      maxUsesPerSlot: body.maxUsesPerSlot === undefined ? undefined : integer(body.maxUsesPerSlot, "el límite por franja"),
+      requiresAdminApproval: flag(!updating && body.requiresAdminApproval === undefined ? false : body.requiresAdminApproval, "si exige aprobación del administrador"),
       requiresInstructorEndorsement,
       instructorId,
       active: flag(body.active, "el estado de la actividad"),

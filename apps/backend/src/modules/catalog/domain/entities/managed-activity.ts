@@ -1,3 +1,11 @@
+export interface ActivityRestrictions {
+  minBookingNoticeMinutes: number;
+  maxBookingNoticeMinutes: number;
+  cancellationNoticeMinutes: number;
+  rescheduleNoticeMinutes: number;
+  maxUsesPerSlot: number | null;
+}
+
 export interface ActivitySettings {
   name: string;
   description: string;
@@ -15,7 +23,10 @@ export interface ActivitySettings {
   active: boolean;
 }
 
-export interface ManagedActivity extends Omit<ActivitySettings, "description"> {
+export type ActivityUpdate = ActivitySettings & Partial<ActivityRestrictions>;
+
+export interface ManagedActivity extends Omit<ActivitySettings, "description">, ActivityRestrictions {
+  ruleVersion: string;
   id: string;
   description: string | null;
   revision: number;

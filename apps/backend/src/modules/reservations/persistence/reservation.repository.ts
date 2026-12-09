@@ -275,13 +275,13 @@ export class ReservationRepository {
 
   async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput) {
     const { rows: [slot] } = await sql<{
-      activityName: string; startsAt: Date; endsAt: Date; date: string; min: number; max: number;
+      ruleId: string; activityName: string; startsAt: Date; endsAt: Date; date: string; min: number; max: number;
       requiresTraining: boolean; training: boolean; adminApproval: boolean; activityActive: boolean;
       minBookingNoticeMinutes: number; maxBookingNoticeMinutes: number;
       instructorEndorsement: boolean; instructorId: string | null;
       cancellationNoticeMinutes: number; rescheduleNoticeMinutes: number;
     }>`
-      select activity.name as "activityName", to_char(slot.date, 'YYYY-MM-DD') as date,
+      select rule.id::text as "ruleId", activity.name as "activityName", to_char(slot.date, 'YYYY-MM-DD') as date,
         (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
         (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
         rule.min_participants as min, rule.max_participants as max,
@@ -384,14 +384,14 @@ export class ReservationRepository {
 
   async insert(transaction: ReservationTransaction, schema: string, userId: string, operation: {
     id: string; payload: string; reference: string;
-  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null,
+  }, summary: ReservationSummary, now: Date, approvalExpiresAt: Date | null, ruleId: string,
     allocation?: { groupId: string | null; legacyReservationId: string | null }) {
     const confirmedAt = approvalExpiresAt ? null : now;
     const status = approvalExpiresAt ? "pending_approval" : "confirmed";
     const reservations = sql.table(`${schema}.reservations`);
     const { rows: [row] } = allocation?.legacyReservationId ? await sql<{ id: string; revision: number; reference: string }>`
       update ${reservations} set time_slot_id = ${summary.timeSlotId}, registered_attendees = ${summary.attendees},
-        status = ${status}, confirmed_at = ${confirmedAt}, approval_expires_at = ${approvalExpiresAt},
+        status = ${status}, confirmed_at = ${confirmedAt}, approval_expires_at = ${approvalExpiresAt}, booking_rule_id = ${ruleId},
         cancellation_deadline = ${summary.cancellationDeadline}, reschedule_deadline = ${summary.rescheduleDeadline},
         reference = coalesce(reference, ${operation.reference}), waitlist_group_id = ${allocation.groupId}, qr_code_hash = null
       where id = ${allocation.legacyReservationId} and user_id = ${userId} and status = 'pending_spot_availability'
@@ -399,11 +399,11 @@ export class ReservationRepository {
     `.execute(transaction) : await sql<{ id: string; revision: number; reference: string }>`
       insert into ${reservations}
         (user_id, time_slot_id, registered_attendees, status, created_at, updated_at, confirmed_at,
-         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference, type, course_group, waitlist_group_id)
+         approval_expires_at, cancellation_deadline, reschedule_deadline, operation_id, operation_payload, reference, type, course_group, waitlist_group_id, booking_rule_id)
       values (${userId}, ${summary.timeSlotId}, ${summary.attendees}, ${status},
         ${now}, ${now}, ${confirmedAt}, ${approvalExpiresAt},
         ${summary.cancellationDeadline}, ${summary.rescheduleDeadline}, ${operation.id}, ${operation.payload}, ${operation.reference},
-        ${summary.courseGroup ? "teaching_practice" : "normal"}, ${summary.courseGroup ?? null}, ${allocation?.groupId ?? null})
+        ${summary.courseGroup ? "teaching_practice" : "normal"}, ${summary.courseGroup ?? null}, ${allocation?.groupId ?? null}, ${ruleId})
       returning id::text, revision, reference
     `.execute(transaction);
     if (!row) throw new Error("The legacy waitlist reservation could not be converted.");

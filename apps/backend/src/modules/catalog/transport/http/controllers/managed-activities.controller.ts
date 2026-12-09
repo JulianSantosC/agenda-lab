@@ -29,7 +29,7 @@ export class ManagedActivitiesController {
   update(@Param("laboratoryId") id: string, @Param("activityId") activityId: string,
     @Req() request: InstitutionalRequest, @Body() body: unknown) {
     validateIds(id, activityId);
-    const { settings, revision, confirmation } = parseManagedActivity(body);
+    const { settings, revision, confirmation } = parseManagedActivity(body, true);
     return this.activities.save(id, request.actor, settings, activityId, revision, confirmation);
   }
 }

@@ -34,7 +34,7 @@ interface BookingWindow {
 
 function requireBookingWindow(slot: BookingWindow, now: Date) {
   const notice = slot.startsAt.getTime() - now.getTime();
-  if (notice <= 0) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
+  if (notice < 0) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
   if (notice < slot.minBookingNoticeMinutes * minute) {
     throw new ConflictException({ code: "minimum_notice",
       message: "Esta franja está fuera de la anticipación mínima para reservar. Elija una franja más tarde." });
@@ -537,12 +537,15 @@ export class ReservationService {
   }
 
   private async saveBooking(transaction: ReservationTransaction, schema: string, userId: string,
-    { summary, recipients, followUpNoteId }: Awaited<ReturnType<ReservationService["validate"]>>,
+    { summary, recipients, followUpNoteId, bookingWindow }: Awaited<ReturnType<ReservationService["validate"]>>,
     operation: { id: string; payload: string }, now: Date, allocation?: { groupId: string | null; legacyReservationId: string | null }) {
+    if (summary.reviews.length && summary.startsAt <= now) {
+      throw new ConflictException("La franja ya comenzó y no queda tiempo para tramitar la solicitud. Elija otra franja.");
+    }
     const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
     const { id, revision, reference } = await this.reservations.insert(transaction, schema, userId, {
       ...operation, reference: `AL-${randomBytes(8).toString("hex").toUpperCase()}`,
-    }, summary, now, expires, allocation);
+    }, summary, now, expires, bookingWindow.ruleId, allocation);
     for (const review of summary.reviews) {
       await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
     }
@@ -615,6 +618,9 @@ export class ReservationService {
     const assignedForReview = exclude && await this.followUp.hasPendingAssignment(transaction, schema, exclude.id);
     if (slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
+    if (slot.startsAt.getTime() === now.getTime() && (summary.reviews.length || open.waitlistType)) {
+      throw new ConflictException("La franja ya comenzó y no queda tiempo para tramitar la solicitud. Elija otra franja.");
+    }
     return { summary, now, followUpNoteId, bookingWindow: slot, minimum: slot.min, available: open.availableAttendees,
       recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }

@@ -4,17 +4,27 @@ import { randomUUID } from "node:crypto";
 import { INSTRUCTOR_ROLE_NAME } from "../../identity/domain/services/user-identity.service";
 import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
 import { approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/booking-times";
-import type { ActivitySettings, ManagedActivity } from "../domain/entities/managed-activity";
+import type { ActivityRestrictions, ActivitySettings, ManagedActivity } from "../domain/entities/managed-activity";
+
+const auditedRules = [
+  "minBookingNoticeMinutes", "maxBookingNoticeMinutes", "cancellationNoticeMinutes", "rescheduleNoticeMinutes",
+  "maxUsesPerSlot", "requiresAdminApproval", "requiresInstructorEndorsement",
+] as const;
 
 @Injectable()
 export class ManagedActivitiesRepository {
   async list(tx: ReservationTransaction, schema: string, id?: string) {
     const { rows } = await sql<ManagedActivity>`
-      select a.id::text, r.version as revision, a.name, a.description,
+      select a.id::text, r.version as revision, 'CA-' || r.id as "ruleVersion", a.name, a.description,
         a.additional_note as "additionalNote", a.is_active as active, r.duration as "durationMinutes",
         r.min_participants as "minAttendees", r.max_participants as "maxAttendees",
         r.provided_equipment as "providedEquipment", r.required_equipment as "requiredEquipment",
         r.is_guided as guided, r.requires_training as "requiresTraining",
+        r.min_booking_notice_minutes as "minBookingNoticeMinutes",
+        r.max_booking_notice_minutes as "maxBookingNoticeMinutes",
+        r.cancellation_notice_minutes as "cancellationNoticeMinutes",
+        r.reschedule_notice_minutes as "rescheduleNoticeMinutes",
+        r.max_uses_per_slot as "maxUsesPerSlot",
         r.requires_admin_approval as "requiresAdminApproval",
         r.requires_instructor_endorsement as "requiresInstructorEndorsement", r.instructor_id::text as "instructorId"
       from ${sql.table(`${schema}.activities`)} a
@@ -72,7 +82,7 @@ export class ManagedActivitiesRepository {
     return rows;
   }
 
-  async save(tx: ReservationTransaction, schema: string, actor: string, data: ActivitySettings, before?: ManagedActivity) {
+  async save(tx: ReservationTransaction, schema: string, actor: string, data: ActivitySettings & ActivityRestrictions, before?: ManagedActivity) {
     const activities = sql.table(`${schema}.activities`);
     const rules = sql.table(`${schema}.activity_rules`);
     const { rows: [{ id }] } = await (before ? sql<{ id: string }>`
@@ -83,26 +93,31 @@ export class ManagedActivitiesRepository {
       insert into ${activities} (code, name, description, additional_note, is_active)
       values (${randomUUID()}, ${data.name}, ${data.description}, ${data.additionalNote}, ${data.active}) returning id::text
     `).execute(tx);
-    await sql`
+    const { rows: [rule] } = await sql<{ id: string }>`
       insert into ${rules} (activity_id, version, duration, min_participants, max_participants,
         provided_equipment, required_equipment, is_guided, requires_training, requires_admin_approval,
         requires_instructor_endorsement, instructor_id, detail,
-        min_booking_notice_minutes, max_booking_notice_minutes, cancellation_notice_minutes, reschedule_notice_minutes)
+        min_booking_notice_minutes, max_booking_notice_minutes, cancellation_notice_minutes, reschedule_notice_minutes, max_uses_per_slot)
       select ${id}, coalesce(r.version, 0) + 1, ${data.durationMinutes}, ${data.minAttendees}, ${data.maxAttendees},
         ${data.providedEquipment}, ${data.requiredEquipment}, ${data.guided}, ${data.requiresTraining},
         ${data.requiresAdminApproval}, ${data.requiresInstructorEndorsement}, ${data.instructorId}, r.detail,
-        coalesce(r.min_booking_notice_minutes, 0), coalesce(r.max_booking_notice_minutes, 10080),
-        coalesce(r.cancellation_notice_minutes, 1440), coalesce(r.reschedule_notice_minutes, 720)
+        ${data.minBookingNoticeMinutes}, ${data.maxBookingNoticeMinutes},
+        ${data.cancellationNoticeMinutes}, ${data.rescheduleNoticeMinutes}, ${data.maxUsesPerSlot}
       from (select 1) seed left join lateral (
         select * from ${rules} where activity_id = ${id} order by version desc limit 1
       ) r on true
+      returning id::text
     `.execute(tx);
-    const changedFields = (Object.keys(data) as (keyof ActivitySettings)[])
+    const changedFields = (Object.keys(data) as (keyof (ActivitySettings & ActivityRestrictions))[])
       .filter((field) => !before || before[field] !== data[field]);
+    const changes = Object.fromEntries(auditedRules.filter((field) => changedFields.includes(field)).map((field) => [
+      field, { previous: before?.[field] ?? null, current: data[field] },
+    ]));
     await sql`
       insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail)
       values (${actor}, ${before ? "activity.updated" : "activity.created"}, 'activity', ${id}, 'success',
-        jsonb_build_object('changedFields', ${JSON.stringify(changedFields)}::jsonb, 'active', ${data.active}::boolean, 'previousRevision', ${before?.revision ?? null}::integer))
+        jsonb_build_object('changedFields', ${JSON.stringify(changedFields)}::jsonb, 'active', ${data.active}::boolean, 'previousRevision', ${before?.revision ?? null}::integer,
+          'ruleVersion', ${`CA-${rule.id}`}::text, 'changes', ${JSON.stringify(changes)}::jsonb))
     `.execute(tx);
     return (await this.list(tx, schema, id))[0];
   }
