@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { FollowUpDialog } from "../reservations/follow-up-note";
 import { PracticeDecisionStatus, type PracticeDecision } from "../reservations/practice-decision";
 import { reservationStatuses } from "../reservations/reservation-status";
 import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "../reservations/rescheduling-dialog";
 import { AdministrativeCancellationDialog } from "./administrative-cancellation-dialog";
+import { NoShowDialog, type NoShowCandidate } from "./no-show-dialog";
 import { PracticeAttendanceDialog, type AgendaAttendance } from "./practice-attendance-dialog";
 
 interface Reservation {
@@ -17,6 +19,7 @@ interface Reservation {
   activityId: string;
   activityName: string;
   responsibleName: string;
+  responsibleId: string;
   courseGroup?: string | null;
   reference: string | null;
   startsAt: string;
@@ -28,11 +31,15 @@ interface Reservation {
   attendance?: AgendaAttendance | null;
   canReschedule: boolean;
   canCancel: boolean;
+  actualAttendees: number | null;
+  canConfirmNoShow: boolean;
   hasFollowUpNote?: boolean;
+  hasFollowUpHistory?: boolean;
 }
 
-type AgendaAction = { kind: "move" | "cancel"; reservation: Reservation }
-  | { kind: "attendance" | "decision"; reservation: Reservation & { attendance: AgendaAttendance } };
+type AgendaAction = { kind: "move" | "cancel" | "follow-up"; reservation: Reservation }
+  | { kind: "attendance" | "decision"; reservation: Reservation & { attendance: AgendaAttendance } }
+  | { kind: "no-show"; reservation: NoShowCandidate };
 
 interface AgendaContext {
   capacity: number;
@@ -139,7 +146,8 @@ export default function AgendaPage() {
 
   useEffect(() => {
     const now = Date.now();
-    const nextBoundary = Math.min(...(agenda.data ?? []).filter(({ attendance, status }) => attendance && status === "confirmed")
+    const nextBoundary = Math.min(...(agenda.data ?? []).filter(({ attendance, actualAttendees, status }) =>
+      status === "confirmed" && (attendance || actualAttendees === null || actualAttendees === 0))
       .flatMap(({ startsAt, endsAt }) => [Date.parse(startsAt), Date.parse(endsAt)])
       .filter((instant) => instant > now));
     if (nextBoundary - now > 86_400_000) return;
@@ -267,7 +275,18 @@ export default function AgendaPage() {
                           </>}
                           {reservation.practiceDecision && <PracticeDecisionStatus decision={reservation.practiceDecision} />}
                         </div>
-                        {(reservation.canReschedule || reservation.canCancel || canManageAttendance) && <div className="reservation-actions agenda-actions">
+                        {(reservation.canReschedule || reservation.canCancel || canManageAttendance ||
+                          reservation.canConfirmNoShow || reservation.hasFollowUpHistory) && <div className="reservation-actions agenda-actions">
+                          {reservation.canConfirmNoShow && <button type="button" className="catalog-button secondary"
+                            onClick={(event) => {
+                              trigger.current = event.currentTarget;
+                              setAction({ kind: "no-show", reservation });
+                            }}>Confirmar inasistencia<span className="catalog-visually-hidden"> de {reservation.responsibleName}</span></button>}
+                          {reservation.hasFollowUpHistory && <button type="button" className="catalog-button secondary"
+                            onClick={(event) => {
+                              trigger.current = event.currentTarget;
+                              setAction({ kind: "follow-up", reservation });
+                            }}>Ver nota de seguimiento<span className="catalog-visually-hidden"> de {reservation.responsibleName}</span></button>}
                           {attendance?.canDecidePractice && <button type="button" className="catalog-button"
                             onClick={(event) => {
                               trigger.current = event.currentTarget;
@@ -310,6 +329,15 @@ export default function AgendaPage() {
         retryContext();
         announce("Cancelada por el laboratorio. Se liberó el cupo de la reserva.");
       }} />}
+      {action?.kind === "no-show" && <NoShowDialog reservation={action.reservation} onClose={close} onSuccess={() => {
+        setAction(undefined);
+        setStatus("");
+        retry();
+        retryContext();
+        announce("Inasistencia confirmada. Se registró el incumplimiento.");
+      }} />}
+      {action?.kind === "follow-up" && <FollowUpDialog laboratoryId={action.reservation.laboratoryId}
+        userId={action.reservation.responsibleId} responsibleName={action.reservation.responsibleName} onClose={() => close(false)} />}
       {(action?.kind === "attendance" || action?.kind === "decision") && <PracticeAttendanceDialog kind={action.kind}
         reservation={action.reservation} onClose={close} onSuccess={(text) => {
           setAction(undefined);

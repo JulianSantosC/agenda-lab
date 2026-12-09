@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { practiceAttendanceActions } from "../../attendance/domain/practice-attendance";
+import { canConfirmNoShow } from "../../attendance/domain/no-show";
+import { FollowUpRepository } from "../../follow-up/persistence/follow-up.repository";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import type { WaitlistType } from "../../scheduling/domain/availability.service";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
@@ -69,7 +71,7 @@ function reschedulingDeadline(source: Pick<OwnReservation, "startsAt" | "resched
 @Injectable()
 export class ReservationService {
   constructor(private readonly reservations: ReservationRepository, private readonly availability: AvailabilityRepository,
-    private readonly email: EnqueueReservationEmailUseCase) {}
+    private readonly email: EnqueueReservationEmailUseCase, private readonly followUp: FollowUpRepository) {}
 
   evaluate(laboratoryId: string, actor: Actor, input: ReservationInput) {
     const booking = this.bookingInput(actor, input);
@@ -95,7 +97,7 @@ export class ReservationService {
         await this.reservations.audit(transaction, schema, userId, receipt.id, "reservation.read");
         return { receipt, created: false };
       }
-      const { summary, recipients } = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
+      const { summary, recipients, followUpNoteId } = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
       const now = await this.reservations.clock(transaction);
       if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
       const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
@@ -104,6 +106,7 @@ export class ReservationService {
       for (const review of summary.reviews) {
         await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now);
       }
+      if (followUpNoteId) await this.followUp.assign(transaction, schema, followUpNoteId, id, userId, now);
       await this.reservations.audit(transaction, schema, userId, id, "reservation.created");
       return { created: true, receipt: {
         ...summary, id, reference, status: expires ? "pending_approval" : "confirmed",
@@ -194,6 +197,7 @@ export class ReservationService {
         });
       }
       await this.reservations.recordCancellation(transaction, schema, id, userId, cancellationType, now, cancellationDeadline);
+      if (cancellationType === "late") await this.followUp.activate(transaction, schema, userId, now, userId);
       await this.email.execute(transaction, {
         schema, reservationId: id, event: status,
         cancellation: { type: cancellationType, includeCalendar: reservation.status === "confirmed" },
@@ -210,6 +214,7 @@ export class ReservationService {
       const rows = await this.reservations.listAgenda(transaction, lab, laboratoryId, date, now, actor.userId, dateTo);
       return rows.map((reservation) => ({
         ...reservation, canCancel: canCancel(reservation, now), canReschedule: canReschedule(reservation, now, true),
+        canConfirmNoShow: canConfirmNoShow(reservation, now),
         attendance: reservation.attendance && {
           ...reservation.attendance, ...practiceAttendanceActions({ ...reservation, ...reservation.attendance }, now),
         },
@@ -262,7 +267,7 @@ export class ReservationService {
       this.checkRescheduling(source, now, isLaboratoryAdmin(actor.role));
       const input = { activityId: source.activityId, timeSlotId: source.timeSlotId, attendees: source.attendees! };
       const group = source.reservationType === "teaching_practice";
-      const current = await this.reservations.slot(transaction, lab.schema_name, input, source.ownerId);
+      const current = await this.reservations.slot(transaction, lab.schema_name, input);
       if (!current || current.requiresTraining || current.training || lab.status !== "active" ||
           (!group && current.instructorEndorsement && !current.instructorId)) return { slots: [] };
       const candidates = await this.availability.findSlots(transaction, lab, { ...input, from, to }, now, undefined, source);
@@ -334,6 +339,7 @@ export class ReservationService {
         ...(cause && { cause }) };
       await this.reservations.recordRescheduling(transaction, schema, source, summary,
         { id: operationId, result, previewToken }, actor.userId, revision, now, expires, late, cause);
+      if (late) await this.followUp.activate(transaction, schema, source.ownerId, now, actor.userId);
       for (const review of summary.reviews) {
         await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
       }
@@ -414,7 +420,8 @@ export class ReservationService {
   }
 
   private isLateRescheduling(source: ReschedulingSource, now: Date, cause?: ReschedulingCause) {
-    return (!cause || (cause === "requester" && source.ownerRole === STUDENT_ROLE_NAME)) && now > reschedulingDeadline(source);
+    return (!cause || (cause === "requester" && [STUDENT_ROLE_NAME, INSTRUCTOR_ROLE_NAME].includes(source.ownerRole))) &&
+      now > reschedulingDeadline(source);
   }
 
   private bookingInput(actor: Actor, input: ReservationInput): ReservationInput {
@@ -466,7 +473,7 @@ export class ReservationService {
     }) {
     const now = asOf ?? await this.reservations.clock(transaction);
     const schema = lab.schema_name;
-    const slot = await this.reservations.slot(transaction, schema, input, userId);
+    const slot = await this.reservations.slot(transaction, schema, input);
     if (!slot) throw new NotFoundException("No encontramos esa franja para la actividad.");
     if (slot.requiresTraining || slot.training) {
       throw new ConflictException("Esta actividad requiere una capacitación previa. Por ahora AgendaLab no puede verificarla ni agendarla.");
@@ -511,8 +518,10 @@ export class ReservationService {
       rescheduleDeadline: new Date(slot.startsAt.getTime() - slot.rescheduleNoticeMinutes * minute),
       reviews: [],
     };
-    if (slot.adminApproval) summary.reviews.push("admin_approval");
+    const followUpNoteId = exclude || waitlist ? null : await this.followUp.availableNote(transaction, schema, userId, now);
+    const assignedForReview = exclude && await this.followUp.hasPendingAssignment(transaction, schema, exclude.id);
+    if (slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
-    return { summary, now, recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
+    return { summary, now, followUpNoteId, recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }
 }

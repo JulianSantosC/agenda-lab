@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../../infrastructure/database/database.module";
+import { FollowUpModule } from "../follow-up/follow-up.module";
 import { IdentityModule } from "../identity/identity.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { SchedulingModule } from "../scheduling/scheduling.module";
@@ -11,7 +12,7 @@ import { ReschedulingController } from "./transport/rescheduling.controller";
 import { ReservationController } from "./transport/reservation.controller";
 
 @Module({
-  imports: [DatabaseModule, IdentityModule, SchedulingModule, NotificationsModule],
+  imports: [DatabaseModule, IdentityModule, SchedulingModule, NotificationsModule, FollowUpModule],
   controllers: [ReservationController, OwnReservationsController, ReschedulingController, AgendaController],
   providers: [ReservationService, ReservationRepository],
   exports: [ReservationService, ReservationRepository],

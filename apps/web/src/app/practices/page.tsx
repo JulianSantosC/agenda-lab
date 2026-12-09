@@ -7,6 +7,7 @@ import { QueryFeedback, Tricolor } from "../catalog/catalog-parts";
 import { formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
 import { CancellationDialog, type CancellationResult } from "../reservations/cancellation-dialog";
+import { OwnFollowUpNotes, type FollowUpNote } from "../reservations/follow-up-note";
 import { reservationStatuses } from "../reservations/reservation-status";
 import { PracticeDecisionStatus, type PracticeDecision } from "../reservations/practice-decision";
 
@@ -33,6 +34,7 @@ export default function PracticesPage() {
 
 function Practices() {
   const { data, error, retry } = useCatalogData<{ upcoming: Practice[]; past: Practice[] }>("me/group-reservations");
+  const { data: notes, error: noteError, retry: retryNotes } = useCatalogData<FollowUpNote[]>("me/follow-up");
   const [selected, setSelected] = useState<Practice>();
   const [message, setMessage] = useState("");
   const [cancelled, setCancelled] = useState<Record<string, CancellationResult>>({});
@@ -54,7 +56,7 @@ function Practices() {
 
   function close(refresh: boolean) {
     setSelected(undefined);
-    if (refresh) retry();
+    if (refresh) { retry(); retryNotes(); }
     requestAnimationFrame(() => (trigger.current?.isConnected ? trigger.current : heading.current)?.focus());
   }
 
@@ -63,6 +65,7 @@ function Practices() {
     setCancelled((items) => ({ ...items, [`${selected.laboratoryId}-${selected.id}`]: result }));
     setSelected(undefined);
     retry();
+    if (result.cancellationType === "late") retryNotes();
     setMessage(result.cancellationType === "late"
       ? "La práctica quedó cancelada. La cancelación fue tardía y cuenta como incumplimiento."
       : "La práctica quedó cancelada dentro del plazo.");
@@ -76,6 +79,7 @@ function Practices() {
       <Link href="/catalog" className="catalog-button">Reservar para un grupo</Link>
       <Tricolor />
       <p ref={feedback} tabIndex={-1} role="status" className={message ? "cancellation-success" : "catalog-visually-hidden"}>{message}</p>
+      <OwnFollowUpNotes data={notes} error={noteError} retry={retryNotes} />
       {!practices ? <QueryFeedback error={error} retry={retry}>Consultando sus prácticas…</QueryFeedback>
         : practices.length === 0 ? <p className="catalog-card">Todavía no tiene reservas de grupo.</p>
         : (

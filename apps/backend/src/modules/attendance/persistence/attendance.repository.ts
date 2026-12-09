@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
 import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
 import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
-import type { AttendanceCapture, PracticeAttendance, PracticeDecision, PracticeDecisionInput } from "../domain/practice-attendance";
+import type { AttendanceCapture, AttendanceChange, PracticeAttendance, PracticeDecision, PracticeDecisionInput } from "../domain/practice-attendance";
 import { attendanceCapacity, isPracticeReservation, practiceAttendanceProjection, practiceDecisionProjection } from "./practice-attendance-queries";
 
 interface AttendanceReservation extends PracticeAttendance {
@@ -19,6 +19,40 @@ interface AttendanceReservation extends PracticeAttendance {
 
 @Injectable()
 export class AttendanceRepository {
+  async owner(transaction: ReservationTransaction, schema: string, id: string) {
+    const { rows: [reservation] } = await sql<{ userId: string }>`
+      select user_id::text as "userId" from ${sql.table(`${schema}.reservations`)} where id = ${id}
+    `.execute(transaction);
+    return reservation?.userId;
+  }
+
+  async noShow(transaction: ReservationTransaction, schema: string, id: string) {
+    const { rows: [confirmation] } = await sql<{ revision: number; actualAttendees: number | null; confirmedBy: string; confirmedAt: Date }>`
+      select revision, actual_attendees as "actualAttendees", confirmed_by::text as "confirmedBy", confirmed_at as "confirmedAt"
+      from ${sql.table(`${schema}.no_show_confirmations`)} where reservation_id = ${id}
+    `.execute(transaction);
+    return confirmation;
+  }
+
+  async recordNoShow(transaction: ReservationTransaction, schema: string, id: string, ownerId: string, actor: string,
+    input: AttendanceChange, now: Date) {
+    await sql`
+      with infraction as (
+        insert into ${sql.table(`${schema}.infractions`)} (user_id, reservation_id, type, created_at)
+        values (${ownerId}, ${id}, 'no_show', ${now}) returning id
+      )
+      insert into ${sql.table(`${schema}.no_show_confirmations`)}
+        (reservation_id, infraction_id, revision, actual_attendees, confirmed_by, confirmed_at)
+      select ${id}::bigint, id, ${input.expectedRevision}::int, ${input.expectedActualAttendees}::smallint, ${actor}::bigint, ${now}::timestamptz
+      from infraction
+    `.execute(transaction);
+    await sql`update ${sql.table(`${schema}.reservations`)} set status = 'no_show', qr_code_hash = null where id = ${id}`
+      .execute(transaction);
+    await this.audit(transaction, schema, id, actor, "attendance.no_show_confirmed", now, {
+      revision: input.expectedRevision, actualAttendees: input.expectedActualAttendees,
+    });
+  }
+
   async lockReservation(transaction: ReservationTransaction, schema: string, id: string) {
     const reservations = sql.table(`${schema}.reservations`);
     // Read the decision in a new statement after obtaining the lock, including any concurrent insert.

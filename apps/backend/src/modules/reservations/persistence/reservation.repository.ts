@@ -54,9 +54,12 @@ export interface OwnReservation extends Pick<ReservationReceipt, "id" | "referen
 
 export interface AgendaReservation extends OwnReservation {
   activityId: string;
+  responsibleId: string;
   responsibleName: string;
+  actualAttendees: number | null;
   attendance: PracticeAttendance | null;
   hasFollowUpNote: boolean;
+  hasFollowUpHistory: boolean;
 }
 
 export interface AgendaOccupancy {
@@ -170,6 +173,7 @@ export class ReservationRepository {
     const { rows } = await sql<AgendaReservation>`
       select reservation.id::text as id, ${laboratoryId}::text as "laboratoryId", ${lab.name}::text as "laboratoryName",
         activity.id::text as "activityId", activity.name as "activityName", owner.full_name as "responsibleName",
+        owner.id::text as "responsibleId", reservation.actual_attendees as "actualAttendees",
         reservation.reference, reservation.course_group as "courseGroup", reservation.revision,
         reservation.registered_attendees as attendees,
         ${practiceDecisionProjection} as "practiceDecision",
@@ -186,6 +190,8 @@ export class ReservationRepository {
         reservation.reschedule_deadline as "rescheduleDeadline",
         exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
           where note.user_id = reservation.user_id and note.remaining_requests > 0) as "hasFollowUpNote",
+        exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
+          where note.user_id = reservation.user_id) as "hasFollowUpHistory",
         array(select distinct request.type from ${sql.table(`${schema}.requests`)} request
           where request.reservation_id = reservation.id and request.reservation_revision = reservation.revision
             and request.status = 'on_hold' and request.type in ('admin_approval', 'instructor_endorsement')
@@ -256,7 +262,7 @@ export class ReservationRepository {
     return { capacity, occupancy, blocks };
   }
 
-  async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput, userId: string) {
+  async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput) {
     const { rows: [slot] } = await sql<{
       activityName: string; startsAt: Date; endsAt: Date; date: string; min: number; max: number;
       requiresTraining: boolean; training: boolean; adminApproval: boolean;
@@ -270,10 +276,7 @@ export class ReservationRepository {
         rule.cancellation_notice_minutes as "cancellationNoticeMinutes",
         rule.reschedule_notice_minutes as "rescheduleNoticeMinutes",
         rule.requires_training as "requiresTraining", activity.type = 'training' as training,
-        (rule.requires_admin_approval or exists (
-          select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
-          where note.user_id = ${userId} and note.remaining_requests > 0
-        )) as "adminApproval",
+        rule.requires_admin_approval as "adminApproval",
         rule.requires_instructor_endorsement as "instructorEndorsement", instructor.id::text as "instructorId"
       from ${sql.table(`${schema}.time_slots`)} slot
       join ${sql.table(`${schema}.activity_rules`)} slot_rule on slot_rule.id = slot.activity_rule_id

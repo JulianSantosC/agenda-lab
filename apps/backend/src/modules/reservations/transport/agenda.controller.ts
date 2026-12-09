@@ -63,11 +63,23 @@ class AgendaReservationResponse extends OmitType(OwnReservationResponse, ["cance
   @ApiProperty()
   responsibleName!: string;
 
+  @ApiProperty()
+  responsibleId!: string;
+
+  @ApiProperty({ type: Number, nullable: true })
+  actualAttendees!: number | null;
+
+  @ApiProperty()
+  canConfirmNoShow!: boolean;
+
   @ApiProperty({ type: AgendaAttendanceResponse, nullable: true })
   attendance!: AgendaAttendanceResponse | null;
 
   @ApiProperty({ description: "The responsible user has an active follow-up note." })
   hasFollowUpNote!: boolean;
+
+  @ApiProperty()
+  hasFollowUpHistory!: boolean;
 }
 
 class AdministrativeCancellationBody {
