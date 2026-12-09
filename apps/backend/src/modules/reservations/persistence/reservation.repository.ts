@@ -57,11 +57,14 @@ export interface OwnReservation extends Pick<ReservationReceipt, "id" | "referen
   cancelledAt: Date | null;
 }
 
-export interface AgendaReservation extends OwnReservation {
+export interface OwnReservationWithAttendance extends OwnReservation {
   activityId: string;
+  actualAttendees: number | null;
+}
+
+export interface AgendaReservation extends OwnReservationWithAttendance {
   responsibleId: string;
   responsibleName: string;
-  actualAttendees: number | null;
   attendance: PracticeAttendance | null;
   hasFollowUpNote: boolean;
   hasFollowUpHistory: boolean;
@@ -125,11 +128,12 @@ export class ReservationRepository {
       const { rows: laboratories } = await sql<{ id: string; name: string; schema_name: string }>`
         select id::text, name, schema_name from public.laboratories order by id
       `.execute(transaction);
-      const reservations: OwnReservation[] = [];
+      const reservations: OwnReservationWithAttendance[] = [];
       for (const { id, name, schema_name: schema } of laboratories) {
-        const { rows } = await sql<OwnReservation>`
+        const { rows } = await sql<OwnReservationWithAttendance>`
           select reservation.id::text as id, ${id}::text as "laboratoryId", ${name}::text as "laboratoryName",
             activity.name as "activityName", reservation.revision, reservation.reference, reservation.registered_attendees as attendees,
+            activity.id::text as "activityId", reservation.actual_attendees as "actualAttendees",
             ${practiceDecisionProjection} as "practiceDecision",
             reservation.course_group as "courseGroup",
             (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",

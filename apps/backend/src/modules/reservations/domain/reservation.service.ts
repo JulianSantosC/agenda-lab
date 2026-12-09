@@ -11,7 +11,7 @@ import { INSTRUCTOR_ROLE_NAME, isLaboratoryAdmin, STUDENT_ROLE_NAME, type Instit
 import { issueReservationCredential } from "../persistence/reservation-credentials";
 import { hasWaitlistPriority } from "../../waitlists/persistence/waitlist-releases";
 import {
-  type CancellationType, type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
+  type CancellationType, type Laboratory, type OwnReservation, type OwnReservationWithAttendance, type ReservationInput, type ReservationSummary, type ReservationTransaction,
   type ReschedulingCause, ReservationRepository,
 } from "../persistence/reservation.repository";
 
@@ -69,6 +69,7 @@ type OwnReservationItem = OwnReservation & {
   canCancel: boolean;
   canReschedule: boolean;
 };
+type OwnGroupReservationItem = OwnReservationItem & Pick<OwnReservationWithAttendance, "activityId" | "actualAttendees">;
 
 type ReschedulingSource = Awaited<ReturnType<ReservationRepository["find"]>>;
 type ReschedulingResult = ReservationSummary & {
@@ -164,11 +165,13 @@ export class ReservationService {
     });
   }
 
+  listOwn(userId: string, groupsOnly: true): Promise<{ upcoming: OwnGroupReservationItem[]; past: OwnGroupReservationItem[] }>;
+  listOwn(userId: string, groupsOnly?: boolean): Promise<{ upcoming: OwnReservationItem[]; past: OwnReservationItem[] }>;
   async listOwn(userId: string, groupsOnly = false) {
     const { asOf, reservations } = await this.reservations.listOwn(userId, groupsOnly);
     const upcoming: OwnReservationItem[] = [];
     const past: OwnReservationItem[] = [];
-    for (const reservation of reservations) {
+    for (const { activityId, actualAttendees, ...reservation } of reservations) {
       const { endsAt } = reservation;
       const movable = !groupsOnly && canReschedule(reservation, asOf);
       const rescheduleDeadline = movable ? reschedulingDeadline(reservation) : reservation.rescheduleDeadline;
@@ -179,6 +182,7 @@ export class ReservationService {
       const group = endsAt > asOf ? upcoming : past;
       group.push({
         ...reservation,
+        ...(groupsOnly && { activityId, actualAttendees }),
         cancellationDeadline,
         canCancel: eligible,
         canReschedule: movable,
