@@ -270,6 +270,9 @@ export default function AgendaPage() {
                           {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
                           {attendance && <>
                             <p className="catalog-muted">Asistentes registrados: {attendance.actualAttendees ?? "Sin registro"} · Mínimo de la actividad: {attendance.minimumAttendees}</p>
+                            {attendance.groupAttendees !== undefined && <p className="catalog-muted">
+                              Asistentes de la agrupación: {attendance.groupAttendees ?? "Sin registro"}
+                            </p>}
                             {attendance.canDecidePractice && <span className="badge reservation-status warning">Asistencia por debajo del mínimo · Decisión pendiente</span>}
                             {attendance.closedWithoutDecision && <span className="badge reservation-status warning">Franja cerrada sin decisión</span>}
                           </>}

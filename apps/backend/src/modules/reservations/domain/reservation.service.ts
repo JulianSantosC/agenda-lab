@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { practiceAttendanceActions } from "../../attendance/domain/practice-attendance";
 import { canConfirmNoShow } from "../../attendance/domain/no-show";
@@ -6,7 +6,10 @@ import { FollowUpRepository } from "../../follow-up/persistence/follow-up.reposi
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import type { WaitlistType } from "../../scheduling/domain/availability.service";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
+import { formatReferenceCode } from "../../notifications/domain/reservation-email";
 import { INSTRUCTOR_ROLE_NAME, isLaboratoryAdmin, STUDENT_ROLE_NAME, type InstitutionalActor } from "../../identity/domain/services/user-identity.service";
+import { issueReservationCredential } from "../persistence/reservation-credentials";
+import { hasWaitlistPriority } from "../../waitlists/persistence/waitlist-releases";
 import {
   type CancellationType, type Laboratory, type OwnReservation, type ReservationInput, type ReservationSummary, type ReservationTransaction,
   type ReschedulingCause, ReservationRepository,
@@ -97,21 +100,12 @@ export class ReservationService {
         await this.reservations.audit(transaction, schema, userId, receipt.id, "reservation.read");
         return { receipt, created: false };
       }
-      const { summary, recipients, followUpNoteId } = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
+      const quote = await this.validate(transaction, lab, userId, booking, { group: actor.role === INSTRUCTOR_ROLE_NAME });
       const now = await this.reservations.clock(transaction);
-      if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
-      const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
-      const reference = `AL-${randomBytes(8).toString("hex").toUpperCase()}`;
-      const id = await this.reservations.insert(transaction, schema, userId, { id: operationId, payload, reference }, summary, now, expires);
-      for (const review of summary.reviews) {
-        await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now);
-      }
-      if (followUpNoteId) await this.followUp.assign(transaction, schema, followUpNoteId, id, userId, now);
-      await this.reservations.audit(transaction, schema, userId, id, "reservation.created");
-      return { created: true, receipt: {
-        ...summary, id, reference, status: expires ? "pending_approval" : "confirmed",
-        requestedAt: now, confirmedAt: expires ? null : now, approvalExpiresAt: expires, outcomeReason: null,
-      } };
+      if (quote.summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
+      await this.checkWaitlistPriority(transaction, schema, booking.timeSlotId, now);
+      const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now);
+      return { created: true, receipt };
     });
   }
 
@@ -129,6 +123,21 @@ export class ReservationService {
       const receipt = this.publicReceipt(row);
       await this.reservations.audit(transaction, lab.schema_name, actor.userId, receipt.id, "reservation.read");
       return receipt;
+    });
+  }
+
+  credential(laboratoryId: string, id: string, userId: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const lab = await this.requireLaboratory(transaction, laboratoryId, true);
+      const reservation = await this.reservations.find(transaction, lab, { id, userId });
+      if (!reservation) throw new NotFoundException("No encontramos la reserva.");
+      const now = await this.reservations.clock(transaction);
+      if (reservation.status !== "confirmed" || reservation.endsAt <= now) {
+        throw new ConflictException("El código QR solo está disponible para una reserva confirmada cuya franja no ha terminado.");
+      }
+      const token = await issueReservationCredential(transaction, lab.schema_name, id, reservation.revision);
+      await this.reservations.audit(transaction, lab.schema_name, userId, id, "reservation.credential_read");
+      return { token, reference: reservation.reference ?? formatReferenceCode(lab.code, id), endsAt: reservation.endsAt };
     });
   }
 
@@ -325,6 +334,7 @@ export class ReservationService {
       const now = await this.reservations.clock(transaction);
       this.checkRescheduling(source, now, Boolean(cause));
       const { summary } = preview;
+      await this.checkWaitlistPriority(transaction, schema, timeSlotId, now);
       if (summary.startsAt <= now) throw new ConflictException("La franja ya comenzó. Elija otra franja.");
       const late = this.isLateRescheduling(source, now, cause);
       if (previewToken !== preview.previewToken || late !== (preview.rescheduleType === "late")) {
@@ -461,15 +471,65 @@ export class ReservationService {
     return lab;
   }
 
+  private async checkWaitlistPriority(transaction: ReservationTransaction, schema: string, timeSlotId: string, now: Date) {
+    if (await hasWaitlistPriority(transaction, schema, timeSlotId, now)) {
+      throw new ConflictException({ code: "waitlist_allocation_pending",
+        message: "Estamos asignando los cupos liberados a la lista de espera. Vuelva a consultar las franjas en unos segundos." });
+    }
+  }
+
   async validateWaitlist(transaction: ReservationTransaction, lab: Laboratory, userId: string,
     input: ReservationInput & { type: WaitlistType }) {
     return this.validate(transaction, lab, userId, input, { group: false, waitlist: input.type });
   }
 
+  validateWaitlistAllocation(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput,
+    entry: { id: string; originalDay: string }, now: Date) {
+    return this.validate(transaction, lab, userId, input, {
+      group: false, allocation: entry.id, originalDay: entry.originalDay, asOf: now,
+    });
+  }
+
+  async createFromWaitlist(transaction: ReservationTransaction, lab: Laboratory, userId: string,
+    quote: Awaited<ReturnType<ReservationService["validateWaitlistAllocation"]>>,
+    now: Date, allocation: { groupId: string | null; legacyReservationId: string | null }) {
+    const schema = lab.schema_name;
+    const { summary } = quote;
+    const { id, status } = await this.saveBooking(transaction, schema, userId, quote, {
+      id: randomUUID(),
+      payload: JSON.stringify([summary.activityId, summary.timeSlotId, summary.attendees]),
+    }, now, allocation);
+    const pending = status === "pending_approval";
+    const reviews = summary.reviews.map((review) => review === "admin_approval" ? "aprobación del laboratorio" : "aval docente");
+    const message = pending ? `Se asignó una franja desde la lista de espera. Su solicitud queda pendiente de ${reviews.join(" y ")}.`
+      : "Su reserva desde la lista de espera quedó confirmada.";
+    await this.reservations.notify(transaction, schema, userId, id, message, now);
+    await this.email.execute(transaction, { schema, reservationId: id, event: pending ? "waitlist_pending" : "confirmed",
+      pendingReviews: reviews });
+    return id;
+  }
+
+  private async saveBooking(transaction: ReservationTransaction, schema: string, userId: string,
+    { summary, recipients, followUpNoteId }: Awaited<ReturnType<ReservationService["validate"]>>,
+    operation: { id: string; payload: string }, now: Date, allocation?: { groupId: string | null; legacyReservationId: string | null }) {
+    const expires = summary.reviews.length ? new Date(Math.min(now.getTime() + 24 * hour, summary.startsAt.getTime())) : null;
+    const { id, revision, reference } = await this.reservations.insert(transaction, schema, userId, {
+      ...operation, reference: `AL-${randomBytes(8).toString("hex").toUpperCase()}`,
+    }, summary, now, expires, allocation);
+    for (const review of summary.reviews) {
+      await this.reservations.requestReview(transaction, schema, id, recipients[review], review, now, revision);
+    }
+    if (followUpNoteId) await this.followUp.assign(transaction, schema, followUpNoteId, id, userId, now);
+    await this.reservations.audit(transaction, schema, allocation ? null : userId, id,
+      allocation ? "reservation.created_from_waitlist" : "reservation.created");
+    return { ...summary, id, reference, status: expires ? "pending_approval" : "confirmed",
+      requestedAt: now, confirmedAt: expires ? null : now, approvalExpiresAt: expires, outcomeReason: null };
+  }
+
   private async validate(transaction: ReservationTransaction, lab: Laboratory, userId: string, input: ReservationInput,
-    { exclude, asOf, group, enforceDailyLimit = !group, originalDay, waitlist }: {
+    { exclude, asOf, group, enforceDailyLimit = !group, originalDay, waitlist, allocation }: {
       exclude?: { id: string; timeSlotId: string }; asOf?: Date; group: boolean; enforceDailyLimit?: boolean;
-      originalDay?: string; waitlist?: WaitlistType;
+      originalDay?: string; waitlist?: WaitlistType; allocation?: string;
     }) {
     const now = asOf ?? await this.reservations.clock(transaction);
     const schema = lab.schema_name;
@@ -478,8 +538,10 @@ export class ReservationService {
     if (slot.requiresTraining || slot.training) {
       throw new ConflictException("Esta actividad requiere una capacitación previa. Por ahora AgendaLab no puede verificarla ni agendarla.");
     }
-    if (input.attendees < (waitlist ? 1 : slot.min) || input.attendees > slot.max) {
-      throw new BadRequestException(`Ingrese un número entero entre ${slot.min} y ${slot.max} asistentes.`);
+    const minimum = waitlist || allocation ? 1 : slot.min;
+    if (input.attendees < minimum || input.attendees > slot.max) {
+      throw new BadRequestException(allocation ? `La actividad admite entre ${minimum} y ${slot.max} asistentes para esta solicitud.`
+        : `Ingrese un número entero entre ${slot.min} y ${slot.max} asistentes.`);
     }
     const [open] = lab.status === "active" && lab.max_capacity > 0
       ? await this.availability.findSlots(transaction, lab, { ...input, from: slot.startsAt, to: slot.endsAt, includeWaitlist: !group },
@@ -492,11 +554,11 @@ export class ReservationService {
     if (await this.reservations.hasOverlap(transaction, userId, slot.date, slot.startsAt, slot.endsAt, now, exclude && { schema, id: exclude.id })) {
       throw new ConflictException("Ya tiene una reserva activa que se cruza con esta franja. Elija otra franja.");
     }
-    if (!group && await this.reservations.hasActiveWaitlist(transaction, schema, userId, input.timeSlotId, now)) {
+    if (!group && await this.reservations.hasActiveWaitlist(transaction, schema, userId, input.timeSlotId, now, allocation)) {
       throw new ConflictException({ code: "active_waitlist_entry", message: "Ya tiene una solicitud en espera para esta franja. Puede consultarla en Mis reservas." });
     }
     if (enforceDailyLimit && slot.date !== originalDay &&
-      await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id) >= lab.daily_limit) {
+      await this.reservations.dailyCount(transaction, schema, userId, slot.date, now, exclude?.id, allocation) >= lab.daily_limit) {
       throw new ConflictException({ code: "daily_reservation_limit", message: "Ya alcanzó su límite de reservas para ese día en este laboratorio. Elija otro día." });
     }
     if (!group && slot.instructorEndorsement && !slot.instructorId) {
@@ -507,7 +569,7 @@ export class ReservationService {
         ? "Cambió el motivo de espera. Consulte de nuevo las opciones para esta franja."
         : "Ya puede reservar esta franja. Vuelva a consultarla para continuar con la reserva." });
     }
-    if (!waitlist && open.waitlistType) {
+    if (!waitlist && !allocation && open.waitlistType) {
       const message = open.waitlistType === "availability" ? "No hay cupo suficiente en esta franja."
         : `La actividad requiere al menos ${slot.min} asistentes.`;
       throw new ConflictException({ code: "waitlist_available", waitlistType: open.waitlistType, message });
@@ -522,6 +584,7 @@ export class ReservationService {
     const assignedForReview = exclude && await this.followUp.hasPendingAssignment(transaction, schema, exclude.id);
     if (slot.adminApproval || followUpNoteId || assignedForReview) summary.reviews.push("admin_approval");
     if (!group && slot.instructorEndorsement) summary.reviews.push("instructor_endorsement");
-    return { summary, now, followUpNoteId, recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
+    return { summary, now, followUpNoteId, minimum: slot.min, available: open.availableAttendees,
+      recipients: { admin_approval: lab.admin_id, instructor_endorsement: slot.instructorId! } };
   }
 }

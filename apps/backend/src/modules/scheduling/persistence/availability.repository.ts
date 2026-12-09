@@ -96,7 +96,7 @@ export class AvailabilityRepository {
               )
           ), occupied as (
             select slot.date, slot.start_time, slot.end_time,
-              coalesce(reservation.registered_attendees, ${capacity}::integer) as people,
+              sum(coalesce(reservation.registered_attendees, ${capacity}::integer)) as people,
               (rule.activity_id = ${activityId})::integer as activity_uses
             from ${slots} slot
             join ${rules} rule on rule.id = slot.activity_rule_id
@@ -107,6 +107,8 @@ export class AvailabilityRepository {
                 reservation.status in ('confirmed', 'in_progress')
                 or (${approvalHoldActive(schema, asOf)})
               )
+            group by slot.date, slot.start_time, slot.end_time, rule.activity_id,
+              reservation.waitlist_group_id, case when reservation.waitlist_group_id is null then reservation.id end
           ), bookable as (
             select candidate.id, candidate.date, candidate.starts_at, candidate.ends_at,
               case when not ${includeWaitlist} then null

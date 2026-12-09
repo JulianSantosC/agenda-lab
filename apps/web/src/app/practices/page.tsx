@@ -9,6 +9,7 @@ import { useCatalogData } from "../catalog/use-catalog-data";
 import { CancellationDialog, type CancellationResult } from "../reservations/cancellation-dialog";
 import { OwnFollowUpNotes, type FollowUpNote } from "../reservations/follow-up-note";
 import { reservationStatuses } from "../reservations/reservation-status";
+import { ReservationQr } from "../reservations/reservation-qr";
 import { PracticeDecisionStatus, type PracticeDecision } from "../reservations/practice-decision";
 
 interface Practice {
@@ -111,10 +112,13 @@ function Practices() {
                       {late ? "Cancelada · Tardía" : status?.label ?? "Estado sin clasificar"}
                     </span>{practice.outcomeReason && <p className="catalog-muted">Motivo: {practice.outcomeReason}</p>}
                     {practice.practiceDecision && <PracticeDecisionStatus decision={practice.practiceDecision} />}</td>
-                    <td role="cell">{practice.canCancel && !result && <button type="button" className="catalog-button secondary"
+                    <td role="cell"><div className="reservation-actions practice-actions">
+                    {!result && practice.status === "confirmed" && data?.upcoming.includes(practice) &&
+                      <ReservationQr key={practice.revision} reservation={practice} />}
+                    {practice.canCancel && !result && <button type="button" className="catalog-button secondary"
                       onClick={(event) => { trigger.current = event.currentTarget; setSelected(practice); }}>Cancelar
                       <span className="catalog-visually-hidden"> práctica de {practice.activityName}</span>
-                    </button>}</td>
+                    </button>}</div></td>
                   </tr>
                 );
               })}

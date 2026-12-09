@@ -10,6 +10,7 @@ import { useCatalogData } from "../catalog/use-catalog-data";
 import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "./rescheduling-dialog";
 import { CancellationDialog, type CancellationResult, type CancellationType } from "./cancellation-dialog";
 import { reservationStatuses as statuses } from "./reservation-status";
+import { ReservationQr } from "./reservation-qr";
 import { OwnWaitlists } from "./own-waitlists";
 import { PracticeDecisionStatus, type PracticeDecision } from "./practice-decision";
 
@@ -118,6 +119,7 @@ function ReservationCard({ reservation, period, onCancel, onReschedule }: {
           <Deadlines reservation={reservation} />
           <DeadlineNotice reservation={reservation} />
           <div className="reservation-actions own-reservation-actions">
+          {reservation.status === "confirmed" && <ReservationQr key={reservation.revision} reservation={reservation} />}
           {reservation.canReschedule && <button type="button" className="catalog-button secondary"
             onClick={(event) => onReschedule(event.currentTarget)}>Reprogramar<span className="catalog-visually-hidden"> reserva de {activityName}</span></button>}
           {reservation.canCancel && <button type="button" className="catalog-button secondary cancel-reservation"

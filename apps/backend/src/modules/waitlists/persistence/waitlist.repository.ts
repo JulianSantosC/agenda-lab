@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
 import type { WaitlistType } from "../../scheduling/domain/availability.service";
 import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+import { STUDENT_ROLE_NAME } from "../../identity/domain/services/user-identity.service";
 import type { ReservationInput, ReservationTransaction } from "../../reservations/persistence/reservation.repository";
 import { slotStartsAt, waitlistFrom, waitingForSlot } from "./waitlist-queries";
 
@@ -25,9 +26,32 @@ export interface WaitlistEntry {
   endsAt: Date;
   requestedAt: Date;
   type: WaitlistType;
+  requestedType: WaitlistType;
   acceptsOtherSlot: boolean;
   status: WaitlistStatus;
   position: number | null;
+  assignment: { reservationId: string; timeSlotId: string; startsAt: string; endsAt: string; status: string } | null;
+  outcomeReason: string | null;
+}
+
+export interface AllocationCandidate {
+  id: string;
+  userId: string;
+  activityId: string;
+  timeSlotId: string;
+  requestedDay: string;
+  requestedStartsAt: Date;
+  attendees: number | null;
+  type: WaitlistType;
+  acceptsOtherSlot: boolean;
+  legacyReservationId: string | null;
+  eligible: boolean;
+}
+
+interface AllocationSlot {
+  id: string;
+  startsAt: Date;
+  endsAt: Date;
 }
 
 interface Laboratory {
@@ -48,26 +72,38 @@ export class WaitlistRepository {
     const locator = !filter ? sql`true` : "id" in filter ? sql`entry.id = ${filter.id}` : sql`entry.operation_id = ${filter.operationId}`;
     return (await sql<WaitlistEntry>`
       with entries as (
-        select entry.id, entry.student_id, slot.id as slot_id, entry.type, entry.created_at, entry.operation_id,
+        select entry.id, entry.student_id, slot.id as slot_id, entry.type, coalesce(entry.original_type, entry.type) as requested_type,
+          entry.created_at, entry.operation_id, entry.outcome_reason,
           (${waitingForSlot} and ${slotStartsAt()} > ${now}) as active,
           case
             when ${waitingForSlot} then case when ${slotStartsAt()} <= ${now} then 'expired' else 'waiting' end
             when entry.status = 'cancelled' then 'withdrawn'
             when entry.status in ('expired', 'rejected') then entry.status
-            when linked.status <> 'pending_spot_availability' then 'converted'
+            when entry.assigned_time_slot_id is not null or linked.status <> 'pending_spot_availability' then 'converted'
             else 'withdrawn'
           end as status,
           entry.accepts_other_slot, coalesce(entry.attendees, linked.registered_attendees) as attendees,
           ${slotStartsAt()} as starts_at, (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as ends_at,
-          rule.activity_id, activity.name as activity_name
+          rule.activity_id, activity.name as activity_name,
+          case when linked.id is not null and linked.status <> 'pending_spot_availability' then
+            json_build_object('reservationId', linked.id::text, 'timeSlotId', coalesce(assigned.id, slot.id)::text,
+              'startsAt', (coalesce(assigned.date, slot.date) + coalesce(assigned.start_time, slot.start_time)) at time zone ${laboratoryTimeZone},
+              'endsAt', (coalesce(assigned.date, slot.date) + coalesce(assigned.end_time, slot.end_time)) at time zone ${laboratoryTimeZone},
+              'status', case when linked.status in ('pending_approval', 'pending_training_approval')
+                and (current_slot.date + current_slot.start_time) at time zone ${laboratoryTimeZone} <= ${now} then 'expired'
+                when linked.status in ('pending_approval', 'pending_training_approval') and linked.approval_expires_at <= ${now} then 'expired'
+                else linked.status end) end as assignment
         from ${waitlistFrom(schema)}
+        left join ${sql.table(`${schema}.time_slots`)} assigned on assigned.id = entry.assigned_time_slot_id
+        left join ${sql.table(`${schema}.time_slots`)} current_slot on current_slot.id = linked.time_slot_id
         join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
         join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
       )
       select entry.id::text, ${lab.id}::text as "laboratoryId", ${lab.name}::text as "laboratoryName",
         entry.activity_id::text as "activityId", entry.activity_name as "activityName", entry.slot_id::text as "timeSlotId",
         entry.attendees, entry.starts_at as "startsAt", entry.ends_at as "endsAt", entry.created_at as "requestedAt",
-        entry.type, entry.accepts_other_slot as "acceptsOtherSlot", entry.status,
+        entry.type, entry.requested_type as "requestedType", entry.accepts_other_slot as "acceptsOtherSlot",
+        entry.status, entry.assignment, entry.outcome_reason as "outcomeReason",
         case when entry.active then 1 + (
           select count(*)::integer from entries earlier
           where earlier.active and earlier.slot_id = entry.slot_id and earlier.type = entry.type
@@ -77,6 +113,93 @@ export class WaitlistRepository {
       where entry.student_id = ${userId} and ${locator}
       order by entry.starts_at, entry.id
     `.execute(transaction)).rows;
+  }
+
+  async candidates(transaction: ReservationTransaction, schema: string, now: Date) {
+    return (await sql<AllocationCandidate>`
+      select entry.id::text, entry.student_id::text as "userId", rule.activity_id::text as "activityId",
+        slot.id::text as "timeSlotId", to_char(slot.date, 'YYYY-MM-DD') as "requestedDay",
+        ${slotStartsAt()} as "requestedStartsAt",
+        coalesce(entry.attendees, linked.registered_attendees) as attendees,
+        entry.type, entry.accepts_other_slot as "acceptsOtherSlot", linked.id::text as "legacyReservationId",
+        (owner.is_active and role.name = ${STUDENT_ROLE_NAME} and exists (
+          select 1 from public.policy_acceptances accepted
+          join public.data_policies policy on policy.id = accepted.data_policy_id and policy.is_current
+          where accepted.user_id = owner.id
+        )) as eligible
+      from ${waitlistFrom(schema)}
+      join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+      join public.users owner on owner.id = entry.student_id
+      join public.roles role on role.id = owner.role_id
+      where ${waitingForSlot} and ${slotStartsAt()} > ${now}
+      order by entry.created_at, entry.id
+    `.execute(transaction)).rows;
+  }
+
+  async targets(transaction: ReservationTransaction, schema: string, candidate: AllocationCandidate, now: Date) {
+    return (await sql<AllocationSlot>`
+      select slot.id::text, ${slotStartsAt()} as "startsAt",
+        (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt"
+      from ${sql.table(`${schema}.time_slots`)} slot
+      join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+      join lateral (
+        select max_booking_notice_minutes from ${sql.table(`${schema}.activity_rules`)}
+        where activity_id = rule.activity_id order by version desc limit 1
+      ) current_rule on true
+      where rule.activity_id = ${candidate.activityId} and (slot.id = ${candidate.timeSlotId} or (
+        ${candidate.acceptsOtherSlot} and slot.is_active and ${slotStartsAt()} > ${now}
+        and ${slotStartsAt()} <= ${now}::timestamptz + current_rule.max_booking_notice_minutes * interval '1 minute'
+      ))
+      order by (slot.id = ${candidate.timeSlotId}) desc, ${slotStartsAt()}, slot.id
+    `.execute(transaction)).rows;
+  }
+
+  async pendingReleases(transaction: ReservationTransaction, schema: string) {
+    return (await sql<AllocationSlot>`
+      select slot.id::text, ${slotStartsAt()} as "startsAt",
+        (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt"
+      from ${sql.table(`${schema}.waitlist_releases`)} release
+      join ${sql.table(`${schema}.time_slots`)} slot on slot.id = release.time_slot_id
+    `.execute(transaction)).rows;
+  }
+
+  async clearReleases(transaction: ReservationTransaction, schema: string) {
+    await sql`delete from ${sql.table(`${schema}.waitlist_releases`)}`.execute(transaction);
+  }
+
+  async transfer(transaction: ReservationTransaction, schema: string, candidate: AllocationCandidate) {
+    await sql`update ${sql.table(`${schema}.waitlist_entries`)}
+      set original_type = coalesce(original_type, type), type = 'incomplete_minimum' where id = ${candidate.id}`.execute(transaction);
+    await this.auditAllocation(transaction, schema, candidate, "waitlist.transferred", null, null);
+  }
+
+  async accept(transaction: ReservationTransaction, schema: string, candidate: AllocationCandidate, reservationId: string,
+    slotId: string, groupId: string | null, now: Date) {
+    await sql`update ${sql.table(`${schema}.waitlist_entries`)} set status = 'accepted',
+      time_slot_id = ${candidate.timeSlotId}, assigned_time_slot_id = ${slotId}, reservation_id = ${reservationId},
+      notified_at = case when created_at < ${now} then ${now}::timestamptz end where id = ${candidate.id}`.execute(transaction);
+    await this.auditAllocation(transaction, schema, candidate, "waitlist.converted", reservationId, groupId);
+  }
+
+  async reject(transaction: ReservationTransaction, schema: string, candidate: AllocationCandidate, reason: string, now: Date) {
+    await sql`update ${sql.table(`${schema}.waitlist_entries`)} set status = 'rejected', outcome_reason = ${reason}
+      where id = ${candidate.id}`.execute(transaction);
+    if (candidate.legacyReservationId) {
+      await sql`update ${sql.table(`${schema}.reservations`)} set status = 'rejected', qr_code_hash = null
+        where id = ${candidate.legacyReservationId} and status = 'pending_spot_availability'`.execute(transaction);
+    }
+    await sql`insert into ${sql.table(`${schema}.notifications`)} (user_id, message, created_at)
+      values (${candidate.userId}, ${`No pudimos asignar su solicitud en lista de espera. ${reason}`}, ${now})`.execute(transaction);
+    await this.auditAllocation(transaction, schema, candidate, "waitlist.rejected", null, null);
+  }
+
+  private async auditAllocation(transaction: ReservationTransaction, schema: string, candidate: AllocationCandidate,
+    action: string, reservationId: string | null, groupId: string | null) {
+    await sql`insert into ${sql.table(`${schema}.audit_logs`)} (action, entity, entity_id, result, detail)
+      values (${action}, 'waitlist_entry', ${candidate.id}, 'success',
+        jsonb_build_object('actor', 'worker', 'type', ${candidate.type}::text,
+          'reservationId', ${reservationId}::text, 'groupId', ${groupId}::text))`
+      .execute(transaction);
   }
 
   async insert(transaction: ReservationTransaction, schema: string, userId: string, input: WaitlistInput, key: string, now: Date) {

@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
+import { issueReservationCredential } from "../reservations/persistence/reservation-credentials";
+import { queueWaitlistRelease } from "../waitlists/persistence/waitlist-releases";
 import type { ReservationTransaction } from "../reservations/persistence/reservation.repository";
 import { approvalDeadline, laboratoryTimeZone } from "../scheduling/persistence/availability.repository";
 
@@ -126,9 +128,16 @@ export class ReviewRepository {
       .filter(({ id }) => id !== review.id).every((entry) => entry.status === "approved")
       ? "confirmed" : review.reservationStatus;
     if (reservationStatus !== review.reservationStatus) {
-      await sql`update ${sql.table(`${schema}.reservations`)} set status = ${reservationStatus},
+      const { rows: [reservation] } = await sql<{ revision: number; slotId: string }>`
+        update ${sql.table(`${schema}.reservations`)} set status = ${reservationStatus},
         confirmed_at = ${reservationStatus === "confirmed" ? now : null},
-        qr_code_hash = null where id = ${review.reservationId}`.execute(transaction);
+        qr_code_hash = null where id = ${review.reservationId}
+        returning revision, time_slot_id::text as "slotId"`.execute(transaction);
+      if (reservationStatus === "confirmed") {
+        await issueReservationCredential(transaction, schema, review.reservationId, reservation.revision);
+      } else {
+        await queueWaitlistRelease(transaction, schema, reservation.slotId, now);
+      }
     }
     return reservationStatus;
   }

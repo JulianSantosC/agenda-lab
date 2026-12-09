@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { ApiCookieAuth, ApiOkResponse, ApiProperty, ApiTags, OmitType } from "@nestjs/swagger";
+import { ApiCookieAuth, ApiOkResponse, ApiProperty, ApiPropertyOptional, ApiTags, OmitType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsInt, IsOptional, IsString, Length, Matches, Min } from "class-validator";
 import { InstitutionalAccessGuard, type InstitutionalRequest } from "../../identity/transport/student-access.guard";
@@ -42,6 +42,9 @@ class AgendaAttendanceResponse {
 
   @ApiProperty()
   minimumAttendees!: number;
+
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  groupAttendees?: number | null;
 
   @ApiProperty()
   maximumAttendees!: number;

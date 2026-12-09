@@ -3,7 +3,8 @@ import { sql } from "kysely";
 import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
 import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
 import type { AttendanceCapture, AttendanceChange, PracticeAttendance, PracticeDecision, PracticeDecisionInput } from "../domain/practice-attendance";
-import { attendanceCapacity, isPracticeReservation, practiceAttendanceProjection, practiceDecisionProjection } from "./practice-attendance-queries";
+import { attendanceCapacity, groupAttendance, isPracticeReservation, practiceAttendanceProjection,
+  practiceDecisionJoin, practiceDecisionProjection } from "./practice-attendance-queries";
 
 interface AttendanceReservation extends PracticeAttendance {
   revision: number;
@@ -15,6 +16,7 @@ interface AttendanceReservation extends PracticeAttendance {
   decidedBy: string | null;
   decisionActualAttendees: number | null;
   decisionMinimumAttendees: number | null;
+  waitlistGroupId: string | null;
 }
 
 @Injectable()
@@ -63,6 +65,7 @@ export class AttendanceRepository {
       select reservation.revision, reservation.status, reservation.actual_attendees as "actualAttendees",
         (${isPracticeReservation}) as "isPractice", attendance_rule.min_participants as "minimumAttendees",
         ${attendanceCapacity} as "maximumAttendees",
+        reservation.waitlist_group_id::text as "waitlistGroupId", ${groupAttendance(schema)} as "groupAttendees",
         (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
         (slot.date + slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
         ${practiceDecisionProjection} as "practiceDecision", decision.decided_by::text as "decidedBy",
@@ -73,9 +76,10 @@ export class AttendanceRepository {
       join ${sql.table(`${schema}.activity_rules`)} slot_rule on slot_rule.id = slot.activity_rule_id
       join ${sql.table(`${schema}.activities`)} activity on activity.id = slot_rule.activity_id
       ${practiceAttendanceProjection(schema)}
-      left join ${sql.table(`${schema}.practice_decisions`)} decision on decision.reservation_id = reservation.id
+      ${practiceDecisionJoin(schema)}
       where reservation.id = ${id}
     `.execute(transaction);
+    if (reservation && !reservation.waitlistGroupId) delete reservation.groupAttendees;
     return reservation;
   }
 
@@ -103,15 +107,16 @@ export class AttendanceRepository {
   }
 
   async recordDecision(transaction: ReservationTransaction, schema: string, id: string, actor: string,
-    input: PracticeDecisionInput, actualAttendees: number, minimumAttendees: number, now: Date): Promise<PracticeDecision> {
+    input: PracticeDecisionInput, actualAttendees: number, minimumAttendees: number, now: Date,
+    groupId: string | null): Promise<PracticeDecision> {
     const { rows: [saved] } = await sql<{ practiceDecision: PracticeDecision }>`
       insert into ${sql.table(`${schema}.practice_decisions`)} as decision
-        (reservation_id, result, reason, decided_by, decided_at, actual_attendees, minimum_attendees)
-      values (${id}, ${input.result}, ${input.reason}, ${actor}, ${now}, ${actualAttendees}, ${minimumAttendees})
+        (reservation_id, result, reason, decided_by, decided_at, actual_attendees, minimum_attendees, waitlist_group_id)
+      values (${id}, ${input.result}, ${input.reason}, ${actor}, ${now}, ${actualAttendees}, ${minimumAttendees}, ${groupId})
       returning ${practiceDecisionProjection} as "practiceDecision"
     `.execute(transaction);
     await this.audit(transaction, schema, id, actor, "attendance.practice_decided", now, {
-      revision: input.expectedRevision, result: input.result, actualAttendees, minimumAttendees,
+      revision: input.expectedRevision, result: input.result, actualAttendees, minimumAttendees, ...(groupId && { groupId }),
     });
     return saved.practiceDecision;
   }

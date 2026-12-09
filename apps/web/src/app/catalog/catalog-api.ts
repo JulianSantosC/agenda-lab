@@ -45,9 +45,12 @@ export interface WaitlistEntry {
   endsAt: string;
   attendees: number | null;
   type: WaitlistType;
+  requestedType: WaitlistType;
   status: keyof typeof waitlistStates;
   acceptsOtherSlot: boolean;
   position: number | null;
+  assignment: { reservationId: string; timeSlotId: string; startsAt: string; endsAt: string; status: string } | null;
+  outcomeReason: string | null;
 }
 
 export interface Availability {
@@ -59,7 +62,7 @@ export async function getCatalogData<T>(path: string, signal: AbortSignal): Prom
   const response = await fetch(`/api/${path}`, { cache: "no-store", signal });
   if (response.ok) return response.json();
 
-  if ([400, 401, 403, 404].includes(response.status)) {
+  if ([400, 401, 403, 404, 409].includes(response.status)) {
     const { message } = await response.json();
     if (typeof message === "string") throw new Error(message);
     if (Array.isArray(message)) throw new Error(message.join(" "));
