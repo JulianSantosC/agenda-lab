@@ -102,6 +102,9 @@ export class ReservationEvaluationResponse extends ReservationBody {
 
   @ApiProperty({ enum: ["admin_approval", "instructor_endorsement"], isArray: true })
   reviews!: string[];
+
+  @ApiPropertyOptional({ description: "The authenticated user's follow-up requires an administrator decision." })
+  requiresFollowUpReview?: boolean;
 }
 
 class ReservationReceiptResponse extends OmitType(ReservationEvaluationResponse, [

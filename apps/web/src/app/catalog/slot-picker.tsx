@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, type Ref, useId, useRef, useState } from "react";
-import { type AvailableSlot, waitlistReasons } from "./catalog-api";
+import Link from "next/link";
+import { type Availability, type AvailableSlot, waitlistReasons } from "./catalog-api";
 import { QueryFeedback } from "./catalog-parts";
 
 const bogota = "America/Bogota";
@@ -40,6 +41,15 @@ function capacityLabel(attendees: number, insufficient = false) {
   return insufficient ? `Solo ${label}` : label[0].toUpperCase() + label.slice(1);
 }
 
+function unavailableSlotMessage(reason: NonNullable<AvailableSlot["unavailableReason"]>, dailyLimit?: number | null) {
+  switch (reason) {
+    case "minimum_notice": return "Anticipación mínima vencida. Elija una franja más tarde.";
+    case "maximum_notice": return "Aún es muy pronto para reservar. Vuelva a consultar más adelante.";
+    case "daily_reservation_limit": return dailyLimit === 1 ? "Ya alcanzó el límite de 1 reserva para este día."
+      : dailyLimit ? `Ya alcanzó el límite de ${dailyLimit} reservas para este día.` : "Ya alcanzó su límite de reservas para este día.";
+    case "insufficient_capacity": return "La franja no tiene cupo para este número de asistentes. Cambie la cantidad o elija otra franja.";
+  }
+}
 
 export function useSlotWeek(today: string) {
   const initialWeek = monday(today);
@@ -60,7 +70,7 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
   onContinue, continueLabel, continueButton, disabled = false, emptyHint, emptyAction, showWaitlist = false }: {
   calendar: ReturnType<typeof useSlotWeek>;
   attendees: number;
-  data?: { slots: AvailableSlot[]; nextAvailableDate?: string | null };
+  data?: Pick<Availability, "slots"> & Partial<Omit<Availability, "slots">>;
   error?: string;
   loading: boolean;
   retry: () => void;
@@ -81,11 +91,22 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
   const availableDay = data?.slots[0] ? localDate.format(new Date(data.slots[0].startsAt)) : undefined;
   const activeDay = data && slotsForDay(data, preferredDay).length > 0 ? preferredDay : availableDay;
   const selection = data?.slots.find(({ id }) => id === selectedSlot);
+  const reachedDailyLimit = data?.slots.some((slot) => slot.unavailableReason === "daily_reservation_limit");
 
   function showWeek(start: string, day = start) {
     calendar.showWeek(start, day);
     setSelectedSlot(undefined);
   }
+
+  const nextDate = data?.nextAvailableDate;
+  const nextDateButton = nextDate && (
+    <button type="button" className="catalog-button" disabled={disabled} onClick={() => {
+      showWeek(monday(nextDate), nextDate);
+      rangeHeading.current?.focus();
+    }}>
+      Ver franjas del {shortDate.format(calendarDate(nextDate))}
+    </button>
+  );
 
   return (
     <>
@@ -110,6 +131,10 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
 
       {activeDay && data ? (
         <>
+          {reachedDailyLimit && <div className="catalog-alert warning">
+            <p role="status">Alcanzó el límite diario en algunas franjas. Elija otro día o revise si puede cancelar una reserva o retirar una solicitud en espera.</p>
+            <Link className="catalog-button secondary" href="/reservations">Ir a Mis reservas</Link>
+          </div>}
           <div className="day-selector" role="group" aria-label="Días de la semana">
             {days.map((day) => {
               const available = slotsForDay(data, day).length > 0;
@@ -137,6 +162,10 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
                     <ul className="slot-list">
                       {slots.map((slot) => (
                         <li key={slot.id}>
+                          {slot.unavailableReason ? <div className="available-slot unavailable-slot">
+                            <strong>{time.formatRange(new Date(slot.startsAt), new Date(slot.endsAt))}</strong>
+                            <span>{unavailableSlotMessage(slot.unavailableReason, data.booking?.dailyLimit)}</span>
+                          </div> :
                           <button type="button" className={slot.waitlistType ? "available-slot waitlist-slot" : "available-slot"}
                             disabled={disabled} aria-pressed={showWaitlist ? undefined : selectedSlot === slot.id}
                             onClick={(event) => {
@@ -153,7 +182,7 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
                               {slot.waitlistType ? "Entrar en lista de espera" : "Reservar esta franja"}
                               <span aria-hidden="true"> →</span>
                             </span>}
-                          </button>
+                          </button>}
                         </li>
                       ))}
                     </ul>
@@ -162,7 +191,8 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
               );
             })}
           </section>
-          {selection && (
+          {nextDateButton && <div className="slot-alternative">{nextDateButton}</div>}
+          {selection && !selection.unavailableReason && (
             <div className="catalog-card slot-selection">
               <div role="status">
               <p className="catalog-muted">Franja seleccionada</p>
@@ -195,15 +225,7 @@ export function SlotPicker({ calendar, attendees, data, error, loading, retry, s
             </p>}
           </div>
           {(data.nextAvailableDate || emptyAction) && <div className="empty-actions">
-            {data.nextAvailableDate && (
-              <button type="button" className="catalog-button" disabled={disabled} onClick={() => {
-                const date = data.nextAvailableDate!;
-                showWeek(monday(date), date);
-                rangeHeading.current?.focus();
-              }}>
-                Ver franjas del {shortDate.format(calendarDate(data.nextAvailableDate))}
-              </button>
-            )}
+            {nextDateButton}
             {emptyAction}
           </div>}
         </section>

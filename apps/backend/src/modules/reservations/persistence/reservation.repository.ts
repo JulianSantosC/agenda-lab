@@ -5,6 +5,7 @@ import type { PracticeAttendance, PracticeDecision } from "../../attendance/doma
 import { attendanceCapacity, groupAttendance, isPracticeReservation, practiceAttendanceProjection, practiceDecisionJoin,
   practiceDecisionProjection } from "../../attendance/persistence/practice-attendance-queries";
 import { approvalDeadline, approvalHoldActive, laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
+import { dailyReservationCount } from "./daily-reservation-count";
 import { slotStartsAt, waitlistFrom, waitingForSlot } from "../../waitlists/persistence/waitlist-queries";
 import { issueReservationCredential } from "./reservation-credentials";
 import { queueWaitlistRelease } from "../../waitlists/persistence/waitlist-releases";
@@ -29,6 +30,7 @@ export interface ReservationSummary extends ReservationInput {
   cancellationDeadline: Date;
   rescheduleDeadline: Date;
   reviews: ReviewType[];
+  requiresFollowUpReview?: boolean;
 }
 export interface ReservationReceipt extends Omit<ReservationSummary, "attendees" | "cancellationDeadline" | "rescheduleDeadline"> {
   id: string;
@@ -270,7 +272,8 @@ export class ReservationRepository {
   async slot(transaction: ReservationTransaction, schema: string, input: ReservationInput) {
     const { rows: [slot] } = await sql<{
       activityName: string; startsAt: Date; endsAt: Date; date: string; min: number; max: number;
-      requiresTraining: boolean; training: boolean; adminApproval: boolean;
+      requiresTraining: boolean; training: boolean; adminApproval: boolean; activityActive: boolean;
+      minBookingNoticeMinutes: number; maxBookingNoticeMinutes: number;
       instructorEndorsement: boolean; instructorId: string | null;
       cancellationNoticeMinutes: number; rescheduleNoticeMinutes: number;
     }>`
@@ -281,6 +284,8 @@ export class ReservationRepository {
         rule.cancellation_notice_minutes as "cancellationNoticeMinutes",
         rule.reschedule_notice_minutes as "rescheduleNoticeMinutes",
         rule.requires_training as "requiresTraining", activity.type = 'training' as training,
+        activity.is_active as "activityActive", rule.min_booking_notice_minutes as "minBookingNoticeMinutes",
+        rule.max_booking_notice_minutes as "maxBookingNoticeMinutes",
         rule.requires_admin_approval as "adminApproval",
         rule.requires_instructor_endorsement as "instructorEndorsement", instructor.id::text as "instructorId"
       from ${sql.table(`${schema}.time_slots`)} slot
@@ -319,19 +324,7 @@ export class ReservationRepository {
   async dailyCount(transaction: ReservationTransaction, schema: string, userId: string, date: string, now: Date,
     excludeId?: string, excludeWaitlistId?: string) {
     const { rows: [row] } = await sql<{ count: number }>`
-      select ((
-        select count(*) from ${sql.table(`${schema}.reservations`)} reservation
-        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
-        where reservation.user_id = ${userId} and slot.date = ${date}
-          and reservation.type <> 'teaching_practice'
-          and reservation.id is distinct from ${excludeId ?? null}::bigint
-          and (reservation.status in ('confirmed', 'in_progress', 'completed', 'no_show') or (${approvalHoldActive(schema, now)}))
-      ) + (
-        select count(distinct slot.id) from ${waitlistFrom(schema)}
-        where entry.student_id = ${userId} and slot.date = ${date} and ${slotStartsAt()} > ${now}
-          and ${waitingForSlot}
-          and entry.id is distinct from ${excludeWaitlistId ?? null}::bigint
-      ))::integer as count
+      select ${dailyReservationCount(schema, userId, date, now, excludeId, excludeWaitlistId)} as count
     `.execute(transaction);
     return row.count;
   }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Activity, type AvailableSlot, type WaitlistType, waitlistReasons } from "./catalog-api";
-import { Breadcrumbs, Tricolor } from "./catalog-parts";
+import { Breadcrumbs, FollowUpBookingNotice, Tricolor } from "./catalog-parts";
 import { formatDateTime, formatReservationDate, formatReservationTimeRange } from "./reservation-dates";
 
 type Review = "admin_approval" | "instructor_endorsement";
@@ -11,6 +11,7 @@ type Summary = {
   activityId: string; timeSlotId: string; attendees: number; activityName: string; laboratoryName: string;
   courseGroup?: string | null;
   startsAt: string; endsAt: string; cancellationDeadline: string; rescheduleDeadline: string; reviews: Review[];
+  requiresFollowUpReview?: boolean;
 };
 type Receipt = Summary & { reference: string; status: string; approvalExpiresAt: string | null; outcomeReason?: string | null };
 type Operation = { key: string; summary: Summary };
@@ -21,7 +22,7 @@ const reviewNames: Record<Review, string> = {
 };
 
 class ReservationError extends Error {
-  constructor(readonly status: number, message: string, readonly waitlistType?: WaitlistType) {
+  constructor(readonly status: number, message: string, readonly code?: string, readonly waitlistType?: WaitlistType) {
     super(message);
   }
 }
@@ -31,7 +32,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (response.ok) return response.json();
   const { message, code, waitlistType } = await response.json().catch(() => ({}));
   throw new ReservationError(response.status, Array.isArray(message) ? message.join(" ") :
-    typeof message === "string" ? message : "No pudimos consultar AgendaLab. Inténtelo de nuevo.",
+    typeof message === "string" ? message : "No pudimos consultar AgendaLab. Inténtelo de nuevo.", code,
     code === "waitlist_available" && Object.hasOwn(waitlistReasons, waitlistType) ? waitlistType : undefined);
 }
 
@@ -61,7 +62,7 @@ function Details({ summary }: {
 
 export function ReservationFlow({ activity, slot, initialAttendees, onBack, onActiveChange, onWaitlist }: {
   activity: Activity; slot?: AvailableSlot; initialAttendees: number;
-  onBack: (updatedAttendees?: number) => void; onActiveChange: (active: boolean) => void;
+  onBack: (updatedAttendees?: number, refresh?: boolean) => void; onActiveChange: (active: boolean) => void;
   onWaitlist: (slot: AvailableSlot, attendees: number) => void;
 }) {
   const endpoint = `/api/laboratories/${activity.laboratoryId}/reservations`;
@@ -71,6 +72,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
   const [course, setCourse] = useState("");
   const [courseError, setCourseError] = useState("");
   const [error, setError] = useState("");
+  const [bookingError, setBookingError] = useState<ReservationError>();
   const [attendeeError, setAttendeeError] = useState("");
   const [operation, setOperation] = useState<Operation>();
   const [receipt, setReceipt] = useState<Receipt>();
@@ -132,6 +134,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
     }
     inFlight.current = true;
     setError("");
+    setBookingError(undefined);
     setBusy(true);
     try {
       setSummary(await request<Summary>(`${endpoint}/evaluations`, post({
@@ -141,6 +144,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
       if (!groupBooking && failure instanceof ReservationError && failure.waitlistType) {
         onWaitlist({ ...slot, waitlistType: failure.waitlistType }, attendees);
       } else {
+        if (failure instanceof ReservationError) setBookingError(failure);
         setError(failure instanceof ReservationError ? failure.message : "No pudimos revisar la reserva. Inténtelo de nuevo.");
       }
     } finally {
@@ -153,6 +157,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
     if (inFlight.current) return;
     inFlight.current = true;
     setError("");
+    setBookingError(undefined);
     setBusy(true);
     setRecovered(false);
     setOperation(saved);
@@ -167,6 +172,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           const { timeSlotId: id, startsAt, endsAt, attendees } = saved.summary;
           onWaitlist({ id, startsAt, endsAt, availableAttendees: 0, waitlistType: failure.waitlistType }, attendees);
         } else {
+          setBookingError(failure);
           setError(failure.message);
         }
       } else {
@@ -197,6 +203,10 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
   if (!active) return null;
   const pending = receipt?.status === "pending_approval";
   const confirmed = receipt?.status === "confirmed";
+  const bookingErrorLink = bookingError?.code === "daily_reservation_limit" || bookingError?.code === "active_waitlist_entry"
+    ? { href: "/reservations", label: "Ir a Mis reservas" }
+    : bookingError?.code === "activity_inactive" || bookingError?.code === "training_required"
+      ? { href: "/catalog", label: "Ver otras actividades" } : undefined;
   const titles: Record<string, string> = {
     expired: "Solicitud cancelada por vencimiento", rejected: "Solicitud rechazada",
     cancelled_by_user: "Reserva cancelada", cancelled_by_lab: "Reserva cancelada",
@@ -211,6 +221,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
       </h1>
       <Tricolor />
       {error && <p className="reservation-error" role="alert">{error}</p>}
+      {bookingErrorLink && <Link className="catalog-button secondary" href={bookingErrorLink.href}>{bookingErrorLink.label}</Link>}
       {busy && <p role="status">{operation ? "Consultando el resultado de su solicitud…" : "Revisando la franja…"}</p>}
       {receipt ? (
         <article className="catalog-card reservation-receipt">
@@ -276,12 +287,16 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
             <button ref={trigger} className="catalog-button" type="submit" disabled={busy || activity.requiresTraining}>Confirmar reserva</button>
             <button className="catalog-button secondary" type="button" onClick={() => {
               const count = Number(draft);
+              const refresh = bookingError?.status === 409 || bookingError?.status === 404;
               setError(""); setAttendeeError("");
-              onBack(/^\d+$/.test(draft) && count >= activity.minAttendees && count <= activity.maxAttendees ? count : undefined);
+              setBookingError(undefined);
+              onBack(/^\d+$/.test(draft) && count >= activity.minAttendees && count <= activity.maxAttendees ? count : undefined, refresh);
             }}>Cambiar franja</button>
           </div>
         </form>
-      ) : <button className="catalog-button secondary" type="button" onClick={() => { setError(""); onBack(); }}>Volver a las franjas</button>}
+      ) : <button className="catalog-button secondary" type="button" onClick={() => {
+        setError(""); setBookingError(undefined); onBack(undefined, true);
+      }}>Volver a las franjas</button>}
       {summary && (
         <dialog ref={modal} className="reservation-dialog" aria-labelledby="confirm-reservation-title"
           onClose={() => { setSummary(undefined); trigger.current?.focus(); }}>
@@ -289,6 +304,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           <Details summary={summary} />
           <p>Cancelar sin incumplimiento hasta el {formatDateTime(summary.cancellationDeadline)}</p>
           {!groupBooking && <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>}
+          {summary.requiresFollowUpReview && <FollowUpBookingNotice />}
           {summary.reviews.length ? <ul>{summary.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul> :
             <p>Confirmación inmediata si la franja sigue disponible.</p>}
           <div className="reservation-actions">

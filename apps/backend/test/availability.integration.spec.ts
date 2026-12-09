@@ -75,7 +75,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
 
   beforeAll(async () => {
     const url = new URL(connectionString!);
-    const supported = ["/availability_fixture", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final", "/hu18_integration", "/hu18_final", "/hu19_integration"];
+    const supported = ["/availability_fixture", "/hu14_integration", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final", "/hu18_integration", "/hu18_final", "/hu19_integration"];
     if ((!supported.includes(url.pathname) && !/^\/(?:hu24_hu27|hu28)_integration(?:_\d+)?$/.test(url.pathname)) ||
         !["127.0.0.1", "localhost"].includes(url.hostname)) {
       throw new Error("Use an isolated local database for reservation integration tests.");
@@ -296,11 +296,29 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     `.execute(database.db);
     expect(await availability.list(query)).toEqual({ slots: [], nextAvailableDate: nextDate });
     expect(await availability.list(farQuery)).toEqual({ slots: [], nextAvailableDate: null });
+    expect(await availability.list({ ...query, studentId })).toMatchObject({
+      slots: [{ id: blockedSlotId, unavailableReason: "minimum_notice" }], nextAvailableDate: nextDate,
+    });
+    expect(await availability.list({ ...farQuery, studentId })).toMatchObject({
+      slots: [{ unavailableReason: "maximum_notice" }], nextAvailableDate: null,
+    });
+    const cookie = await sessionCookie(studentId);
+    await reserve(cookie, selectedActivityId, blockedSlotId).expect(409)
+      .expect(({ body }) => expect(body.code).toBe("minimum_notice"));
 
     await sql`
       update availability_fixture.activities set is_active = false where id = ${selectedActivityId}
     `.execute(database.db);
     expect(await availability.list(query)).toEqual({ slots: [], nextAvailableDate: null });
+    expect(await availability.list({ ...query, studentId })).toMatchObject({
+      slots: [], booking: { activityReason: "activity_inactive" },
+    });
+    await request(app.getHttpServer()).get(`/laboratories/${laboratoryId}/activities/${selectedActivityId}`)
+      .set("Cookie", cookie).expect(404).expect(({ body }) => {
+        expect(body).toEqual({ code: "activity_inactive", message: expect.stringContaining("inactiva") });
+      });
+    await reserve(cookie, selectedActivityId, blockedSlotId).expect(409)
+      .expect(({ body }) => expect(body.code).toBe("activity_inactive"));
   });
 
   function reserve(cookie: string, activityId: string, timeSlotId: string, key = randomUUID(), attendees = 2) {
@@ -476,6 +494,11 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     await sql`update availability_fixture.activity_rules set requires_training = true where id = ${otherRuleId}`.execute(database.db);
     await reserve(cookie, otherActivityId, slot).expect(409).expect(({ body }) => {
       expect(body.message).toMatch(/requiere una capacitación previa/);
+      expect(body.code).toBe("training_required");
+    });
+    expect(await availability.list({ laboratoryId, activityId: otherActivityId, studentId,
+      from: at(outOfWindowDate, "00:00"), to: at(outOfWindowDate, "23:00") })).toMatchObject({
+      slots: [], booking: { activityReason: "training_required" },
     });
   });
 
@@ -1223,6 +1246,64 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     expect(record).toEqual({ joins: 1, withdrawals: 1, reservations: 1 });
     await sql`update availability_fixture.reservations set status = 'cancelled_by_user' where id = ${blockingReservation}`.execute(database.db);
     await expect(reserve(second.cookie, activity.id, full).expect(409)).resolves.toMatchObject({ body: { code: "active_waitlist_entry" } });
+  });
+
+  it("explains capacity, daily usage and follow-up using only the authenticated student's booking context", async () => {
+    const owner = await addBookingAccount("hu14-owner", "Estudiante");
+    const other = await addBookingAccount("hu14-other", "Estudiante");
+    const teacher = await addBookingAccount("hu14-teacher", "Docente/Monitor");
+    const activity = await groupActivity("hu14-reasons", false, false);
+    const first = await createSlot(activity.rule, nextDate, "02:00", "03:00", 1);
+    const second = await createSlot(activity.rule, nextDate, "03:00", "04:00", 1);
+    const full = await createSlot(activity.rule, nextDate, "04:00", "05:00", 1);
+    const open = await createSlot(activity.rule, nextDate, "05:00", "06:00");
+    await createSlot(activity.rule, outOfWindowDate, "05:00", "06:00");
+    await createReservation(full, 2, "confirmed");
+    await reserve(owner.cookie, activity.id, first).expect(201);
+    const http = request(app.getHttpServer());
+    const root = `/laboratories/${laboratoryId}`;
+    const joins = await http.post(`${root}/waitlist-entries`).set("Cookie", owner.cookie)
+      .set("Origin", webOrigin).set("Idempotency-Key", randomUUID())
+      .send({ activityId: activity.id, timeSlotId: second, attendees: 1, type: "incomplete_minimum", acceptsOtherSlot: true }).expect(201);
+    await sql`insert into availability_fixture.follow_up_notes (user_id, remaining_requests) values (${owner.id}, 3)`
+      .execute(database.db);
+
+    const options = (cookie: string) => http.get(`${root}/availability`).set("Cookie", cookie).query({
+      activityId: activity.id, from: nextDate, to: outOfWindowDate, attendees: 2,
+      includeBookingReasons: "true", includeWaitlist: "true",
+    });
+    await options(teacher.cookie).expect(403);
+    await options(owner.cookie).expect(200).expect(({ body }) => {
+      expect(body.booking).toEqual({ activityReason: null, dailyLimit: 2, requiresFollowUpReview: true });
+      expect(body.nextAvailableDate).toBe(outOfWindowDate);
+      expect(body.slots).toHaveLength(4);
+      for (const slot of body.slots) expect(slot).toMatchObject({ unavailableReason: "daily_reservation_limit", waitlistType: null });
+    });
+    await options(other.cookie).expect(200).expect(({ body }) => {
+      expect(body.booking).toEqual({ activityReason: null, dailyLimit: 2, requiresFollowUpReview: false });
+      expect(body.slots.find((slot: { id: string }) => slot.id === full)).toMatchObject({ waitlistType: "availability" });
+      expect(body.slots.find((slot: { id: string }) => slot.id === open)).not.toHaveProperty("unavailableReason");
+    });
+    await reserve(owner.cookie, activity.id, open).expect(409)
+      .expect(({ body }) => expect(body.code).toBe("daily_reservation_limit"));
+    await http.post(`${root}/waitlist-entries/${joins.body.id}/withdrawals`).set("Cookie", owner.cookie)
+      .set("Origin", webOrigin).expect(200);
+    await http.post(`${root}/reservations/evaluations`).set("Cookie", owner.cookie).set("Origin", webOrigin)
+      .send({ activityId: activity.id, timeSlotId: open, attendees: 2 }).expect(200).expect(({ body }) => {
+        expect(body).toMatchObject({ reviews: ["admin_approval"], requiresFollowUpReview: true });
+        expect(body).not.toHaveProperty("followUpNoteId");
+      });
+    await reserve(owner.cookie, activity.id, open).expect(201)
+      .expect(({ body }) => expect(body.status).toBe("pending_approval"));
+    const { rows: reads } = await sql`
+      select action, entity_id, detail from availability_fixture.audit_logs
+      where user_id = ${owner.id} and action in ('availability.booking_context_read', 'follow_up.booking_context_read')
+      order by id
+    `.execute(database.db);
+    expect(reads).toEqual([
+      { action: "availability.booking_context_read", entity_id: activity.id, detail: { scope: "own" } },
+      { action: "follow_up.booking_context_read", entity_id: null, detail: { scope: "own" } },
+    ]);
   });
 
   it("counts training and legacy links once, protects mixed concurrent submissions, and expires at the selected start", async () => {

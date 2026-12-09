@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { type Activity, type Availability, type AvailableSlot, type WaitlistType, activitySummary } from "../../../catalog-api";
-import { Breadcrumbs, Tricolor } from "../../../catalog-parts";
+import { Breadcrumbs, FollowUpBookingNotice, TrainingBookingNotice, Tricolor } from "../../../catalog-parts";
 import { useCatalogData } from "../../../use-catalog-data";
 import { ReservationFlow } from "../../../reservation-flow";
 import { SlotPicker, useSlotWeek } from "../../../slot-picker";
@@ -29,6 +29,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
   function availabilityPath(count: number) {
     const query = new URLSearchParams({ activityId: activity.id, from: week, to: end, attendees: String(count) });
     if (allowWaitlist) query.set("includeWaitlist", "true");
+    if (!activity.bookingForGroup) query.set("includeBookingReasons", "true");
     return `laboratories/${activity.laboratoryId}/availability?${query}`;
   }
   const { data, error, loading, retry } = useCatalogData<Availability>(availabilityPath(attendees));
@@ -37,14 +38,16 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
   const options = draftCount === attendees ? data : preview.data;
   const belowMinimum = validDraft && draftCount < activity.minAttendees;
   const hasWaiting = options?.slots.some((slot) => slot.waitlistType);
-  const hasCapacity = options?.slots.some((slot) => !slot.waitlistType);
+  const hasCapacity = options?.slots.some((slot) => !slot.waitlistType && !slot.unavailableReason);
   const waitlistOnly = allowWaitlist && validDraft && (belowMinimum || Boolean(hasWaiting && !hasCapacity));
   const groupSize = draftCount === 1 ? "1 asistente" : `${draftCount} asistentes`;
   const availabilityNotice = !allowWaitlist || !validDraft ? undefined
-    : belowMinimum ? `El mínimo es de ${activity.minAttendees} asistentes. Con ${groupSize} puede entrar en lista de espera para completar el mínimo.`
+    : belowMinimum ? `El mínimo es de ${activity.minAttendees} asistentes. Consulte si hay franjas con lista de espera para completar el mínimo.`
     : waitlistOnly ? `Esta semana no hay cupo para ${groupSize}. Puede entrar en lista de espera o consultar otra semana.`
-    : hasWaiting ? `Algunas franjas tienen cupo para ${groupSize}. En las demás puede entrar en lista de espera.` : undefined;
+    : hasWaiting ? `Algunas franjas tienen cupo para ${groupSize}. Puede entrar en lista de espera en las franjas que ofrecen esa opción.` : undefined;
   const showResults = !allowWaitlist || (validDraft && draftCount === attendees);
+  const activityReason = data?.booking?.activityReason ??
+    (activity.requiresTraining && !activity.bookingForGroup ? "training_required" : null);
 
   function consult() {
     if (!validDraft) {
@@ -68,11 +71,18 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
     <>
     <div hidden={reservationActive || Boolean(waitlist)}>
       <Breadcrumbs activity={activity} availability />
-      <h1>Elija una franja</h1>
+      <h1>{activityReason ? activity.name : "Elija una franja"}</h1>
+      {activityReason ? <>
+        <Tricolor />
+        {activityReason === "training_required" ? <TrainingBookingNotice /> :
+          <p className="catalog-alert warning" role="status">Esta actividad está inactiva. Consulte otra actividad en el catálogo.</p>}
+        <Link className="catalog-button secondary" href="/catalog">Ver otras actividades</Link>
+      </> : <>
       <p className="catalog-muted">{activity.name} · {activitySummary(activity)}</p>
       <p className="catalog-muted">{allowWaitlist ? "Para reservar, su grupo debe alcanzar el mínimo y tener cupo para todos."
         : "Cada cupo es para una persona."}</p>
       <Tricolor />
+      {data?.booking?.requiresFollowUpReview && <FollowUpBookingNotice />}
       <form className={allowWaitlist ? "attendee-form student-slot-search" : "attendee-form"} noValidate onSubmit={(event) => {
         event.preventDefault();
         consult();
@@ -105,6 +115,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
         emptyHint={activity.bookingForGroup ? "Cambie el número de estudiantes o consulte otra semana."
           : "Por ahora no hay una próxima fecha habilitada para reservar."}
         emptyAction={<Link className="catalog-button secondary" href="/catalog">Volver al catálogo</Link>} />}
+      </>}
     </div>
     {waitlist && <WaitlistJoin activity={activity} {...waitlist} onBack={() => {
       setWaitlist(undefined);
@@ -113,10 +124,10 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
       requestAnimationFrame(() => rangeHeading.current?.focus());
     }} />}
     <ReservationFlow activity={activity} slot={reservationSlot} initialAttendees={attendees}
-      onWaitlist={openWaitlist} onActiveChange={setReservationActive} onBack={(updatedAttendees) => {
+      onWaitlist={openWaitlist} onActiveChange={setReservationActive} onBack={(updatedAttendees, refresh) => {
         setReservationSlot(undefined);
         setReservationActive(false);
-        if (activity.bookingForGroup) {
+        if (activity.bookingForGroup || refresh) {
           setSelectedSlot(undefined);
           if (updatedAttendees !== undefined) {
             setAttendees(updatedAttendees);
@@ -124,7 +135,8 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
           }
           retry();
         }
-        requestAnimationFrame(() => (slotTrigger.current?.isConnected ? slotTrigger.current : continueButton.current ?? rangeHeading.current)?.focus());
+        requestAnimationFrame(() => (refresh ? rangeHeading.current : slotTrigger.current?.isConnected
+          ? slotTrigger.current : continueButton.current ?? rangeHeading.current)?.focus());
       }} />
     </>
   );

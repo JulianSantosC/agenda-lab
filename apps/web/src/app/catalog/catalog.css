@@ -418,6 +418,8 @@
 .available-slot .slot-next-action { color: var(--brand); font-weight: 600; margin-top: 4px; }
 .available-slot .slot-next-action span { color: inherit; }
 .waitlist-slot .slot-next-action { color: var(--warning); }
+.unavailable-slot { border-inline-start: 4px solid var(--warning); }
+.slot-alternative { margin-block-start: 16px; }
 .empty-week { text-align: center; padding: clamp(20px, 4vw, 48px); }
 .empty-week p { margin-inline: auto; }
 .empty-icon { background: var(--info); border-radius: 50%; width: 72px; height: 72px; display: grid; place-items: center; margin: 0 auto 12px; }
