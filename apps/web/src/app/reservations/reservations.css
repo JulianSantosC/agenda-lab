@@ -181,3 +181,17 @@
 .own-waitlists .reservation-details dd { margin-inline-start: 0; }
 .practice-decision { margin-block-start: 8px; overflow-wrap: anywhere; }
 .practice-decision p { margin: 4px 0; }
+.reservation-qr {
+  width: min(34rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.reservation-qr img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin: 1rem auto;
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+}
+.practice-actions { justify-content: start; }

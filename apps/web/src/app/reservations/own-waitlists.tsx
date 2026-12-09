@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CatalogRequestError, mutateCatalogData, type WaitlistEntry, waitlistReasons, waitlistStates } from "../catalog/catalog-api";
 import { QueryFeedback } from "../catalog/catalog-parts";
 import { formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { reservationStatuses } from "./reservation-status";
 
 export function OwnWaitlists() {
   const { data, error, retry } = useCatalogData<WaitlistEntry[]>("me/waitlist-entries");
@@ -57,11 +59,16 @@ export function OwnWaitlists() {
     <h2 id="waitlist-entries" tabIndex={-1}>Listas de espera</h2>
     <p ref={feedback} role="status" tabIndex={-1} className={notice ? "cancellation-success" : "catalog-visually-hidden"}>{notice}</p>
     {data ? (data.length ? <ul className="own-reservation-list">
-      {data.map((entry) => <li key={`${entry.laboratoryId}-${entry.id}`}>
+      {data.map((entry) => {
+        const assignment = entry.assignment;
+        const status = assignment ? reservationStatuses.get(assignment.status) : undefined;
+        return <li key={`${entry.laboratoryId}-${entry.id}`}>
         <article className="catalog-card own-reservation">
           <header className="own-reservation-heading">
             <h3>{entry.activityName}</h3>
-            <span className={`badge reservation-status ${entry.status === "waiting" ? "warning" : "neutral"}`}>{waitlistStates[entry.status]}</span>
+            <span className={`badge reservation-status ${status?.tone ?? (entry.status === "waiting" ? "warning" : "neutral")}`}>
+              {status?.label ?? waitlistStates[entry.status]}
+            </span>
           </header>
           <p className="catalog-muted">{entry.laboratoryName}</p>
           <p className="reservation-slot"><time dateTime={entry.startsAt}>{formatReservationDate(entry.startsAt)}</time>
@@ -72,13 +79,21 @@ export function OwnWaitlists() {
             <div><dt>Asistentes</dt><dd>{entry.attendees ?? "Sin registro"}</dd></div>
             {entry.position !== null && <div><dt>Posición</dt><dd>{entry.position}</dd></div>}
           </dl>
+          {entry.outcomeReason && <p>{entry.outcomeReason}</p>}
+          {assignment && <>
+            {Date.parse(assignment.startsAt) !== Date.parse(entry.startsAt) && <p>Franja asignada: <time dateTime={assignment.startsAt}>
+              {formatReservationDate(assignment.startsAt)}</time> · {formatReservationTimeRange(assignment.startsAt, assignment.endsAt)}</p>}
+            <Link className="catalog-button secondary" href={`/reservations?laboratoryId=${entry.laboratoryId}&reservationId=${assignment.reservationId}`}>
+              Ver reserva<span className="catalog-visually-hidden"> de {entry.activityName}</span>
+            </Link>
+          </>}
           {entry.status === "waiting" && <button className="catalog-button secondary" type="button" onClick={(event) => {
             trigger.current = event.currentTarget;
             setWithdrawalError("");
             setSelected(entry);
           }}>Retirarme de la lista<span className="catalog-visually-hidden"> de {entry.activityName}</span></button>}
         </article>
-      </li>)}
+      </li>; })}
     </ul> : <div className="catalog-card empty-reservations"><p>No tiene solicitudes en listas de espera.</p></div>) :
       <QueryFeedback error={error} retry={retry}>Consultando sus listas de espera…</QueryFeedback>}
     {selected && <dialog ref={dialog} className="reservation-dialog" aria-labelledby="withdraw-waitlist-title" onClose={close}

@@ -75,6 +75,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     instructor_approved: ["Aval docente registrado", "Su docente o monitor dio el aval. Aún falta la aprobación del laboratorio."],
     instructor_rejected: ["Solicitud rechazada", "Su docente o monitor rechazó su solicitud de reserva."],
     reminder: ["Recordatorio de su reserva", "Le recordamos su próxima reserva. Si no puede asistir, cancélela a tiempo para no perder su cupo ni tener una inasistencia."],
+    waitlist_pending: ["Franja asignada desde la lista de espera", "Se asignó una franja a su solicitud. La reserva está pendiente de aprobación."],
   };
 
   const review = event in reviewLabels ? reviewLabels[event as keyof typeof reviewLabels] : undefined;
@@ -99,6 +100,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
   rows.push({ label: "Código de referencia", value: reservation.referenceCode });
 
   const notes: string[] = [];
+  if (payload.pendingReviews?.length) notes.push(`La reserva requiere ${payload.pendingReviews.join(" y ")}.`);
   if (rescheduling?.late) notes.push("La reprogramación fue tardía y cuenta como incumplimiento.");
   if (cancellation) {
     notes.push(cancellation.type === "late"

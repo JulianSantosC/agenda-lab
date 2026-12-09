@@ -20,6 +20,7 @@ const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
   instructor_approved: "pending_approval",
   instructor_rejected: "rejected",
   reminder: "confirmed",
+  waitlist_pending: "pending_approval",
 };
 
 const DEFAULT_CANCELLATION_NOTICE_MS = 24 * 60 * 60 * 1000;
@@ -30,6 +31,7 @@ export interface EnqueueReservationEmailInput {
   event: ReservationEmailEvent;
   includeCalendar?: boolean;
   reason?: string | null;
+  pendingReviews?: string[];
   cancellation?: ReservationEmailPayload["cancellation"];
   rescheduling?: Omit<NonNullable<ReservationEmailPayload["rescheduling"]>, "pending">;
 }
@@ -73,6 +75,7 @@ export class EnqueueReservationEmailUseCase {
         url: `${readAppBaseUrl()}/${snapshot.isGroup ? "practices" : "reservations"}?laboratoryId=${snapshot.laboratoryId}&reservationId=${input.reservationId}`,
       },
       reason: input.reason?.trim() || null,
+      pendingReviews: input.pendingReviews,
       includeCalendar: input.includeCalendar,
       cancellation: input.cancellation,
       rescheduling: input.rescheduling && { ...input.rescheduling, pending: snapshot.status === "pending_approval" },

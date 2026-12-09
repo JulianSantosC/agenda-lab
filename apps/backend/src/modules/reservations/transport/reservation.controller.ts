@@ -3,6 +3,7 @@ import {
   ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiParam, ApiProperty, ApiPropertyOptional, ApiTags, OmitType,
 } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
+import { toDataURL } from "qrcode";
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 import { databaseIdentifierPattern, isDatabaseIdentifier } from "../../../infrastructure/database/database-identifier";
 import { PracticeDecisionResponse } from "../../attendance/transport/practice-decision.response";
@@ -11,6 +12,12 @@ import {
 } from "../../identity/transport/student-access.guard";
 import { ReservationService } from "../domain/reservation.service";
 import { cancellationTypes, type CancellationType } from "../persistence/reservation.repository";
+
+class ReservationCredentialResponse {
+  @ApiProperty() image!: string;
+  @ApiProperty({ type: String, nullable: true }) reference!: string | null;
+  @ApiProperty({ type: String, format: "date-time" }) endsAt!: Date;
+}
 
 class ReservationBody {
   @ApiProperty({ example: "1" })
@@ -191,6 +198,15 @@ export class ReservationController {
   get(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string, @Req() request: InstitutionalRequest) {
     validateIds(laboratoryId, id);
     return this.reservations.get(laboratoryId, request.actor, { id });
+  }
+
+  @Get(":reservationId/qr-credential")
+  @UseGuards(InstitutionalAccessGuard)
+  @ApiOkResponse({ type: ReservationCredentialResponse })
+  async credential(@Param("laboratoryId") laboratoryId: string, @Param("reservationId") id: string, @Req() request: InstitutionalRequest) {
+    validateIds(laboratoryId, id);
+    const { token, reference, endsAt } = await this.reservations.credential(laboratoryId, id, request.actor.userId);
+    return { image: await toDataURL(token, { width: 280, margin: 4, errorCorrectionLevel: "M" }), reference, endsAt };
   }
 
   @Get(":reservationId/cancellations/preview")

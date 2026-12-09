@@ -32,6 +32,14 @@ class JoinWaitlistBody implements WaitlistInput {
   acceptsOtherSlot!: boolean;
 }
 
+class WaitlistAssignmentResponse {
+  @ApiProperty() reservationId!: string;
+  @ApiProperty() timeSlotId!: string;
+  @ApiProperty({ format: "date-time" }) startsAt!: string;
+  @ApiProperty({ format: "date-time" }) endsAt!: string;
+  @ApiProperty() status!: string;
+}
+
 class WaitlistResponse implements WaitlistEntry {
   @ApiProperty() id!: string;
   @ApiProperty() laboratoryId!: string;
@@ -44,9 +52,12 @@ class WaitlistResponse implements WaitlistEntry {
   @ApiProperty({ type: String, format: "date-time" }) endsAt!: Date;
   @ApiProperty({ type: String, format: "date-time" }) requestedAt!: Date;
   @ApiProperty({ enum: waitlistTypes }) type!: WaitlistType;
+  @ApiProperty({ enum: waitlistTypes }) requestedType!: WaitlistType;
   @ApiProperty() acceptsOtherSlot!: boolean;
   @ApiProperty({ enum: waitlistStatuses }) status!: WaitlistEntry["status"];
   @ApiProperty({ type: Number, minimum: 1, nullable: true }) position!: number | null;
+  @ApiProperty({ type: WaitlistAssignmentResponse, nullable: true }) assignment!: WaitlistEntry["assignment"];
+  @ApiProperty({ type: String, nullable: true }) outcomeReason!: string | null;
 }
 
 @ApiTags("Waitlists")

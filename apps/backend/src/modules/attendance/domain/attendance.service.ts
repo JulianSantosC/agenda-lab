@@ -42,7 +42,9 @@ export class AttendanceService {
       const { schema, reservation } = await this.lock(transaction, laboratoryId, id, actor, input);
       if (reservation.actualAttendees !== input.expectedActualAttendees) {
         const previous = await this.attendance.previousCapture(transaction, schema, id, actor.userId, input);
-        if (previous) return previous;
+        if (previous) {
+          return { ...previous, ...(reservation.waitlistGroupId && { groupAttendees: reservation.groupAttendees }) };
+        }
         this.checkCount(input, reservation.actualAttendees);
       }
 
@@ -57,14 +59,18 @@ export class AttendanceService {
         throw new BadRequestException("Ingrese un número mayor que el conteo registrado.");
       }
       await this.attendance.recordAttendance(transaction, schema, id, actor.userId, input, reservation.minimumAttendees, now);
-      return { actualAttendees: input.actualAttendees, minimumAttendees: reservation.minimumAttendees };
+      return { actualAttendees: input.actualAttendees, minimumAttendees: reservation.minimumAttendees,
+        ...(reservation.waitlistGroupId && {
+          groupAttendees: (reservation.groupAttendees ?? 0) - (reservation.actualAttendees ?? 0) + input.actualAttendees,
+        }) };
     });
   }
 
   decide(laboratoryId: string, id: string, actor: InstitutionalActor, input: PracticeDecisionInput) {
     return this.reservations.transaction(async (transaction) => {
       const { schema, reservation } = await this.lock(transaction, laboratoryId, id, actor, input);
-      const { practiceDecision, actualAttendees, minimumAttendees } = reservation;
+      const { practiceDecision, minimumAttendees } = reservation;
+      const actualAttendees = reservation.waitlistGroupId ? reservation.groupAttendees ?? null : reservation.actualAttendees;
       if (practiceDecision?.result === input.result && practiceDecision.reason === input.reason &&
         reservation.decidedBy === actor.userId && reservation.decisionActualAttendees === input.expectedActualAttendees &&
         reservation.decisionMinimumAttendees === input.expectedMinimumAttendees) return practiceDecision;
@@ -77,7 +83,8 @@ export class AttendanceService {
       if (minimumAttendees !== input.expectedMinimumAttendees) {
         throw new ConflictException("Cambió el mínimo de asistentes. Revíselo antes de decidir.");
       }
-      return this.attendance.recordDecision(transaction, schema, id, actor.userId, input, actualAttendees, minimumAttendees, now);
+      return this.attendance.recordDecision(transaction, schema, id, actor.userId, input, actualAttendees, minimumAttendees, now,
+        reservation.waitlistGroupId);
     });
   }
 

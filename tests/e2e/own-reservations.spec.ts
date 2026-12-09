@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { toDataURL } from "qrcode";
 
 const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
 const session = fixturePath
@@ -20,6 +21,42 @@ const upcoming = {
 };
 
 for (const width of [360, 1366]) {
+  test(`opens the QR from an allocated waitlist entry at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.clock.setFixedTime(new Date("2026-12-08T14:00:00Z"));
+    const allocated = { ...upcoming, revision: 0 };
+    const pending = { ...upcoming, id: "2", activityName: "Práctica por aprobar", status: "pending_approval" };
+    await page.route("**/api/me/reservations", (route) => route.fulfill({ json: { upcoming: [allocated, pending], past: [] } }));
+    await page.route("**/api/me/waitlist-entries", (route) => route.fulfill({ json: [{
+      id: "30", laboratoryId: allocated.laboratoryId, laboratoryName: allocated.laboratoryName, activityName: allocated.activityName,
+      startsAt: "2026-12-09T13:00:00.000Z", endsAt: "2026-12-09T14:00:00.000Z",
+      attendees: allocated.attendees, acceptsOtherSlot: true, type: "availability", status: "converted", position: null,
+      assignment: { reservationId: allocated.id, startsAt: allocated.startsAt, endsAt: allocated.endsAt, status: "confirmed" },
+    }] }));
+    const image = await toDataURL("fixture-entry-code");
+    await page.route("**/api/laboratories/1/reservations/1/qr-credential",
+      (route) => route.fulfill({ json: { image, reference: allocated.reference, endsAt: allocated.endsAt } }));
+    await page.goto("/reservations#waitlist-entries");
+    const waitlist = page.getByRole("region", { name: "Listas de espera" });
+    await expect(waitlist.getByText(/Franja asignada/)).toBeVisible();
+    await waitlist.getByRole("link", { name: "Ver reserva de Mecanizado de prueba" }).press("Enter");
+    await expect(page).toHaveURL(/laboratoryId=1&reservationId=1/);
+    await expect(page.getByRole("button", { name: /Ver código QR de Práctica por aprobar/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Alto contraste" }).click();
+    const trigger = page.getByRole("button", { name: "Ver código QR de Mecanizado de prueba" });
+    await trigger.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Código QR de ingreso" });
+    await expect(dialog.getByRole("img", { name: /Código QR de ingreso para su grupo/ })).toBeVisible();
+    await expect(dialog.getByText(allocated.reference)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Cerrar" })).toBeFocused();
+    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const screenshot = info.outputPath(`qr-ingreso-${width}.png`);
+    await page.screenshot({ path: screenshot });
+    await info.attach(`qr-ingreso-${width}`, { path: screenshot, contentType: "image/png" });
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+
   test(`reschedules an own reservation at ${width}px and recovers the committed result`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 800 });
     await page.clock.setFixedTime(new Date("2026-12-07T14:00:00Z"));

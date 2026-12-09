@@ -55,6 +55,9 @@ class AttendanceResponse {
 
   @ApiProperty()
   minimumAttendees!: number;
+
+  @ApiProperty({ type: Number, required: false })
+  groupAttendees?: number;
 }
 
 class NoShowBody extends AttendanceChangeBody {

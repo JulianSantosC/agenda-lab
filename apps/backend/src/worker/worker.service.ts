@@ -13,8 +13,11 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private connected?: boolean;
   private emailTimer?: NodeJS.Timeout;
+  private waitlistTimer?: NodeJS.Timeout;
   private deliveringEmails = false;
   private lastEmailError?: string;
+  private allocatingWaitlists = false;
+  private reconcileWaitlists = true;
 
   constructor(
     private readonly database: DatabaseService,
@@ -28,11 +31,14 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     void this.tick();
     this.timer = setInterval(() => void this.tick(), 30_000);
     this.emailTimer = setInterval(() => void this.deliverPendingEmails(), EMAIL_POLL_INTERVAL_MS);
+    void this.allocateWaitlists();
+    this.waitlistTimer = setInterval(() => void this.allocateWaitlists(), 5_000);
   }
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
     clearInterval(this.emailTimer);
+    clearInterval(this.waitlistTimer);
   }
 
   // HU-30: emails leave the outbox within seconds (CP-26: at most 60 s).
@@ -55,14 +61,22 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async allocateWaitlists() {
+    if (this.allocatingWaitlists) return;
+    this.allocatingWaitlists = true;
+    try {
+      await this.reservations.expirePending();
+      if (await this.waitlists.allocate(this.reconcileWaitlists)) this.reconcileWaitlists = false;
+    } catch (error) {
+      this.logger.warn(`Waitlist allocation failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      this.allocatingWaitlists = false;
+    }
+  }
+
   private async tick() {
     await this.checkDatabaseConnection();
     if (!this.connected) return;
-    try {
-      await this.reservations.expirePending();
-    } catch {
-      this.logger.warn("Pending reservations could not be expired.");
-    }
     try {
       await this.waitlists.expire();
     } catch {

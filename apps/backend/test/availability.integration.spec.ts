@@ -7,10 +7,12 @@ import request from "supertest";
 import { DatabaseService } from "../src/infrastructure/database/database.service";
 import { CatalogModule } from "../src/modules/catalog/catalog.module";
 import { AvailabilityService } from "../src/modules/scheduling/domain/availability.service";
+import { AttendanceModule } from "../src/modules/attendance/attendance.module";
 import { SchedulingModule } from "../src/modules/scheduling/scheduling.module";
 import { ReservationsModule } from "../src/modules/reservations/reservations.module";
 import { ReservationService } from "../src/modules/reservations/domain/reservation.service";
 import { ReservationRepository } from "../src/modules/reservations/persistence/reservation.repository";
+import { findEntryReservation, issueReservationCredential } from "../src/modules/reservations/persistence/reservation-credentials";
 import { ReviewsModule } from "../src/modules/reviews/reviews.module";
 import { EnqueueReservationEmailUseCase } from "../src/modules/notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import { renderReservationEmail } from "../src/modules/notifications/domain/reservation-email-renderer";
@@ -74,7 +76,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
   beforeAll(async () => {
     const url = new URL(connectionString!);
     const supported = ["/availability_fixture", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final", "/hu18_integration", "/hu18_final", "/hu19_integration"];
-    if ((!supported.includes(url.pathname) && !/^\/hu24_hu27_integration(?:_\d+)?$/.test(url.pathname)) ||
+    if ((!supported.includes(url.pathname) && !/^\/(?:hu24_hu27|hu28)_integration(?:_\d+)?$/.test(url.pathname)) ||
         !["127.0.0.1", "localhost"].includes(url.hostname)) {
       throw new Error("Use an isolated local database for reservation integration tests.");
     }
@@ -88,7 +90,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
     const previousOrigins = process.env.ALLOWED_ORIGINS;
     process.env.ALLOWED_ORIGINS = webOrigin;
-    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule, ReservationsModule, ReviewsModule, WaitlistsModule] })
+    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule, ReservationsModule, ReviewsModule, WaitlistsModule, AttendanceModule] })
       .overrideProvider(DatabaseService).useValue(database).compile().finally(() => {
         if (previousOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
         else process.env.ALLOWED_ORIGINS = previousOrigins;
@@ -482,7 +484,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     const http = request(app.getHttpServer());
     const secondSchema = "own_reservations_fixture";
     await sql`create schema ${sql.id(secondSchema)}`.execute(database.db);
-    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs", "notifications", "email_outbox", "waitlist_entries", "practice_decisions"]) {
+    for (const table of ["activities", "activity_rules", "time_slots", "reservations", "requests", "audit_logs", "notifications", "email_outbox", "waitlist_entries", "waitlist_releases", "practice_decisions"]) {
       await sql`
         create table ${sql.table(`${secondSchema}.${table}`)}
         (like ${sql.table(`availability_fixture.${table}`)} including all)
@@ -1278,6 +1280,199 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("prioritizes the oldest fitting waitlist request through concurrent allocation, retries and rollback", async () => {
+    const first = await addBookingAccount("hu28-first", "Estudiante");
+    const second = await addBookingAccount("hu28-second", "Estudiante");
+    const direct = await addBookingAccount("hu28-direct", "Estudiante");
+    const activity = await groupActivity("hu28-release", false, false);
+    const slot = await createSlot(activity.rule, nextDate, "00:00", "01:00", 1);
+    const blocker = await createReservation(slot, 2, "confirmed");
+    const http = request(app.getHttpServer());
+    const root = `/laboratories/${laboratoryId}`;
+    const admin = await sessionCookie(userId);
+    const ownerEntries = (cookie: string) => http.get("/me/waitlist-entries").set("Cookie", cookie).expect(200);
+    for (const { cookie } of [first, second]) {
+      await http.post(`${root}/waitlist-entries`).set("Cookie", cookie).set("Origin", webOrigin)
+        .set("Idempotency-Key", randomUUID()).send({
+          activityId: activity.id, timeSlotId: slot, attendees: 2, type: "availability", acceptsOtherSlot: false,
+        }).expect(201);
+    }
+    const cancel = () => http.post(`${root}/reservations/${blocker}/administrative-cancellations`)
+      .set("Cookie", admin).set("Origin", webOrigin).send({ expectedRevision: 0, reason: "Franja liberada para la prueba." }).expect(200);
+    await Promise.all([cancel(), cancel()]);
+    await reserve(direct.cookie, activity.id, slot).expect(409).expect(({ body }) => {
+      expect(body.code).toBe("waitlist_allocation_pending");
+    });
+    const waitlists = app.get(WaitlistService);
+    const failedEmail = jest.spyOn(app.get(EnqueueReservationEmailUseCase), "execute").mockRejectedValueOnce(new Error("Fixture outbox failure"));
+    try { await expect(waitlists.allocate()).rejects.toThrow("Fixture outbox failure"); } finally { failedEmail.mockRestore(); }
+    await ownerEntries(first.cookie).expect(({ body }) => expect(body[0]).toMatchObject({ status: "waiting", position: 1, assignment: null }));
+    await Promise.all([waitlists.allocate(), waitlists.allocate(), reserve(direct.cookie, activity.id, slot).expect(409)]);
+    const { body: [accepted] } = await ownerEntries(first.cookie);
+    expect(accepted).toMatchObject({ status: "converted", assignment: { status: "confirmed", timeSlotId: slot } });
+    await ownerEntries(second.cookie).expect(({ body }) => expect(body[0]).toMatchObject({ status: "waiting", position: 1, assignment: null }));
+    const { rows: [result] } = await sql`
+      select (select count(*)::int from availability_fixture.email_outbox where reservation_id = ${accepted.assignment.reservationId}) as emails,
+        (select count(*)::int from availability_fixture.audit_logs where entity_id = ${accepted.id} and action = 'waitlist.converted') as conversions,
+        (select count(*)::int from availability_fixture.reservations where time_slot_id = ${slot} and status = 'confirmed') as active
+    `.execute(database.db);
+    expect(result).toEqual({ emails: 1, conversions: 1, active: 1 });
+    const repository = app.get(ReservationRepository);
+    await expect(repository.transaction(async (transaction) => repository.dailyCount(
+      transaction, "availability_fixture", first.id, nextDate, await repository.clock(transaction),
+    ))).resolves.toBe(1);
+  });
+
+  it("transfers a request to minimum grouping and preserves independent reviews and credentials", async () => {
+    const first = await addBookingAccount("hu28-group-first", "Estudiante");
+    const second = await addBookingAccount("hu28-group-second", "Estudiante");
+    const third = await addBookingAccount("hu28-group-third", "Estudiante");
+    const teacher = await addBookingAccount("hu28-group-teacher", "Docente/Monitor");
+    const activity = await groupActivity("hu28-group", true, true);
+    await sql`update availability_fixture.activity_rules set instructor_id = ${teacher.id}, min_participants = 3
+      where id = ${activity.rule}`.execute(database.db);
+    const slot = await createSlot(activity.rule, nextDate, "10:00", "11:00", 1);
+    const blocker = await createReservation(slot, 2, "confirmed");
+    const root = `/laboratories/${laboratoryId}`;
+    const http = request(app.getHttpServer());
+    const admin = await sessionCookie(userId);
+    const join = (cookie: string, type: string, key: string) => http.post(`${root}/waitlist-entries`)
+      .set("Cookie", cookie).set("Origin", webOrigin).set("Idempotency-Key", key)
+      .send({ activityId: activity.id, timeSlotId: slot, attendees: 1, type, acceptsOtherSlot: false });
+    const key = randomUUID();
+    const { body: original } = await join(first.cookie, "availability", key).expect(201);
+    await http.post(`${root}/reservations/${blocker}/administrative-cancellations`)
+      .set("Cookie", admin).set("Origin", webOrigin).send({ expectedRevision: 0, reason: "Franja liberada para agrupar." }).expect(200);
+    const waitlists = app.get(WaitlistService);
+    await waitlists.allocate();
+    await join(first.cookie, "availability", key).expect(200).expect(({ body }) => {
+      expect(body).toMatchObject({ id: original.id, requestedAt: original.requestedAt, position: 1,
+        type: "incomplete_minimum", requestedType: "availability" });
+    });
+    await join(second.cookie, "incomplete_minimum", randomUUID()).expect(201);
+    await join(third.cookie, "incomplete_minimum", randomUUID()).expect(201);
+    await Promise.all([waitlists.allocate(), waitlists.allocate()]);
+    const { rows } = await sql<{ id: string; userId: string; groupId: string; status: string; hash: string | null }>`
+      select id::text, user_id::text as "userId", waitlist_group_id::text as "groupId", status, qr_code_hash as hash
+      from availability_fixture.reservations where time_slot_id = ${slot} and status = 'pending_approval'
+      order by id`.execute(database.db);
+    expect(rows).toHaveLength(3);
+    expect(rows.map(({ userId, hash }) => [userId, hash])).toEqual([[first.id, null], [second.id, null], [third.id, null]]);
+    expect(rows[0].groupId).toBeTruthy();
+    expect(rows[1].groupId).toBe(rows[0].groupId);
+    const qr = (id: string, cookie: string) => http.get(`${root}/reservations/${id}/qr-credential`).set("Cookie", cookie);
+    await qr(rows[0].id, first.cookie).expect(409);
+    const { rows: reviews } = await sql<{ id: string; type: string; reservationId: string }>`
+      select id::text, type, reservation_id::text as "reservationId"
+      from availability_fixture.requests where reservation_id in (${rows[0].id}, ${rows[1].id}, ${rows[2].id})`.execute(database.db);
+    const decide = (reservationId: string, type: string, cookie: string, decision = "approve") => {
+      const review = reviews.find((row) => row.reservationId === reservationId && row.type === type)!;
+      return http.post(`${root}/reviews/${review.id}/decisions`).set("Cookie", cookie).set("Origin", webOrigin)
+        .send(decision === "approve" ? { decision } : { decision, reason: "Aval no concedido." });
+    };
+    await decide(rows[0].id, "admin_approval", admin).expect(200);
+    await qr(rows[0].id, first.cookie).expect(409);
+    await decide(rows[0].id, "instructor_endorsement", teacher.cookie).expect(200);
+    await decide(rows[1].id, "instructor_endorsement", teacher.cookie).expect(200);
+    await decide(rows[1].id, "admin_approval", admin).expect(200);
+    await decide(rows[2].id, "instructor_endorsement", teacher.cookie, "reject").expect(200);
+    await qr(rows[0].id, second.cookie).expect(404);
+    await qr(rows[2].id, third.cookie).expect(409);
+    const { body: firstQr } = await qr(rows[0].id, first.cookie).expect("Cache-Control", "private, no-store").expect(200).expect(({ body }) => {
+      expect(body.image).toMatch(/^data:image\/png;base64,/);
+    });
+    const { body: secondQr } = await qr(rows[1].id, second.cookie).expect(200);
+    expect(secondQr.image).not.toBe(firstQr.image);
+    const clock = jest.spyOn(app.get(ReservationRepository), "clock").mockResolvedValue(at(nextDate, "10:05"));
+    try {
+      const practice = `${root}/reservations/${rows[0].id}`;
+      await http.post(`${practice}/attendance`).set("Cookie", admin).set("Origin", webOrigin)
+        .send({ expectedRevision: 0, expectedActualAttendees: null, actualAttendees: 1 })
+        .expect(200, { actualAttendees: 1, minimumAttendees: 3, groupAttendees: 1 });
+      await http.post(`${practice}/practice-decisions`).set("Cookie", admin).set("Origin", webOrigin)
+        .send({ expectedRevision: 0, expectedActualAttendees: 1, expectedMinimumAttendees: 3,
+          result: "proceed", reason: "El laboratorio autoriza la práctica con el mínimo incompleto." }).expect(200);
+      const laterArrival = () => http.post(`${root}/reservations/${rows[1].id}/attendance`).set("Cookie", admin).set("Origin", webOrigin)
+        .send({ expectedRevision: 0, expectedActualAttendees: null, actualAttendees: 1 })
+        .expect(200, { actualAttendees: 1, minimumAttendees: 3, groupAttendees: 2 });
+      await laterArrival();
+      await laterArrival();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("allocates a rescheduling release only to the flexible applicant and reuses its legacy reservation", async () => {
+    const strict = await addBookingAccount("hu28-strict-slot", "Estudiante");
+    const flexible = await addBookingAccount("hu28-flexible-slot", "Estudiante");
+    const moving = await addBookingAccount("hu28-moving-origin", "Estudiante");
+    const activity = await groupActivity("hu28-alternative", false, false);
+    const preferred = await createSlot(activity.rule, nextDate, "14:00", "15:00", 1);
+    const alternate = await createSlot(activity.rule, nextDate, "15:00", "16:00", 1);
+    const destination = await createSlot(activity.rule, nextDate, "17:00", "18:00", 1);
+    await createReservation(preferred, 2, "confirmed");
+    const { body: source } = await reserve(moving.cookie, activity.id, alternate).expect(201);
+    const http = request(app.getHttpServer());
+    const root = `/laboratories/${laboratoryId}`;
+    await http.post(`${root}/waitlist-entries`).set("Cookie", strict.cookie).set("Origin", webOrigin)
+      .set("Idempotency-Key", randomUUID()).send({
+        activityId: activity.id, timeSlotId: preferred, attendees: 2, type: "availability", acceptsOtherSlot: false,
+      }).expect(201);
+    const { rows: [legacy] } = await sql<{ id: string }>`
+      with booking as (
+        insert into availability_fixture.reservations (user_id, time_slot_id, registered_attendees, status)
+        values (${flexible.id}, ${preferred}, 2, 'pending_spot_availability') returning id
+      )
+      insert into availability_fixture.waitlist_entries (student_id, reservation_id, type, accepts_other_slot)
+      select ${flexible.id}, id, 'availability', true from booking returning reservation_id::text as id
+    `.execute(database.db);
+    const moves = `${root}/reservations/${source.id}/reschedulings`;
+    const { body: preview } = await http.post(`${moves}/preview`).set("Cookie", moving.cookie).set("Origin", webOrigin)
+      .send({ timeSlotId: destination }).expect(200);
+    await http.post(moves).set("Cookie", moving.cookie).set("Origin", webOrigin).set("Idempotency-Key", randomUUID())
+      .send({ timeSlotId: destination, previewToken: preview.previewToken }).expect(200);
+    await app.get(WaitlistService).allocate();
+    await http.get("/me/waitlist-entries").set("Cookie", strict.cookie).expect(200).expect(({ body }) => {
+      expect(body[0]).toMatchObject({ status: "waiting", timeSlotId: preferred, position: 1 });
+    });
+    await http.get("/me/waitlist-entries").set("Cookie", flexible.cookie).expect(200).expect(({ body }) => {
+      expect(body[0]).toMatchObject({ status: "converted", timeSlotId: preferred,
+        assignment: { timeSlotId: alternate, reservationId: legacy.id, status: "confirmed" } });
+    });
+  });
+
+  it("scopes QR validity to the reservation revision, laboratory and active time window", async () => {
+    const owner = await addBookingAccount("hu35-owner", "Estudiante");
+    const activity = await groupActivity("hu35-revision", false, false);
+    const from = await createSlot(activity.rule, nextDate, "21:00", "22:00");
+    const to = await createSlot(activity.rule, nextDate, "22:00", "23:00");
+    const repository = app.get(ReservationRepository);
+    const http = request(app.getHttpServer());
+    const { body: original } = await reserve(owner.cookie, activity.id, from).expect(201);
+    const root = `/laboratories/${laboratoryId}/reservations/${original.id}`;
+    const token = (revision: number) => repository.transaction((transaction) =>
+      issueReservationCredential(transaction, "availability_fixture", original.id, revision));
+    const check = (value: string, time: string, schema = "availability_fixture") => repository.transaction((transaction) =>
+      findEntryReservation(transaction, schema, value, at(nextDate, time)));
+    const initialToken = await token(0);
+    await expect(check(initialToken, "20:59")).resolves.toBeUndefined();
+    await expect(check(initialToken, "21:00")).resolves.toEqual({ id: original.id, revision: 0 });
+    await expect(check(initialToken, "21:00", "own_reservations_fixture")).resolves.toBeUndefined();
+    await expect(check(initialToken, "22:00")).resolves.toBeUndefined();
+    const { body: preview } = await http.post(`${root}/reschedulings/preview`).set("Origin", webOrigin).set("Cookie", owner.cookie)
+      .send({ timeSlotId: to }).expect(200);
+    await http.post(`${root}/reschedulings`).set("Origin", webOrigin).set("Cookie", owner.cookie).set("Idempotency-Key", randomUUID())
+      .send({ timeSlotId: to, previewToken: preview.previewToken }).expect(200);
+    const revised = await token(1);
+    expect(revised).not.toBe(initialToken);
+    await expect(check(initialToken, "22:00")).resolves.toBeUndefined();
+    await expect(check(revised, "22:00")).resolves.toEqual({ id: original.id, revision: 1 });
+    const { body: cancellation } = await http.get(`${root}/cancellations/preview`).set("Cookie", owner.cookie).expect(200);
+    await http.post(`${root}/cancellations`).set("Origin", webOrigin).set("Cookie", owner.cookie)
+      .send({ expectedRevision: 1, expectedCancellationType: cancellation.cancellationType }).expect(200);
+    await expect(check(revised, "22:00")).resolves.toBeUndefined();
   });
 
   it("keeps same-day moves available after lowering the limit and checks active waits on the destination date", async () => {

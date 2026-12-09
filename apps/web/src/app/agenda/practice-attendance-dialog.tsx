@@ -8,6 +8,7 @@ export interface AgendaAttendance {
   actualAttendees: number | null;
   minimumAttendees: number;
   maximumAttendees: number;
+  groupAttendees?: number | null;
   canRecordAttendance: boolean;
   canDecidePractice: boolean;
   closedWithoutDecision: boolean;
@@ -31,7 +32,8 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
   onSuccess: (message: string) => void;
   onConflict: (message: string) => void;
 }) {
-  const { actualAttendees, minimumAttendees, maximumAttendees } = reservation.attendance;
+  const { actualAttendees, minimumAttendees, maximumAttendees, groupAttendees } = reservation.attendance;
+  const minimumCount = groupAttendees === undefined ? actualAttendees : groupAttendees;
   const deciding = kind === "decision";
   const title = deciding ? "Decidir si se realiza la práctica" : actualAttendees === null ? "Registrar asistencia" : "Actualizar asistencia";
   const dialog = useRef<HTMLDialogElement>(null);
@@ -88,14 +90,14 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          expectedRevision: reservation.revision, expectedActualAttendees: actualAttendees,
+          expectedRevision: reservation.revision, expectedActualAttendees: deciding ? minimumCount : actualAttendees,
           ...(deciding ? { result, reason: reason.trim(), expectedMinimumAttendees: minimumAttendees } : { actualAttendees: actual }),
         }),
       });
       const saved = await response.json();
       if (response.ok && (deciding ? saved.result === result : saved.actualAttendees === actual)) {
         dialog.current?.close();
-        const belowMinimum = actual < saved.minimumAttendees;
+        const belowMinimum = (saved.groupAttendees ?? actual) < saved.minimumAttendees;
         onSuccess(result ? `Decisión guardada. ${practiceDecisionLabels[result]}.` : belowMinimum
           ? "Asistencia registrada manualmente. El conteo está por debajo del mínimo de la actividad."
           : "Asistencia registrada manualmente.");
@@ -125,7 +127,9 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
       <h2 id="practice-attendance-title" ref={heading} tabIndex={-1}>{title}</h2>
       <p>{reservation.activityName} · {reservation.responsibleName}</p>
       <p>{formatReservationDate(reservation.startsAt)} · {formatReservationTimeRange(reservation.startsAt, reservation.endsAt)}</p>
-      {deciding && <p className="reservation-notice deadline-notice">Asistentes registrados: {actualAttendees}. Mínimo de la actividad: {minimumAttendees}.</p>}
+      {deciding && <p className="reservation-notice deadline-notice">
+        {groupAttendees === undefined ? "Asistentes registrados" : "Asistentes registrados en la agrupación"}: {minimumCount}. Mínimo de la actividad: {minimumAttendees}.
+      </p>}
       <form noValidate aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         {deciding ? (
           <>

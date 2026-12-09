@@ -73,7 +73,10 @@ export default function NotificationsPage() {
             <time dateTime={notice.createdAt}>{formatDateTime(notice.createdAt)}</time>
             {!read && <span className="badge">Sin leer</span>}
             <p>{read ? notice.message : <strong>{notice.message}</strong>}</p>
-            {notice.reservationId && <Link href={`/reservations?laboratoryId=${notice.laboratoryId}&reservationId=${notice.reservationId}`}>Ver en Mis reservas</Link>}
+            {notice.reservationId && <Link
+              href={`/${notice.isGroup ? "practices" : "reservations"}?laboratoryId=${notice.laboratoryId}&reservationId=${notice.reservationId}`}>
+              {notice.isGroup ? "Ver en Mis prácticas" : "Ver en Mis reservas"}
+            </Link>}
             {!read && <button type="button" className="catalog-button secondary" disabled={markingId === notice.id}
               onClick={() => void markAsRead(notice.id)}>Marcar como leída</button>}
           </li>
