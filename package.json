@@ -5,7 +5,9 @@
     "node": "^22.12.0 || ^24.0.0",
     "npm": ">=10"
   },
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "build": "npm run build --workspaces",
     "dev:web": "npm run dev --workspace @agendalab/web",
@@ -16,7 +18,7 @@
     "start:worker": "npm run start:worker --workspace @agendalab/backend",
     "test": "npm run test --workspace @agendalab/backend",
     "test:e2e": "playwright test",
-    "verificar:sisinfo": "node tools/sisinfo.mjs verificar"
+    "verify:sisinfo": "node tools/sisinfo.mjs verify"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -28,5 +30,8 @@
     "test-exclude": {
       "minimatch": "^11.0.9"
     }
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.3"
   }
 }

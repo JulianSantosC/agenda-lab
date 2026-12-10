@@ -1,8 +1,10 @@
-export default function HomePage() {
-  return (
-    <main>
-      <h1>AgendaLab</h1>
-      <p>Gestión de reservas y asistencia a actividades de laboratorio.</p>
-    </main>
-  );
+import { SignIn } from "./sign-in/sign-in";
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  const { error } = await searchParams;
+  return <SignIn key={typeof error === "string" ? error : undefined} error={error} />;
 }

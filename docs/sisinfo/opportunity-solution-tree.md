@@ -87,6 +87,6 @@ El OST muestra que las funcionalidades principales de AgendaLab no se plantean d
 
 ## Adjuntos de la página
 
-- [image-20261015-030715.png](adjuntos/14024715.png)
-- [image-20261015-031848.png](adjuntos/13959179.png)
-- [image-20261015-031855.png](adjuntos/14155793.png)
+- [image-20261015-030715.png](attachments/14024715.png)
+- [image-20261015-031848.png](attachments/13959179.png)
+- [image-20261015-031855.png](attachments/14155793.png)

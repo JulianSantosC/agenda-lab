@@ -1,0 +1,113 @@
+import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { ApiCookieAuth, ApiOkResponse, ApiProperty, ApiTags } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import { Equals, IsIn, IsInt, IsString, Length, Max, Min, ValidateIf } from "class-validator";
+import { InstitutionalAccessGuard, type InstitutionalRequest } from "../../identity/transport/student-access.guard";
+import { validateIds } from "../../reservations/transport/reservation.controller";
+import { AttendanceService } from "../domain/attendance.service";
+import { type AttendanceCapture, type AttendanceChange, type PracticeDecisionInput,
+  type PracticeDecisionResult, practiceDecisionResults } from "../domain/practice-attendance";
+import { PracticeDecisionResponse } from "./practice-decision.response";
+
+class AttendanceChangeBody implements AttendanceChange {
+  @ApiProperty({ minimum: 0 })
+  @IsInt({ message: "La revisión de la reserva debe ser un número entero." })
+  @Min(0, { message: "La revisión de la reserva no es válida." })
+  expectedRevision!: number;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 0, maximum: 32767 })
+  @ValidateIf((body: AttendanceChange) => body.expectedActualAttendees !== null)
+  @IsInt({ message: "El conteo anterior debe ser un número entero." })
+  @Min(0, { message: "El conteo anterior no es válido." })
+  @Max(32767, { message: "El conteo anterior no es válido." })
+  expectedActualAttendees!: number | null;
+}
+
+class AttendanceBody extends AttendanceChangeBody implements AttendanceCapture {
+  @ApiProperty({ minimum: 0, maximum: 32767 })
+  @IsInt({ message: "Ingrese un número entero de asistentes." })
+  @Min(0, { message: "Ingrese cero o más asistentes." })
+  @Max(32767, { message: "Ingrese una cantidad de asistentes válida." })
+  actualAttendees!: number;
+}
+
+class PracticeDecisionBody extends AttendanceChangeBody implements PracticeDecisionInput {
+  @ApiProperty({ minimum: 1, maximum: 32767 })
+  @IsInt({ message: "El mínimo de asistentes debe ser un número entero." })
+  @Min(1, { message: "El mínimo de asistentes no es válido." })
+  @Max(32767, { message: "El mínimo de asistentes no es válido." })
+  expectedMinimumAttendees!: number;
+
+  @ApiProperty({ enum: practiceDecisionResults })
+  @IsIn(practiceDecisionResults, { message: "Seleccione si la práctica se realiza." })
+  result!: PracticeDecisionResult;
+
+  @ApiProperty({ minLength: 1, maxLength: 500 })
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @IsString({ message: "Escriba el motivo de la decisión." })
+  @Length(1, 500, { message: "Escriba un motivo de decisión de hasta 500 caracteres." })
+  reason!: string;
+}
+
+class AttendanceResponse {
+  @ApiProperty()
+  actualAttendees!: number;
+
+  @ApiProperty()
+  minimumAttendees!: number;
+
+  @ApiProperty({ type: Number, required: false })
+  groupAttendees?: number;
+}
+
+class NoShowBody extends AttendanceChangeBody {
+  @ApiProperty({ type: Boolean, enum: [true] })
+  @Equals(true, { message: "Confirme que verificó los registros de asistencia y el respaldo manual." })
+  attendanceChecked!: true;
+}
+
+class NoShowResponse {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty({ enum: ["no_show"] })
+  status!: "no_show";
+
+  @ApiProperty({ type: String, format: "date-time" })
+  confirmedAt!: Date;
+}
+
+@ApiTags("Attendance")
+@ApiCookieAuth()
+@UseGuards(InstitutionalAccessGuard)
+@Controller("laboratories/:laboratoryId/reservations/:reservationId")
+export class AttendanceController {
+  constructor(private readonly attendance: AttendanceService) {}
+
+  @Post("attendance")
+  @HttpCode(200)
+  @ApiOkResponse({ type: AttendanceResponse })
+  capture(@Param("laboratoryId") lab: string, @Param("reservationId") id: string, @Body() body: AttendanceBody,
+    @Req() request: InstitutionalRequest) {
+    validateIds(lab, id);
+    return this.attendance.capture(lab, id, request.actor, body);
+  }
+
+  @Post("practice-decisions")
+  @HttpCode(200)
+  @ApiOkResponse({ type: PracticeDecisionResponse })
+  decide(@Param("laboratoryId") lab: string, @Param("reservationId") id: string, @Body() body: PracticeDecisionBody,
+    @Req() request: InstitutionalRequest) {
+    validateIds(lab, id);
+    return this.attendance.decide(lab, id, request.actor, body);
+  }
+
+  @Post("no-show-confirmations")
+  @HttpCode(200)
+  @ApiOkResponse({ type: NoShowResponse })
+  confirmNoShow(@Param("laboratoryId") lab: string, @Param("reservationId") id: string, @Body() body: NoShowBody,
+    @Req() request: InstitutionalRequest) {
+    validateIds(lab, id);
+    return this.attendance.confirmNoShow(lab, id, request.actor, body);
+  }
+}

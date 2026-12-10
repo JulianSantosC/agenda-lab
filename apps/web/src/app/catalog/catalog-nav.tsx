@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AdminNavigation } from "./admin-navigation";
+import { useCatalogData } from "./use-catalog-data";
+
+export function CatalogNav({ admin = false, instructor = false, laboratoryName }: { admin?: boolean; instructor?: boolean; laboratoryName?: string }) {
+  const pathname = usePathname();
+  const { data: profile } = useCatalogData<{ role?: string }>(admin || instructor ? null : "auth/me");
+  const groups = instructor || profile?.role === "instructor";
+  const ownReservations = groups ? "/practices" : "/reservations";
+  return (
+    admin ? <AdminNavigation pathname={pathname} laboratoryName={laboratoryName} /> : <nav className="catalog-nav" aria-label={groups ? "Navegación de docente o monitor" : "Navegación de estudiante"}>
+      <Link href="/catalog" aria-current={pathname === "/catalog" || pathname.startsWith("/catalog/") ? "page" : undefined}>
+        <span className="catalog-nav-icon">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/availability/catalog.svg" alt="" width="24" height="24" />
+        </span>
+        Catálogo
+      </Link>
+      <Link href={ownReservations} aria-current={pathname === ownReservations ? "page" : undefined}>
+        <span className="catalog-nav-icon">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/availability/reservations.svg" alt="" width="24" height="24" />
+        </span>
+        {groups ? "Mis prácticas" : "Mis reservas"}
+      </Link>
+      <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined}>Notificaciones</Link>
+    </nav>
+  );
+}

@@ -84,5 +84,5 @@ El análisis mediante el Modelo de Alineación Estratégica (SAM) demuestra que 
 
 ## Adjuntos de la página
 
-- [Hito 1 - AgendaLab_ Planeación BPMN 2.0 As-Is y Mapa de Calor.docx](adjuntos/13795374.docx)
-- [image-20261015-034405.png](adjuntos/14024744.png)
+- [Hito 1 - AgendaLab_ Planeación BPMN 2.0 As-Is y Mapa de Calor.docx](attachments/13795374.docx)
+- [image-20261015-034405.png](attachments/14024744.png)
