@@ -136,6 +136,8 @@
   font-weight: 600;
 }
 .activity-edit:hover { text-decoration: underline; }
+.activity-cancellation-reason { margin-block: 1rem; }
+
 .activity-status {
   display: inline-flex;
   align-items: center;

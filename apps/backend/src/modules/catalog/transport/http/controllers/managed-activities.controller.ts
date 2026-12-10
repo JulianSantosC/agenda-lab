@@ -25,21 +25,32 @@ export class ManagedActivitiesController {
     return this.activities.save(id, request.actor, settings);
   }
 
+  @Get(":activityId/cancellation-impact")
+  cancellationImpact(@Param("laboratoryId") id: string, @Param("activityId") activityId: string,
+    @Req() request: InstitutionalRequest) {
+    validateIds(id, activityId);
+    return this.activities.cancel(id, activityId, request.actor);
+  }
+
+  @Post(":activityId/cancellations")
+  @HttpCode(200)
+  cancel(@Param("laboratoryId") id: string, @Param("activityId") activityId: string,
+    @Req() request: InstitutionalRequest, @Body() body: { reason?: unknown; confirmation?: unknown }) {
+    validateIds(id, activityId);
+    const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+    if (!reason || reason.length > 500) throw new BadRequestException("Ingrese un motivo de hasta 500 caracteres.");
+    const confirmation = body?.confirmation;
+    if (confirmation !== undefined && (typeof confirmation !== "string" || !/^[a-f0-9]{64}$/.test(confirmation))) {
+      throw new BadRequestException("Revise las reservas afectadas y confirme la cancelación.");
+    }
+    return this.activities.cancel(id, activityId, request.actor, { reason, confirmation });
+  }
+
   @Patch(":activityId")
   update(@Param("laboratoryId") id: string, @Param("activityId") activityId: string,
     @Req() request: InstitutionalRequest, @Body() body: unknown) {
     validateIds(id, activityId);
     const { settings, revision, confirmation } = parseManagedActivity(body, true);
     return this.activities.save(id, request.actor, settings, activityId, revision, confirmation);
-  }
-
-  @Post(":activityId/cancellations")
-  @HttpCode(200)
-  cancel(@Param("laboratoryId") id: string, @Param("activityId") activityId: string,
-    @Req() request: InstitutionalRequest, @Body() body: Record<string, unknown>) {
-    validateIds(id, activityId);
-    const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
-    if (!reason || reason.length > 500) throw new BadRequestException("Ingrese un motivo de cancelación de hasta 500 caracteres.");
-    return this.activities.cancel(id, request.actor, activityId, reason, typeof body.confirmation === "string" ? body.confirmation : undefined);
   }
 }

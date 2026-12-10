@@ -72,7 +72,7 @@ export class ManagedActivitiesRepository {
   async hasName(tx: ReservationTransaction, schema: string, name: string, id?: string) {
     const { rows } = await sql`
       select 1 from ${sql.table(`${schema}.activities`)}
-      where lower(btrim(name)) = lower(${name}) and cancelled_at is null and id is distinct from ${id ?? null}::bigint limit 1
+      where cancelled_at is null and lower(btrim(name)) = lower(${name}) and id is distinct from ${id ?? null}::bigint limit 1
     `.execute(tx);
     return rows.length > 0;
   }
@@ -103,10 +103,10 @@ export class ManagedActivitiesRepository {
     return rows;
   }
 
-  async cancellationScope(tx: ReservationTransaction, schema: string, activityId: string, now: Date) {
+  async cancellationScope(tx: ReservationTransaction, schema: string, activityId: string, now: Date, lock: boolean) {
     const startsAt = sql`(slot.date + slot.start_time) at time zone ${laboratoryTimeZone}`;
     return (await sql<{ id: string; ownerId: string; revision: number; reference: string | null; startsAt: Date;
-      attendees: number | null; status: string }>`
+      attendees: number | null; status: string; activityName: string }>`
       with own_bookings as (
         select reservation.id from ${sql.table(`${schema}.reservations`)} reservation
         join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
@@ -115,12 +115,14 @@ export class ManagedActivitiesRepository {
           and (reservation.status = 'confirmed' or (${approvalHoldActive(schema, now)}))
       )
       select reservation.id::text, reservation.user_id::text as "ownerId", reservation.revision, reservation.reference,
-        ${startsAt} as "startsAt", reservation.registered_attendees as attendees, reservation.status
+        ${startsAt} as "startsAt", reservation.registered_attendees as attendees, reservation.status, activity.name as "activityName"
       from ${sql.table(`${schema}.reservations`)} reservation
       join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+      join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+      join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
       where ${startsAt} > ${now} and (reservation.status = 'confirmed' or (${approvalHoldActive(schema, now)}))
         and (reservation.id in (select id from own_bookings) or reservation.training_reservation_id in (select id from own_bookings))
-      order by "startsAt", reservation.id for no key update of reservation`.execute(tx)).rows;
+      order by "startsAt", reservation.id ${lock ? sql`for no key update of reservation` : sql``}`.execute(tx)).rows;
   }
 
   async cancel(tx: ReservationTransaction, schema: string, activityId: string, actorId: string, reason: string, now: Date, affected: string[]) {

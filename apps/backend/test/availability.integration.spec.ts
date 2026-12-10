@@ -1913,8 +1913,8 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     expect(preview).toMatchObject({ status: "confirmation_required", affected: [{ id: booking.id }] });
     await api.get(`/laboratories/${laboratoryId}/reservations/${booking.id}`).set("Cookie", owner.cookie).expect(200)
       .expect(({ body }) => expect(body.status).toBe("confirmed"));
-    await submit({ reason, confirmation: preview.confirmation }).expect(200, { status: "cancelled" });
-    await submit({ reason, confirmation: preview.confirmation }).expect(200, { status: "cancelled" });
+    await submit({ reason, confirmation: preview.confirmation }).expect(200, { status: "cancelled", cancelledCount: 1 });
+    await submit({ reason, confirmation: preview.confirmation }).expect(200, { status: "cancelled", cancelledCount: 0 });
     const { rows: [state] } = await sql<{ active: boolean; status: string; infractions: number; events: number }>`
       select activity.is_active as active, reservation.status,
         (select count(*)::int from availability_fixture.infractions where reservation_id = reservation.id) as infractions,

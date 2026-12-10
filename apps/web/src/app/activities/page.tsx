@@ -1,6 +1,5 @@
 "use client";
 
-import { ActivityCancellation } from "./activity-cancellation";
 
 import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { mutateCatalogData, type Activity } from "../catalog/catalog-api";
@@ -8,6 +7,7 @@ import { QueryFeedback } from "../catalog/catalog-parts";
 import { formatDateTime } from "../catalog/reservation-dates";
 import { StudentShell } from "../catalog/student-shell";
 import { useCatalogData } from "../catalog/use-catalog-data";
+import { ActivityCancellationDialog } from "./activity-cancellation-dialog";
 import { EquipmentList } from "./equipment-list";
 
 const minutesPerHour = 60;
@@ -27,7 +27,7 @@ function displayHours(minutes: number | null | undefined) {
 
 type ManagedActivity = Omit<Activity, "laboratoryId" | "laboratoryName"> & {
   type: "normal" | "training"; trainingForActivityId: string | null;
-  active: boolean; cancelledAt?: string | null; instructorId: string | null; revision: number; ruleVersion: string;
+  active: boolean; cancelledAt: string | null; instructorId: string | null; revision: number; ruleVersion: string;
 } & Record<TimeRestriction | "maxUsesPerSlot", number | null>;
 type Management = { capacity: number; activities: ManagedActivity[]; instructors: { id: string; name: string }[] };
 type Impact = {
@@ -87,14 +87,14 @@ function ImpactDialog({ impact, busy, error, onClose, onConfirm }: {
 
 function ActivityForm({ path, management, activity, practice, cancel, saved, cancelled }: {
   path: string; management: Management; activity?: ManagedActivity; practice?: ManagedActivity;
-  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void; cancelled: () => void;
+  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void; cancelled: (count: number) => void;
 }) {
   const [type, setType] = useState(activity?.type ?? (practice ? "training" : "normal"));
   const [parentId, setParentId] = useState(activity?.trainingForActivityId ?? practice?.id ?? "");
   const isTraining = type === "training";
   const availablePractices = management.activities.filter((candidate) =>
-    candidate.type === "normal" && candidate.requiresTraining && !candidate.cancelledAt &&
-    !management.activities.some((child) => child.trainingForActivityId === candidate.id && !child.cancelledAt));
+    candidate.type === "normal" && candidate.requiresTraining &&
+    !candidate.cancelledAt && !management.activities.some((child) => !child.cancelledAt && child.trainingForActivityId === candidate.id));
   if (practice && !availablePractices.some(({ id }) => id === practice.id)) availablePractices.push(practice);
   const [endorsement, setEndorsement] = useState(activity?.requiresInstructorEndorsement ?? false);
   const [active, setActive] = useState(activity?.active ?? true);
@@ -291,8 +291,8 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
     {impact && <ImpactDialog impact={impact} busy={busy} error={error}
       onClose={() => { setImpact(undefined); setError(""); requestAnimationFrame(() => submit.current?.focus()); }}
       onConfirm={() => void save(impact.confirmation)} />}
-    {activity && cancelling && <ActivityCancellation name={activity.name} endpoint={`/api/${path}/${activity.id}/cancellations`}
-      close={() => { setCancelling(false); requestAnimationFrame(() => cancellationTrigger.current?.focus()); }} onCancelled={cancelled} />}
+    {activity && cancelling && <ActivityCancellationDialog name={activity.name} path={`${path}/${activity.id}`}
+      onClose={() => { setCancelling(false); requestAnimationFrame(() => cancellationTrigger.current?.focus()); }} onCancelled={cancelled} />}
   </>;
 }
 
@@ -314,13 +314,14 @@ function formatListDuration(minutes: number) {
 function LaboratoryActivities({ path, laboratoryPicker }: { path: string; laboratoryPicker: ReactNode }) {
   const management = useCatalogData<Management>(path);
   const [editing, setEditing] = useState<ManagedActivity | "new" | null>(null);
+  const [cancelling, setCancelling] = useState<ManagedActivity>();
   const [practice, setPractice] = useState<ManagedActivity>();
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const listTitle = useRef<HTMLHeadingElement>(null);
   const activities = management.data?.activities.filter((activity) =>
-    (status === "all" || (activity.cancelledAt ? status === "cancelled" : activity.active ? status === "active" : status === "inactive"))
+    (status === "all" || status === (activity.cancelledAt ? "cancelled" : activity.active ? "active" : "inactive"))
     && activity.name.toLocaleLowerCase("es-CO").includes(search.trim().toLocaleLowerCase("es-CO"))) ?? [];
   const activeCount = activities.filter(({ active }) => active).length;
 
@@ -394,14 +395,27 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
                   <td>{formatListDuration(activity.durationMinutes)}</td>
                   <td>{activity.type === "training" ? `Hasta ${activity.maxAttendees}` : activity.minAttendees === activity.maxAttendees
                     ? activity.minAttendees : `${activity.minAttendees} – ${activity.maxAttendees}`}</td>
-                  <td><span className="activity-status" data-active={activity.active}>{activity.cancelledAt ? "Cancelada" : activity.active ? "Activa" : "Inactiva"}</span></td>
-                  <td>{!activity.cancelledAt && <button className="activity-edit" type="button" aria-label={`Editar ${activity.name}`}
-                    onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button>}</td>
+                  <td><span className="activity-status" data-active={activity.active}>
+                    {activity.cancelledAt ? "Cancelada" : activity.active ? "Activa" : "Inactiva"}
+                  </span></td>
+                  <td>{!activity.cancelledAt && <>
+                    <button className="activity-edit" type="button" aria-label={`Editar ${activity.name}`}
+                      onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button>
+                    <button className="activity-edit" type="button" aria-label={`Cancelar actividad ${activity.name}`}
+                      onClick={() => { setNotice(""); setCancelling(activity); }}>Cancelar</button>
+                  </>}</td>
                 </tr>)}
               </tbody>
             </table>
           </div>}
       </section> : <QueryFeedback error={management.error} retry={management.retry}>Consultando las actividades…</QueryFeedback>}
+    {cancelling && <ActivityCancellationDialog path={`${path}/${cancelling.id}`} name={cancelling.name}
+      onClose={() => setCancelling(undefined)} onCancelled={(count) => {
+        setNotice(count ? `Actividad cancelada. Reservas canceladas: ${count}.` : "Actividad cancelada.");
+        setCancelling(undefined);
+        management.retry();
+        requestAnimationFrame(() => listTitle.current?.focus());
+      }} />}
   </>;
 }
 
