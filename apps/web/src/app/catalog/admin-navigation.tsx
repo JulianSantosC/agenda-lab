@@ -77,6 +77,7 @@ export function AdminNavigation({ pathname, laboratoryName }: { pathname: string
       </button>
       <div id="admin-more" hidden={!more} className="catalog-card">
         {destinations.filter((destination) => !("primary" in destination)).map((destination) => destinationLink(destination, undefined, () => setMore(false)))}
+        <Link href="/profile" aria-current={pathname === "/profile" ? "page" : undefined} onClick={() => setMore(false)}>Mi perfil</Link>
         <Link href="/help" onClick={() => setMore(false)}>Ayuda y soporte</Link>
         {logoutButton}
         {error && <p role="alert">No pudimos cerrar la sesión. Inténtelo de nuevo.</p>}

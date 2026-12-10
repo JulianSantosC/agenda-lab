@@ -24,9 +24,9 @@
 .agenda-field p { margin: 0; }
 .rescheduling-cause { margin-block: 12px; }
 .agenda-slot { margin-block: 20px; }
-.agenda-slot h2 { font-size: 18px; color: var(--focus); }
+.agenda-slot h2 { font-size: 1.125rem; color: var(--focus); }
 .agenda-reservation { display: flex; align-items: center; justify-content: space-between; gap: 16px; overflow-wrap: anywhere; }
-.agenda-reservation h3 { margin: 0; font-size: 18px; }
+.agenda-reservation h3 { margin: 0; font-size: 1.125rem; }
 .agenda-reservation p { margin: 4px 0 8px; }
 .agenda-reservation .badge { display: inline-block; }
 .agenda-reservation .agenda-actions { justify-content: flex-end; margin: 0; flex-shrink: 0; }
@@ -57,7 +57,7 @@
 .agenda-view button[aria-pressed="true"] { border-color: var(--focus); color: var(--focus); font-weight: 700; }
 
 .agenda-day { margin-block: 28px; }
-.agenda-day > h2 { font-size: 20px; text-transform: capitalize; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.agenda-day > h2 { font-size: 1.25rem; text-transform: capitalize; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 
 .agenda-occupancy { margin-block: 8px 12px; }
 .agenda-occupancy p { margin: 0 0 6px; font-weight: 600; }
@@ -73,7 +73,7 @@
 .agenda-block p { margin: 4px 0; }
 .agenda-block-label { color: var(--warning); background: var(--warning-background); border: 1px solid currentColor; font-weight: 700; }
 
-.agenda-reservation h4 { margin: 0; font-size: 18px; }
+.agenda-reservation h4 { margin: 0; font-size: 1.125rem; }
 .agenda-note { margin-left: 6px; }
 .no-show-check {
   display: grid;

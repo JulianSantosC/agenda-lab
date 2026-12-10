@@ -1,0 +1,28 @@
+.profile-data {
+  width: min(100%, 35rem);
+  margin: 0 0 1.5rem;
+  border-radius: 8px;
+}
+
+.profile-data > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: .25rem 1rem;
+  padding-block: .75rem;
+}
+
+.profile-data > div + div { border-top: 1px solid var(--divider); }
+.profile-data dt { color: var(--muted); font-size: .875rem; }
+.profile-data dd { margin: 0; text-align: end; font-weight: 600; }
+
+.profile-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .75rem; margin-top: 1rem; }
+.sign-out-dialog { width: min(28rem, calc(100% - 2rem)); border-radius: 8px; box-shadow: 0 8px 24px #0003; }
+.sign-out-dialog form, .sign-out-dialog [role="alert"] { margin-top: 1rem; }
+.sign-out-dialog [aria-disabled="true"] { cursor: wait; }
+
+@media (max-width: 650px) {
+  .profile-data .profile-email { grid-template-columns: minmax(0, 1fr); }
+  .profile-email dd { text-align: start; }
+  .profile-actions > .catalog-button { width: 100%; }
+}
