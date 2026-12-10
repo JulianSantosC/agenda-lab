@@ -10,3 +10,6 @@
   text-decoration: none;
 }
 .reports-tabs a[aria-current="page"] { border-bottom-color: var(--brand); color: var(--brand); }
+
+.export-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 12px; }
+.export-action p { margin: 0; }

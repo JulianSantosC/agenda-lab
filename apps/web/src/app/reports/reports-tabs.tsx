@@ -5,6 +5,7 @@ const reports = [
   { href: "/reports/no-show", label: "Inasistencia" },
   { href: "/reports/compliance", label: "Incumplimientos" },
   { href: "/reports/demand", label: "Demanda" },
+  { href: "/reports/export", label: "Exportar" },
 ] as const;
 
 export function ReportsTabs({ current }: { current: (typeof reports)[number]["href"] }) {

@@ -6,6 +6,7 @@ import { formatReservationDate, formatReservationTimeRange, reservationCalendarD
 import { StudentShell } from "../../catalog/student-shell";
 import { useCatalogData } from "../../catalog/use-catalog-data";
 import { ReportsTabs } from "../reports-tabs";
+import { ExportButton } from "../export-button";
 
 interface Group {
   windows: number;
@@ -245,6 +246,7 @@ export default function OccupancyPage() {
         </div>
         {activities.error && <QueryFeedback error={activities.error} retry={activities.retry}>Consultando las actividades…</QueryFeedback>}
         {rangeError && <p id="occupancy-range-error" className="reservation-error" role="alert">{rangeError}</p>}
+        {ready && <ExportButton laboratoryId={lab} kind="occupancy" params={{ from, to, activityId }} />}
         {ready && !report.data && <QueryFeedback error={report.error} retry={report.retry}>Calculando la ocupación…</QueryFeedback>}
         {ready && report.data && <OccupancyReport report={report.data} />}
       </>}
