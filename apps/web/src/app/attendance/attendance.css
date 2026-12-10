@@ -7,7 +7,7 @@
 .attendance-filters .agenda-filters { margin-top: 4px; }
 .attendance-columns { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); align-items: start; gap: 24px; margin-top: 24px; }
 .attendance-panel { min-width: 0; padding: 24px; overflow-wrap: anywhere; }
-.attendance-panel h2 { font-size: 20px; margin: 0; }
+.attendance-panel h2 { font-size: 1.25rem; margin: 0; }
 .attendance-alert { margin: 16px 0; padding: 16px; border: 1px solid currentColor; border-radius: 6px; }
 .attendance-alert p { margin: 4px 0 0; }
 .attendance-alert.success { color: var(--success); background: var(--success-background); }

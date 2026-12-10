@@ -44,6 +44,7 @@ const iconPaths = {
   chevron: "m9 5 7 7-7 7",
   search: "m16 16 5 5m-3-10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
   calendar: "M7 3v4m10-4v4M4 10h16M4 5h16v16H4z",
+  profile: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2",
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9m-8 12a2 2 0 0 0 4 0",
   warning: "M12 3 2 21h20L12 3Zm0 6v5m0 3v.1",
 };
