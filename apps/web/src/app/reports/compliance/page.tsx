@@ -5,6 +5,7 @@ import { QueryFeedback } from "../../catalog/catalog-parts";
 import { StudentShell } from "../../catalog/student-shell";
 import { useCatalogData } from "../../catalog/use-catalog-data";
 import { ReportsTabs } from "../reports-tabs";
+import { ExportButton } from "../export-button";
 
 interface LateEvent {
   id: string;
@@ -129,6 +130,7 @@ function LateEventsSection({ lab, today }: { lab: string; today: string }) {
       <button type="submit" className="catalog-button" disabled={Boolean(problem)}>Consultar</button>
     </form>
     {problem && <p className="reservation-error" role="alert">{problem}</p>}
+    <ExportButton laboratoryId={lab} kind="late-events" params={{ from: applied.from, to: applied.to, type: applied.type, user: applied.user.trim(), ruleVersion: applied.ruleVersion }} />
     {!report.data && <QueryFeedback error={report.error} retry={report.retry}>Consultando los incumplimientos…</QueryFeedback>}
     {report.data && (report.data.items.length === 0
       ? <p className="catalog-card" role="status">No hay cancelaciones ni reprogramaciones tardías con esos filtros.</p>
@@ -195,6 +197,7 @@ function FollowUpSection({ lab }: { lab: string }) {
       </div>
       <button type="submit" className="catalog-button">Consultar</button>
     </form>
+    <ExportButton laboratoryId={lab} kind="follow-up-users" params={{ status: applied.status, user: applied.user.trim() }} />
     {!report.data && <QueryFeedback error={report.error} retry={report.retry}>Consultando los usuarios con nota…</QueryFeedback>}
     {report.data && (report.data.items.length === 0
       ? <p className="catalog-card" role="status">No hay usuarios con nota de seguimiento con esos filtros.</p>

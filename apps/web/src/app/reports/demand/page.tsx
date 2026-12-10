@@ -5,6 +5,7 @@ import { QueryFeedback } from "../../catalog/catalog-parts";
 import { StudentShell } from "../../catalog/student-shell";
 import { useCatalogData } from "../../catalog/use-catalog-data";
 import { ReportsTabs } from "../reports-tabs";
+import { ExportButton } from "../export-button";
 
 interface RankedActivity {
   position: number;
@@ -262,6 +263,7 @@ export default function DemandPage() {
         </div>
         {activities.error && <QueryFeedback error={activities.error} retry={activities.retry}>Consultando las actividades…</QueryFeedback>}
         {problem && <p id="demand-error" className="reservation-error" role="alert">{problem}</p>}
+        {ready && <ExportButton laboratoryId={lab} kind="demand" params={{ from, to, activityId }} />}
         {ready && !report.data && <QueryFeedback error={report.error} retry={report.retry}>Calculando la demanda…</QueryFeedback>}
         {ready && report.data && <DemandReport report={report.data} />}
       </>}
