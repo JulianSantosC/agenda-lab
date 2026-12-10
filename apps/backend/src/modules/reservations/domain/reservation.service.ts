@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { practiceAttendanceActions } from "../../attendance/domain/practice-attendance";
 import { canConfirmNoShow } from "../../attendance/domain/no-show";
 import { FollowUpRepository } from "../../follow-up/persistence/follow-up.repository";
+import { WeeklyScheduleRepository } from "../../scheduling/persistence/weekly-schedule.repository";
 import { AvailabilityRepository } from "../../scheduling/persistence/availability.repository";
 import type { WaitlistType } from "../../scheduling/domain/availability.service";
 import { EnqueueReservationEmailUseCase } from "../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
@@ -96,12 +97,13 @@ function reschedulingDeadline(source: Pick<OwnReservation, "startsAt" | "resched
 @Injectable()
 export class ReservationService {
   constructor(private readonly reservations: ReservationRepository, private readonly availability: AvailabilityRepository,
-    private readonly email: EnqueueReservationEmailUseCase, private readonly followUp: FollowUpRepository) {}
+    private readonly email: EnqueueReservationEmailUseCase, private readonly followUp: FollowUpRepository,
+    private readonly schedules: WeeklyScheduleRepository) {}
 
   trainingOptions(laboratoryId: string, actor: Actor, activityId: string, timeSlotId: string) {
     if (actor.role !== STUDENT_ROLE_NAME) throw new ForbiddenException("Esta operación está disponible para estudiantes.");
     return this.reservations.transaction(async (tx) => {
-      const lab = await this.requireLaboratory(tx, laboratoryId);
+      const lab = await this.requireLaboratory(tx, laboratoryId, true);
       const schema = lab.schema_name;
       const now = await this.reservations.clock(tx);
       const practice = await this.reservations.slot(tx, schema, { activityId, timeSlotId, attendees: 1 });
@@ -112,6 +114,7 @@ export class ReservationService {
       if (!training) return { slots: [], existing: false };
       const existing = await findEligibleTraining(tx, schema, training.id, actor.userId, practice.startsAt, now);
       if (existing) return { slots: [], existing: true };
+      await this.schedules.materialize(tx, schema, now, now, practice.startsAt, training.id);
       const candidates = await this.availability.findSlots(tx, lab, {
         activityId: training.id, attendees: 1, from: now, to: practice.startsAt, studentId: actor.userId,
       }, now, undefined, undefined, false, lab.daily_limit);
@@ -334,9 +337,11 @@ export class ReservationService {
 
   agendaContext(laboratoryId: string, actor: Actor, from: string, to: string) {
     return this.reservations.transaction(async (transaction) => {
-      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      const lab = await this.requireLaboratory(transaction, laboratoryId, true);
       this.requireAdministrator(actor, lab);
       const now = await this.reservations.clock(transaction);
+      await this.schedules.materialize(transaction, lab.schema_name, now,
+        new Date(from + "T00:00:00-05:00"), new Date(to + "T23:59:59-05:00"));
       return this.reservations.listAgendaContext(transaction, lab, from, to, now);
     });
   }
@@ -380,7 +385,7 @@ export class ReservationService {
 
   reschedulingAvailability(laboratoryId: string, id: string, actor: Actor, from: Date, to: Date) {
     return this.reservations.transaction(async (transaction) => {
-      const lab = await this.requireLaboratory(transaction, laboratoryId);
+      const lab = await this.requireLaboratory(transaction, laboratoryId, true);
       const source = await this.requireReservation(transaction, lab, id, actor);
       const now = await this.reservations.clock(transaction);
       this.checkRescheduling(source, now, isLaboratoryAdmin(actor.role));
@@ -390,6 +395,7 @@ export class ReservationService {
       const current = await this.reservations.slot(transaction, lab.schema_name, input);
       if (!current || current.requiresTraining || current.training || lab.status !== "active" ||
           (!group && current.instructorEndorsement && !current.instructorId)) return { slots: [] };
+      await this.schedules.materialize(transaction, lab.schema_name, now, from, to, input.activityId, true);
       const candidates = await this.availability.findSlots(transaction, lab, { ...input, from, to }, now, undefined, source);
       const slots = [];
       const dailyCounts = new Map<string, number>();

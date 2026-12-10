@@ -10,6 +10,7 @@ import { CatalogModule } from "../src/modules/catalog/catalog.module";
 import { AvailabilityService } from "../src/modules/scheduling/domain/availability.service";
 import { AvailabilityRepository } from "../src/modules/scheduling/persistence/availability.repository";
 import { AttendanceModule } from "../src/modules/attendance/attendance.module";
+import { ScheduleManagementModule } from "../src/modules/scheduling/schedule-management.module";
 import { SchedulingModule } from "../src/modules/scheduling/scheduling.module";
 import { ReservationsModule } from "../src/modules/reservations/reservations.module";
 import { ReservationService } from "../src/modules/reservations/domain/reservation.service";
@@ -77,7 +78,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
 
   beforeAll(async () => {
     const url = new URL(connectionString!);
-    const supported = ["/availability_fixture", "/hu14_integration", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final", "/hu18_integration", "/hu18_final", "/hu19_integration"];
+    const supported = ["/availability_fixture", "/hu14_integration", "/hu15_integration", "/hu23_integration", "/hu23_upgrade", "/hu23_final", "/hu18_integration", "/hu18_final", "/hu19_integration", "/hu08_integration"];
     if ((!supported.includes(url.pathname) && !/^\/(?:hu24_hu27|hu28|hu29)_integration(?:_\d+)?$/.test(url.pathname)) ||
         !["127.0.0.1", "localhost"].includes(url.hostname)) {
       throw new Error("Use an isolated local database for reservation integration tests.");
@@ -92,7 +93,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     }
     const previousOrigins = process.env.ALLOWED_ORIGINS;
     process.env.ALLOWED_ORIGINS = webOrigin;
-    const module = await Test.createTestingModule({ imports: [SchedulingModule, CatalogModule, ReservationsModule, ReviewsModule, WaitlistsModule, AttendanceModule] })
+    const module = await Test.createTestingModule({ imports: [SchedulingModule, ScheduleManagementModule, CatalogModule, ReservationsModule, ReviewsModule, WaitlistsModule, AttendanceModule] })
       .overrideProvider(DatabaseService).useValue(database).compile().finally(() => {
         if (previousOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
         else process.env.ALLOWED_ORIGINS = previousOrigins;
@@ -1829,4 +1830,63 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       expect(body).toMatchObject([{ metrics: null, requests: [{ id: entry.id, status: "converted" }] }]);
     });
   });
+  it("generates exact weekly slots, preserves bookings and applies force majeure with its reason", async () => {
+    const owner = await addBookingAccount("hu08-student", "Estudiante");
+    const activity = await groupActivity("hu08-schedule", false, false);
+    const http = request(app.getHttpServer());
+    const admin = await sessionCookie(userId);
+    await sql`insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${userId}, id from public.data_policies where is_current on conflict do nothing`.execute(database.db);
+    const path = `/laboratories/${laboratoryId}/activities/${activity.id}/schedule`;
+    const update = (settings: object) => http.patch(path).set("Cookie", admin).set("Origin", webOrigin).send(settings);
+    const day = new Date(date + "T12:00:00Z").getUTCDay() || 7;
+    const weekly = { days: [day], start: 1020, end: 1170 };
+    const initial = { revision: 0, ruleRevision: 1, durationMinutes: 60, blocks: [weekly], exceptions: [] };
+    await http.get(path).set("Cookie", owner.cookie).expect(403);
+    await update({ ...initial, blocks: [{ ...weekly, end: 1020 }] }).expect(400);
+    await update({ ...initial, durationMinutes: 151 }).expect(400);
+    await update({ ...initial, blocks: [weekly, { ...weekly, start: 1080 }] }).expect(400);
+    const { body: created } = await update(initial).expect(200);
+    expect(created.schedule).toMatchObject({ revision: 1, ruleRevision: 2, blocks: [weekly] });
+    await update(initial).expect(409);
+    const range = (from: Date, to: Date) => availability.list({ laboratoryId, activityId: activity.id, from, to });
+    const { slots } = await range(at(date, "17:00"), at(date, "20:00"));
+    expect(slots.map(({ startsAt, endsAt }) => [startsAt, endsAt])).toEqual([
+      [at(date, "17:00"), at(date, "18:00")], [at(date, "18:00"), at(date, "19:00")],
+    ]);
+    const reservePath = `/laboratories/${laboratoryId}/reservations`;
+    const { body: booking } = await http.post(reservePath).set("Cookie", owner.cookie).set("Origin", webOrigin)
+      .set("Idempotency-Key", randomUUID()).send({ activityId: activity.id, timeSlotId: slots[0].id, attendees: 2 }).expect(201);
+    const except = { ...created.schedule, exceptions: [{ date, reason: "Receso" }] };
+    const { body: preview } = await update(except).expect(200);
+    expect(preview).toMatchObject({ status: "confirmation_required", affected: [{ id: booking.id }] });
+    const { body: ordinary } = await update({ ...except, confirmation: preview.confirmation }).expect(200);
+    expect(ordinary.cancelled).toBe(0);
+    expect((await range(at(date, "17:00"), at(date, "20:00"))).slots).toEqual([]);
+    const { rows: [stillBooked] } = await sql`select status, time_slot_id from availability_fixture.reservations
+      where id = ${booking.id}`.execute(database.db);
+    expect(stillBooked).toMatchObject({ status: "confirmed", time_slot_id: slots[0].id });
+
+    const force = { ...ordinary.schedule, durationMinutes: 75, exceptions: [{ date, reason: "Emergencia" }],
+      forceMajeureReason: "Cierre de emergencia" };
+    const { body: impact } = await update(force).expect(200);
+    expect(impact.affected).toHaveLength(1);
+    await update({ ...force, confirmation: impact.confirmation }).expect(200).expect(({ body }) => expect(body.cancelled).toBe(1));
+    const { rows: [cancelled] } = await sql`
+      select reservation.status, reservation.time_slot_id, reservation.cancellation_reason,
+        notification.message, email.event
+      from availability_fixture.reservations reservation
+      join availability_fixture.notifications notification on notification.reservation_id = reservation.id
+      join availability_fixture.email_outbox email on email.reservation_id = reservation.id and email.event = 'cancelled_by_lab'
+      where reservation.id = ${booking.id}
+    `.execute(database.db);
+    expect(cancelled).toMatchObject({ status: "cancelled_by_lab", time_slot_id: slots[0].id,
+      cancellation_reason: "Excepción de causa mayor: Cierre de emergencia", event: "cancelled_by_lab",
+      message: expect.stringContaining("Cierre de emergencia") });
+    const followingWeek = new Date(at(date, "17:00").getTime() + 7 * 86_400_000);
+    await sql`update availability_fixture.activity_rules set max_booking_notice_minutes = 20160 where activity_id = ${activity.id}`.execute(database.db);
+    const { slots: following } = await range(followingWeek, new Date(followingWeek.getTime() + 3 * 3_600_000));
+    expect(following.map(({ startsAt, endsAt }) => endsAt.getTime() - startsAt.getTime())).toEqual([4_500_000, 4_500_000]);
+  });
+
 });

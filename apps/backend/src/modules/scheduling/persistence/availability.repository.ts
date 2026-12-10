@@ -4,6 +4,7 @@ import { DatabaseService } from "../../../infrastructure/database/database.servi
 import { FollowUpRepository } from "../../follow-up/persistence/follow-up.repository";
 import { dailyReservationCount } from "../../reservations/persistence/daily-reservation-count";
 import type { AvailabilityQuery, AvailableSlot, BookingContext } from "../domain/availability.service";
+import { WeeklyScheduleRepository } from "./weekly-schedule.repository";
 import { approvalHoldActive, laboratoryTimeZone } from "./booking-times";
 
 export { approvalDeadline, approvalHoldActive, laboratoryTimeZone } from "./booking-times";
@@ -19,22 +20,23 @@ interface AvailableSlotRow extends AvailableSlot {
 
 @Injectable()
 export class AvailabilityRepository {
-  constructor(private readonly database: DatabaseService, private readonly followUp: FollowUpRepository) {}
+  constructor(private readonly database: DatabaseService, private readonly followUp: FollowUpRepository,
+    private readonly schedules: WeeklyScheduleRepository) {}
 
   findBookableSlots({ laboratoryId, ...query }: AvailabilityQuery): Promise<{ rows: AvailableSlotRow[]; booking?: BookingContext }> {
     return this.database.db.transaction()
-      .setIsolationLevel("repeatable read")
-      .setAccessMode(query.studentId ? "read write" : "read only")
       .execute(async (transaction) => {
         const { rows: [laboratory] } = await sql<Laboratory & { dailyLimit: number }>`
           select schema_name, max_capacity, daily_reservation_limit as "dailyLimit"
           from public.laboratories
           where id = ${laboratoryId} and status = 'active' and max_capacity > 0
+          for no key update
         `.execute(transaction);
         if (!laboratory) return { rows: [] };
 
-        const { rows: [clock] } = await sql<{ now: Date }>`select now()`.execute(transaction);
+        const { rows: [clock] } = await sql<{ now: Date }>`select clock_timestamp() as now`.execute(transaction);
         const { studentId, activityId } = query;
+        await this.schedules.materialize(transaction, laboratory.schema_name, clock.now, query.from, query.to, activityId, true);
         if (!studentId) return { rows: await this.findSlots(transaction, laboratory, query, clock.now) };
 
         const schema = laboratory.schema_name;

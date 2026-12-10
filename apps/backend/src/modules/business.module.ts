@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { IdentityModule } from "./identity/identity.module";
 import { PrivacyModule } from "./privacy/privacy.module";
 import { CatalogModule } from "./catalog/catalog.module";
+import { ScheduleManagementModule } from "./scheduling/schedule-management.module";
 import { SchedulingModule } from "./scheduling/scheduling.module";
 import { ReservationsModule } from "./reservations/reservations.module";
 import { ReviewsModule } from "./reviews/reviews.module";
@@ -18,6 +19,7 @@ import { BlocksModule } from "./blocks/blocks.module";
     PrivacyModule,
     CatalogModule,
     SchedulingModule,
+    ScheduleManagementModule,
     ReservationsModule,
     ReviewsModule,
     BlocksModule,

@@ -106,6 +106,9 @@ export class AvailabilityController {
     if (from >= to) {
       throw new BadRequestException("La fecha final debe ser posterior a la fecha inicial.");
     }
+    if (to.getTime() - from.getTime() > 31 * 86_400_000) {
+      throw new BadRequestException("Seleccione un rango de consulta de máximo 31 días.");
+    }
     const attendees = query.attendees === undefined ? undefined : Number(query.attendees);
     if (attendees !== undefined && attendees > 32_767) {
       throw new BadRequestException("Ingrese una cantidad de asistentes válida.");
