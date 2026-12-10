@@ -23,7 +23,7 @@ export class FollowUpService {
     if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite consultar este seguimiento.");
     return this.notes.transaction(async (transaction) => {
       const [lab] = await this.notes.laboratories(transaction, laboratoryId);
-      if (!lab || lab.adminId !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+      if (!lab || !lab.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
       const note = await this.notes.read(transaction, lab.schema, userId, noteId);
       if (noteId && !note) throw new NotFoundException("No encontramos la nota de seguimiento.");
       await this.notes.audit(transaction, lab.schema, actor.userId, note?.id ?? null, "follow_up.read", new Date(),

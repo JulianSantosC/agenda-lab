@@ -81,3 +81,43 @@
 }
 [data-high-contrast] .laboratory-alert::before,
 [data-high-contrast] .laboratory-history > div:first-child::before { filter: brightness(0) invert(1); }
+.laboratory-users {
+  margin-block: 24px;
+  padding: 16px;
+  scroll-margin-block-start: 16px;
+}
+
+.laboratory-users form > button { margin-block-start: 12px; }
+.laboratory-users > [role="status"]:empty { margin: 0; }
+.laboratory-users > .laboratory-alert { margin-block: 16px; }
+
+.laboratory-users input, .laboratory-role-dialog select {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.laboratory-user-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.laboratory-user-results li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--divider);
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+
+.laboratory-role-dialog { overflow-wrap: anywhere; }
+.laboratory-role-dialog .reservation-actions { margin-block-start: 16px; }

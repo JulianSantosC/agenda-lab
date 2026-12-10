@@ -1,3 +1,5 @@
+import { laboratoryAdministrators } from "../../identity/persistence/laboratory-admin-scope";
+import { INSTRUCTOR_ROLE_NAME } from "../../identity/domain/services/user-identity.service";
 import { Injectable } from "@nestjs/common";
 import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
@@ -98,6 +100,7 @@ export interface Laboratory {
   max_capacity: number;
   daily_limit: number;
   admin_id: string;
+  administratorIds: string[];
   name: string;
   status: string;
 }
@@ -111,9 +114,11 @@ export class ReservationRepository {
   }
 
   async laboratory(transaction: ReservationTransaction, id: string, lock = false) {
+    if (lock) await sql`select id from public.laboratories where id = ${id} for no key update`.execute(transaction);
     const { rows: [laboratory] } = await sql<Laboratory>`
-      select schema_name, max_capacity, daily_reservation_limit as daily_limit, admin_id, name, code, status
-      from public.laboratories where id = ${id} ${lock ? sql`for no key update` : sql``}
+      select schema_name, max_capacity, daily_reservation_limit as daily_limit, admin_id, name, code, status,
+        ${laboratoryAdministrators("laboratories")} as "administratorIds"
+      from public.laboratories where id = ${id}
     `.execute(transaction);
     return laboratory;
   }
@@ -314,6 +319,7 @@ export class ReservationRepository {
         where activity_id = activity.id order by version desc limit 1
       ) rule on true
       left join public.users instructor on instructor.id = rule.instructor_id and instructor.is_active
+        and instructor.role_id = (select id from public.roles where name = ${INSTRUCTOR_ROLE_NAME})
       where slot.id = ${input.timeSlotId} and activity.id = ${input.activityId}
     `.execute(transaction);
     return slot;

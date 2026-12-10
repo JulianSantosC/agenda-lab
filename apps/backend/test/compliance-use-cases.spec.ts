@@ -24,7 +24,7 @@ function setup(options: { auditFails?: boolean } = {}) {
       calls.push({ name: "transaction", args: [isolation] });
       return work({});
     },
-    laboratory: async (_transaction: object, id: string) => (id === "1" ? { schema_name: "lab_x", admin_id: "7" } : null),
+    laboratory: async (_transaction: object, id: string) => (id === "1" ? { schema_name: "lab_x", administratorIds: ["7"] } : null),
     clock: async () => NOW,
   };
   const compliance = {

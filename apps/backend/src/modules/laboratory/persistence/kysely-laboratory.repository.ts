@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { laboratoryAdminScope } from "../../identity/persistence/laboratory-admin-scope";
 import { sql } from 'kysely';
 import type { Transaction } from 'kysely';
 
@@ -43,7 +44,7 @@ export class KyselyLaboratoryRepository implements LaboratoryRepository {
         daily_reservation_limit AS "dailyReservationLimit"
       FROM public.laboratories
       WHERE public_id = ${laboratoryPublicId}
-        AND admin_id = ${adminUserId}
+        AND ${laboratoryAdminScope("laboratories", adminUserId)}
     `.execute(this.database.db);
 
     return result.rows[0] ?? null;
@@ -53,7 +54,7 @@ export class KyselyLaboratoryRepository implements LaboratoryRepository {
     const { rows: [lab] } = await sql<{ schemaName: string }>`
       SELECT schema_name AS "schemaName"
       FROM public.laboratories
-      WHERE public_id = ${laboratoryPublicId} AND admin_id = ${adminUserId}
+      WHERE public_id = ${laboratoryPublicId} AND ${laboratoryAdminScope("laboratories", adminUserId)}
     `.execute(this.database.db);
     if (!lab) return null;
 
@@ -64,7 +65,7 @@ export class KyselyLaboratoryRepository implements LaboratoryRepository {
       JOIN public.laboratories laboratory ON laboratory.id = log.entity_id
       LEFT JOIN public.users actor ON actor.id = log.user_id
       WHERE laboratory.public_id = ${laboratoryPublicId}
-        AND laboratory.admin_id = ${adminUserId}
+        AND ${laboratoryAdminScope("laboratory", adminUserId)}
         AND log.entity = 'laboratory'
         AND log.action = 'laboratory.updated'
         AND log.result = 'success'
@@ -92,7 +93,7 @@ export class KyselyLaboratoryRepository implements LaboratoryRepository {
                 daily_reservation_limit AS "dailyReservationLimit"
                 FROM public.laboratories
                 WHERE public_id = ${laboratoryPublicId}
-                AND admin_id = ${adminUserId}
+                AND ${laboratoryAdminScope("laboratories", adminUserId)}
                 FOR NO KEY UPDATE
             `.execute(transaction);
 
@@ -163,7 +164,7 @@ export class KyselyLaboratoryRepository implements LaboratoryRepository {
                 description = ${updatedLab.description},
                 max_capacity = ${updatedLab.maxCapacity}
                 WHERE id = ${lab.id}
-                AND admin_id = ${adminUserId}
+                AND ${laboratoryAdminScope("laboratories", adminUserId)}
             `.execute(transaction);
 
             // Store only the fields that actually changed.

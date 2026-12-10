@@ -104,7 +104,7 @@ export class AttendanceService {
   private async requireLaboratory(transaction: ReservationTransaction, laboratoryId: string, actor: InstitutionalActor, lock = false) {
     if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite registrar la asistencia de esta reserva.");
     const lab = await this.reservations.laboratory(transaction, laboratoryId, lock);
-    if (!lab || lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+    if (!lab || !lab.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
     return lab;
   }
 

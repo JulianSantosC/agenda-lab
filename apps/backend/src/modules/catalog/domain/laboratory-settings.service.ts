@@ -11,7 +11,7 @@ export class LaboratorySettingsService {
     if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite configurar el laboratorio.");
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.reservations.laboratory(transaction, laboratoryId, limit !== undefined);
-      if (!lab || lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+      if (!lab || !lab.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
       if (limit !== undefined && lab.daily_limit !== limit) {
         await this.catalog.updateDailyLimit(transaction, laboratoryId, lab.schema_name, actor.userId, lab.daily_limit, limit);
       }

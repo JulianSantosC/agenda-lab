@@ -15,7 +15,8 @@ import {
 
 import type { AuthenticatedRequest } from '../guards/session-auth.guard';
 
-import { INSTRUCTOR_ROLE_NAME, isLaboratoryAdmin, STUDENT_ROLE_NAME, UserIdentityService } from '../../../domain/services/user-identity.service';
+import { UserIdentityService } from '../../../domain/services/user-identity.service';
+import { managedRole } from '../../../domain/entities/managed-user';
 
 import { SessionService } from '../../../domain/services/session.service';
 import { RolesRepository } from '../../../domain/repositories/roles.repository';
@@ -42,8 +43,7 @@ export class SessionController {
       fullName: user.full_name,
       email: user.email,
       photoUrl: user.photo_url,
-      role: role === STUDENT_ROLE_NAME ? "student" : role === INSTRUCTOR_ROLE_NAME ? "instructor"
-        : isLaboratoryAdmin(role) ? "laboratory_admin" : null,
+      role: managedRole(role),
     };
   }
 
