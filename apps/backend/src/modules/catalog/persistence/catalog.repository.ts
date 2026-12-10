@@ -23,6 +23,9 @@ interface Activity {
   providedEquipment: string | null;
   requiredEquipment: string | null;
   guided: boolean;
+  cancellationNoticeMinutes: number;
+  rescheduleNoticeMinutes: number;
+  isTraining: boolean;
 }
 
 @Injectable()
@@ -49,7 +52,35 @@ export class CatalogRepository {
     `.execute(transaction);
   }
 
-  list(laboratoryId?: string, activityId?: string) {
+  subscribeToTraining(laboratoryId: string, activityId: string, userId: string) {
+    return this.database.db.transaction().execute(async (transaction) => {
+      const { rows: [lab] } = await sql<{ schema: string }>`
+        select schema_name as schema from public.laboratories
+        where id = ${laboratoryId} and status = 'active' for update
+      `.execute(transaction);
+      if (!lab) return "unavailable";
+      const activities = sql.table(`${lab.schema}.activities`);
+      const rules = sql.table(`${lab.schema}.activity_rules`);
+      const { rows: [practice] } = await sql<{ published: boolean }>`
+        select exists (
+          select 1 from ${activities} training
+          where training.training_for_activity_id = practice.id and training.is_active
+        ) as published
+        from ${activities} practice
+        where practice.id = ${activityId} and practice.is_active and practice.type = 'normal'
+          and (select requires_training from ${rules} where activity_id = practice.id order by version desc limit 1)
+      `.execute(transaction);
+      if (!practice) return "unavailable";
+      if (practice.published) return "published";
+      await sql`
+        insert into ${sql.table(`${lab.schema}.training_publication_subscriptions`)} (activity_id, user_id)
+        values (${activityId}, ${userId}) on conflict do nothing
+      `.execute(transaction);
+      return "subscribed";
+    });
+  }
+
+  list(laboratoryId?: string, activityId?: string, trainingFor?: string, includeTrainingDetail = false) {
     return this.database.db.transaction()
       .setIsolationLevel("repeatable read")
       .setAccessMode("read only")
@@ -69,6 +100,8 @@ export class CatalogRepository {
           const { rows } = await sql<Activity>`
             select activity.id::text as id, activity.name, activity.description,
               activity.additional_note as "additionalNote", rule.duration as "durationMinutes",
+              rule.cancellation_notice_minutes as "cancellationNoticeMinutes",
+              rule.reschedule_notice_minutes as "rescheduleNoticeMinutes", activity.type = 'training' as "isTraining",
               rule.min_participants as "minAttendees", rule.max_participants as "maxAttendees",
               rule.requires_training as "requiresTraining", rule.is_guided as guided,
               rule.requires_admin_approval as "requiresAdminApproval",
@@ -81,7 +114,11 @@ export class CatalogRepository {
               order by version desc
               limit 1
             ) rule on true
-            where activity.is_active and activity.type <> 'training'
+            where activity.is_active and (
+              (${trainingFor ?? null}::bigint is null and activity.type <> 'training') or
+              (activity.type = 'training' and (${includeTrainingDetail} or activity.training_for_activity_id = ${trainingFor ?? null}::bigint)
+                and exists (select 1 from ${activities} practice where practice.id = activity.training_for_activity_id and practice.is_active))
+            )
               and (${activityId ?? null}::bigint is null or activity.id = ${activityId ?? null}::bigint)
             order by activity.name, activity.id
           `.execute(transaction);

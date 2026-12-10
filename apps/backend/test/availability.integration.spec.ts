@@ -1175,6 +1175,8 @@ describeWithPostgres("Availability with PostgreSQL", () => {
   it("configures training, reviews it, and cancels its dependent practice", async () => {
     const http = request(app.getHttpServer());
     const admin = await sessionCookie(userId);
+    await sql`insert into public.policy_acceptances (user_id, data_policy_id)
+      select ${userId}, id from public.data_policies where is_current on conflict do nothing`.execute(database.db);
     const owner = await addBookingAccount("training-owner", "Estudiante");
     const other = await addBookingAccount("training-other", "Estudiante");
     const outsider = await addBookingAccount("training-outside-admin", "Administrador del laboratorio");
@@ -1193,7 +1195,29 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     await create(outsider.cookie).expect(404);
     await create(admin, { maxAttendees: 0 }).expect(400);
     await create(admin, { trainingForActivityId: null }).expect(400);
+    const catalog = (trainingFor: string) => http.get("/catalog/activities").query({ laboratoryId, trainingFor }).set("Cookie", owner.cookie);
+    const subscribe = () => http.post(`${root}/activities/${practice.id}/training-subscription`)
+      .set("Cookie", owner.cookie).set("Origin", webOrigin);
+    await catalog(practice.id).expect(200, []);
+    await subscribe().expect(201, { status: "subscribed" });
+    await subscribe().expect(201, { status: "subscribed" });
     const { body: { activity: training } } = await create(admin).expect(201);
+    await catalog(practice.id).expect(200).expect(({ body }) => {
+      expect(body).toEqual([expect.objectContaining({ id: training.id, isTraining: true, requiresAdminApproval: true })]);
+    });
+    await catalog(training.id).expect(200, []);
+    await http.get("/catalog/activities").set("Cookie", owner.cookie).expect(200).expect(({ body }) => {
+      expect(body).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: training.id })]));
+    });
+    await http.get(`${root}/activities/${practice.id}`).set("Cookie", owner.cookie).expect(200).expect(({ body }) => {
+      expect(body).toMatchObject({ cancellationNoticeMinutes: expect.any(Number), rescheduleNoticeMinutes: expect.any(Number) });
+    });
+    await subscribe().expect(201, { status: "published" });
+    const { rows: notices } = await sql`
+      select id from availability_fixture.notifications where user_id = ${owner.id}
+        and message like 'Ya puede consultar %'
+    `.execute(database.db);
+    expect(notices).toHaveLength(1);
     expect(training).toMatchObject({
       type: "training", trainingForActivityId: practice.id, minAttendees: 1,
       requiresAdminApproval: true, requiresTraining: false,
@@ -1206,6 +1230,9 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     const ruleId = training.ruleVersion.slice(3);
     await createSlot(ruleId, nextDate, "00:00", "01:00");
     const invalidSlot = await createSlot(ruleId, nextDate, "03:00", "04:00");
+    await http.post(`${root}/reservations`).set("Cookie", other.cookie).set("Origin", webOrigin)
+      .set("Idempotency-Key", randomUUID()).send({ activityId: training.id, timeSlotId: invalidSlot, attendees: 1 })
+      .expect(201).expect(({ body }) => expect(body.status).toBe("pending_approval"));
     const { body: choices } = await http.get(`${root}/reservations/eligible-training`)
       .query({ activityId: practice.id, timeSlotId: practiceSlot }).set("Cookie", owner.cookie).expect(200);
     expect(choices.slots).toHaveLength(1);

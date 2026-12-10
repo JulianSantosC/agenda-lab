@@ -9,6 +9,15 @@ export async function findTrainingActivity(tx: ReservationTransaction, schema: s
   return training;
 }
 
+export async function isTrainingForActivePractice(tx: ReservationTransaction, schema: string, trainingId: string) {
+  const activities = sql.table(`${schema}.activities`);
+  const { rows } = await sql`
+    select 1 from ${activities} training
+    join ${activities} practice on practice.id = training.training_for_activity_id
+    where training.id = ${trainingId} and practice.is_active`.execute(tx);
+  return rows.length > 0;
+}
+
 export async function findEligibleTraining(tx: ReservationTransaction, schema: string, trainingId: string,
   userId: string, practiceStart: Date, now: Date) {
   const { rows: [training] } = await sql<{ id: string; pending: boolean }>`

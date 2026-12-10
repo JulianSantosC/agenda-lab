@@ -9,6 +9,9 @@ export interface Activity {
   minAttendees: number;
   maxAttendees: number;
   guided: boolean;
+  isTraining?: boolean;
+  cancellationNoticeMinutes: number;
+  rescheduleNoticeMinutes: number;
   requiresTraining: boolean;
   requiresAdminApproval: boolean;
   requiresInstructorEndorsement: boolean;
@@ -93,11 +96,17 @@ export function activityPath({ laboratoryId, id }: Activity): string {
   return `/catalog/${laboratoryId}/${id}`;
 }
 
+export function trainingCatalogPath({ laboratoryId, id }: Activity): string {
+  return `/catalog?${new URLSearchParams({ laboratoryId, trainingFor: id })}`;
+}
+
+export function formatActivityMinutes(minutes: number): string {
+  if (minutes % 60 === 0) return `${minutes / 60} ${minutes === 60 ? "hora" : "horas"}`;
+  return `${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
+}
+
 export function activitySummary(activity: Pick<Activity, "durationMinutes" | "minAttendees" | "maxAttendees">): string {
-  const duration = activity.durationMinutes;
-  const time = duration % 60 === 0
-    ? `${duration / 60} ${duration === 60 ? "hora" : "horas"}`
-    : `${duration} minutos`;
+  const time = formatActivityMinutes(activity.durationMinutes);
   const people = activity.minAttendees === activity.maxAttendees
     ? `${activity.minAttendees}`
     : `${activity.minAttendees} a ${activity.maxAttendees}`;

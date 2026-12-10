@@ -41,7 +41,10 @@ export class AvailabilityRepository {
 
         const schema = laboratory.schema_name;
         const { rows: [activity] } = await sql<{ active: boolean; trainingRequired: boolean }>`
-          select activity.is_active as active, (activity.type = 'training' or (rule.requires_training is true and not exists (
+          select activity.is_active as active, ((activity.type = 'training' and not exists (
+              select 1 from ${sql.table(`${schema}.activities`)} practice
+              where practice.id = activity.training_for_activity_id and practice.is_active
+            )) or (rule.requires_training is true and not exists (
               select 1 from ${sql.table(`${schema}.activities`)} training
               where training.training_for_activity_id = activity.id and training.is_active))) as "trainingRequired"
           from ${sql.table(`${schema}.activities`)} activity

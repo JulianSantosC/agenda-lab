@@ -16,7 +16,7 @@ import {
   type ReschedulingCause, ReservationRepository,
 } from "../persistence/reservation.repository";
 
-import { findEligibleTraining, findTrainingActivity, hasLinkedTraining } from "../persistence/training-reservations";
+import { findEligibleTraining, findTrainingActivity, isTrainingForActivePractice, hasLinkedTraining } from "../persistence/training-reservations";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -135,6 +135,10 @@ export class ReservationService {
     const schema = lab.schema_name;
     const slot = await this.reservations.slot(tx, schema, booking);
     const group = actor.role === INSTRUCTOR_ROLE_NAME;
+    if (slot?.training && !group && !booking.trainingSlotId && booking.attendees === 1) {
+      const practice = await this.validate(tx, lab, actor.userId, booking, { group, asOf: now, trainingBooking: true });
+      return { practice, existing: undefined, trainingQuote: undefined, standaloneTraining: true };
+    }
     const training = !group && slot?.requiresTraining ? await findTrainingActivity(tx, schema, booking.activityId) : undefined;
     const existing = training && slot ? await findEligibleTraining(tx, schema, training.id, actor.userId, slot.startsAt, now) : undefined;
     const hasSelection = Boolean(training && booking.trainingSlotId && !existing);
@@ -145,7 +149,7 @@ export class ReservationService {
       group, asOf: now, trainingSatisfied: Boolean(existing) || hasSelection,
     });
     if (!hasSelection || !training || !booking.trainingSlotId) {
-      return { practice, existing, trainingQuote: undefined };
+      return { practice, existing, trainingQuote: undefined, standaloneTraining: false };
     }
     const trainingQuote = await this.validate(tx, lab, actor.userId,
       { activityId: training.id, timeSlotId: booking.trainingSlotId, attendees: 1 },
@@ -158,7 +162,7 @@ export class ReservationService {
       throw new ConflictException({ code: "daily_reservation_limit",
         message: "La capacitación y la práctica cuentan por separado. Elija una capacitación en otro día." });
     }
-    return { practice, existing, trainingQuote };
+    return { practice, existing, trainingQuote, standaloneTraining: false };
   }
 
   evaluate(laboratoryId: string, actor: Actor, input: ReservationInput) {
@@ -189,7 +193,7 @@ export class ReservationService {
         await this.reservations.audit(transaction, schema, userId, receipt.id, "reservation.read");
         return { receipt, created: false };
       }
-      const { practice: quote, existing: prerequisite, trainingQuote } = await this.prepareBooking(transaction, lab, actor, booking);
+      const { practice: quote, existing: prerequisite, trainingQuote, standaloneTraining } = await this.prepareBooking(transaction, lab, actor, booking);
       const now = await this.reservations.clock(transaction);
       requireBookingWindow(quote.bookingWindow, now);
       await this.checkWaitlistPriority(transaction, schema, booking.timeSlotId, now);
@@ -203,7 +207,7 @@ export class ReservationService {
         trainingReservationId = training.id;
       }
       const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now,
-        undefined, trainingReservationId ? { isTraining: false, reservationId: trainingReservationId,
+        undefined, standaloneTraining ? { isTraining: true } : trainingReservationId ? { isTraining: false, reservationId: trainingReservationId,
           pending: Boolean(trainingQuote || prerequisite?.pending) } : undefined);
       return { created: true, receipt };
     });
@@ -665,6 +669,9 @@ export class ReservationService {
     if (!slot) throw new NotFoundException("No encontramos esa franja para la actividad. Vuelva a consultar las franjas.");
     if (!slot.activityActive || lab.status !== "active") {
       throw new ConflictException({ code: "activity_inactive", message: "Esta actividad está inactiva. Consulte otra actividad en el catálogo." });
+    }
+    if (trainingBooking && slot.training && !(await isTrainingForActivePractice(transaction, schema, input.activityId))) {
+      throw new ConflictException("La actividad asociada a esta capacitación ya no está disponible.");
     }
     if ((slot.requiresTraining && !trainingSatisfied) || slot.training !== Boolean(trainingBooking)) {
       throw new ConflictException({ code: "training_required", message: "Esta actividad requiere una capacitación previa. Consulte con el laboratorio cómo realizarla o acreditar la que ya completó." });
