@@ -49,6 +49,19 @@ export class ManagedActivitiesRepository {
     return rows;
   }
 
+  async notifyTrainingPublished(tx: ReservationTransaction, schema: string, activityId: string, name: string) {
+    await sql`
+      with subscribers as (
+        delete from ${sql.table(`${schema}.training_publication_subscriptions`)}
+        where activity_id = ${activityId}
+        returning user_id
+      )
+      insert into ${sql.table(`${schema}.notifications`)} (user_id, message)
+      select user_id, ${`Ya puede consultar «${name}» en el catálogo. La solicitud de capacitación requiere aprobación del administrador del laboratorio.`}
+      from subscribers
+    `.execute(tx);
+  }
+
   async hasTraining(tx: ReservationTransaction, schema: string, activityId: string) {
     const { rows } = await sql`
       select 1 from ${sql.table(`${schema}.activities`)} where training_for_activity_id = ${activityId}

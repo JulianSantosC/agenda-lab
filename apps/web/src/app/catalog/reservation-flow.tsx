@@ -272,6 +272,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
                 onChange={(event) => { setCourse(event.target.value); setCourseError(""); }} />
               {courseError && <p className="form-error" id="reservation-course-error" role="alert">{courseError}</p>}
             </div>}
+            {activity.isTraining ? <p>Esta solicitud es para un cupo individual.</p> : <>
             <label htmlFor="reservation-attendees"><strong>{groupBooking ? "Número de estudiantes del grupo" : "Número de asistentes (incluido usted)"}</strong></label>
             <div className="attendee-stepper">
               <button type="button" aria-label="Disminuir el número de asistentes" disabled={Number(draft) <= activity.minAttendees}
@@ -288,6 +289,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
               Ingrese entre {activity.minAttendees} y {activity.maxAttendees}. Cada cupo es para una persona.
             </p>
             {attendeeError && <p className="form-error" id="reservation-attendee-error" role="alert">{attendeeError}</p>}
+            </>}
             {requiresTraining && <fieldset className="training-fields">
               <legend>Capacitación previa</legend>
               {!options.data ? <QueryFeedback error={options.error} retry={options.retry}>Consultando capacitaciones disponibles…</QueryFeedback> :
@@ -330,7 +332,7 @@ export function ReservationFlow({ activity, slot, initialAttendees, onBack, onAc
           <h2 id="confirm-reservation-title">¿Confirma esta reserva?</h2>
           <Details summary={summary} />
           <p>Cancelar sin incumplimiento hasta el {formatDateTime(summary.cancellationDeadline)}</p>
-          {!groupBooking && !requiresTraining && <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>}
+          {!groupBooking && !requiresTraining && !activity.isTraining && <p>Reprogramar sin incumplimiento hasta el {formatDateTime(summary.rescheduleDeadline)}</p>}
           {summary.requiresFollowUpReview && <FollowUpBookingNotice />}
           {summary.trainingPending && <p>La práctica quedará pendiente de la capacitación{selectedTraining ? ` del ${formatDateTime(selectedTraining.startsAt)}` : ""}.</p>}
           {summary.reviews.length ? <ul>{summary.reviews.map((review) => <li key={review}>{reviewNames[review]}</li>)}</ul> :
