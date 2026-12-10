@@ -1,5 +1,16 @@
 .activity-form, .activity-list { display: grid; gap: 24px; }
-.activity-notice:empty, .activity-form > [role="status"]:empty { display: none; }
+.activity-form > [role="status"]:empty { display: none; }
+.activity-training-notice:empty { position: absolute; }
+.activity-information {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: var(--info);
+  color: var(--focus);
+}
+.activity-fields .activity-information { margin-bottom: 0; }
+.activity-information p { margin: 0; }
 
 .activity-grid {
   display: grid;
@@ -103,7 +114,10 @@
 }
 .activity-remove-item:hover { color: var(--error); }
 .activity-equipment-list li > span { min-width: 0; }
-.activity-item-dialog form { display: grid; gap: 8px; }
+.activity-item-dialog h2 { margin: 0; }
+.activity-item-dialog form { display: grid; gap: 4px; margin-top: 16px; }
+.activity-item-dialog input { margin: 0; }
+.activity-item-dialog input[aria-invalid="true"], .activity-fields [aria-invalid="true"] { border-color: var(--error); }
 .activity-item-dialog .reservation-actions { margin-top: 12px; }
 
 .activity-list-heading { display: grid; gap: 8px; margin-bottom: 24px; }

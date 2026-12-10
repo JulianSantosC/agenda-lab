@@ -10,7 +10,7 @@ import { reservationStatuses } from "../reservations/reservation-status";
 import { recoverSavedRescheduling, ReschedulingDialog, type ReschedulingResult } from "../reservations/rescheduling-dialog";
 import { AdministrativeCancellationDialog } from "./administrative-cancellation-dialog";
 import { NoShowDialog, type NoShowCandidate } from "./no-show-dialog";
-import { PracticeAttendanceDialog, type AgendaAttendance } from "./practice-attendance-dialog";
+import { PracticeAttendanceDialog, attendanceRecordLabels, type AgendaAttendance } from "./practice-attendance-dialog";
 import { EntryScanner } from "../attendance/entry-scanner";
 
 interface Reservation {
@@ -354,8 +354,8 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
                             {reservation.attendees === null ? "Asistentes sin registrar" : `Asistentes: ${reservation.attendees}`}
                             {reservation.reference && <> · Código de referencia {reservation.reference}</>}
                           </>}
-                            {attendanceOnly && record && <> · {record.source === "qr" ? "Por QR" : "Registro manual"} · {formatDateTime(record.registeredAt)}
-                              {record.registeredBy && ` · Registró ${record.registeredBy}`}</>}</p>
+                            {attendanceOnly && record && <> · {attendanceRecordLabels[record.source]} · {formatDateTime(record.registeredAt)}
+                              {record.registeredBy && ` · ${record.registeredBy}`}</>}</p>
                           {attendanceOnly && reservation.status !== "no_show"
                             ? attendance?.actualAttendees != null
                               ? <span className={`badge reservation-status ${attendance.actualAttendees > 0 ? "success" : "warning"}`}>
@@ -454,7 +454,7 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
       }} />}
       {action?.kind === "follow-up" && <FollowUpDialog laboratoryId={action.reservation.laboratoryId}
         userId={action.reservation.responsibleId} responsibleName={action.reservation.responsibleName} onClose={() => close(false)} />}
-      {(action?.kind === "attendance" || action?.kind === "decision" || action?.kind === "correction") && <PracticeAttendanceDialog kind={action.kind} byPlace={attendanceOnly} checkIn={action.checkIn}
+      {(action?.kind === "attendance" || action?.kind === "decision" || action?.kind === "correction") && <PracticeAttendanceDialog kind={action.kind} byPlace={attendanceOnly || action.kind === "correction"} checkIn={action.checkIn}
         reservation={action.reservation} onClose={close} onSuccess={(text) => {
           setAction(undefined);
           retry();

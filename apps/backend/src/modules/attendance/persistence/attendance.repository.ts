@@ -91,6 +91,9 @@ export class AttendanceRepository {
         (reservation_id, infraction_id, revision, actual_attendees, confirmed_by, confirmed_at)
       select ${id}::bigint, id, ${input.expectedRevision}::int, ${input.expectedActualAttendees}::smallint, ${actor}::bigint, ${now}::timestamptz
       from infraction
+      on conflict (reservation_id) do update set infraction_id = excluded.infraction_id,
+        revision = excluded.revision, actual_attendees = excluded.actual_attendees,
+        confirmed_by = excluded.confirmed_by, confirmed_at = excluded.confirmed_at
     `.execute(transaction);
     await sql`update ${sql.table(`${schema}.reservations`)} set status = 'no_show', qr_code_hash = null where id = ${id}`
       .execute(transaction);
@@ -162,11 +165,13 @@ export class AttendanceRepository {
   async recordCorrection(transaction: ReservationTransaction, schema: string, id: string, actor: string,
     input: AttendanceCorrection, now: Date, status: string) {
     const restore = status === "no_show" && input.actualAttendees > 0;
+    const nextStatus = restore ? "completed" : status;
     await sql`update ${sql.table(`${schema}.reservations`)} set actual_attendees = ${input.actualAttendees},
       attendance_places = ${input.attendancePlaces ?? null}::smallint[],
-      status = case when ${restore} then 'completed' else status end, updated_at = ${now} where id = ${id}`.execute(transaction);
+      status = ${nextStatus}, updated_at = ${now} where id = ${id}`.execute(transaction);
     await this.audit(transaction, schema, id, actor, "attendance.corrected", now, {
-      revision: input.expectedRevision, previousStatus: status, previousActualAttendees: input.expectedActualAttendees,
+      revision: input.expectedRevision, previousStatus: status, status: nextStatus,
+      previousActualAttendees: input.expectedActualAttendees,
       previousAttendancePlaces: input.expectedAttendancePlaces, actualAttendees: input.actualAttendees,
       attendancePlaces: input.attendancePlaces ?? null, reason: input.reason,
     });
