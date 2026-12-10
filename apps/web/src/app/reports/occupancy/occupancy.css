@@ -1,0 +1,29 @@
+.occupancy-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 20px; }
+.occupancy-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.occupancy-measure { display: grid; align-content: start; gap: 8px; overflow-wrap: anywhere; }
+.occupancy-measure h3 { margin: 0; font-size: 1rem; }
+.occupancy-measure p { margin: 0; }
+.occupancy-value { font-size: 2rem; font-weight: 700; color: var(--focus); }
+.occupancy-value[data-empty="true"] { font-size: 1.5rem; color: var(--muted); }
+.occupancy-measure dl { display: grid; gap: 6px; margin: 4px 0 0; font-size: .875rem; }
+.occupancy-measure dt { font-weight: 600; }
+.occupancy-measure dd { margin: 0; color: var(--muted); }
+.occupancy-coverage { margin-block: 16px; }
+.occupancy-table-panel { margin-block: 12px 28px; overflow-x: auto; border: 1px solid var(--divider); border-radius: 8px; background: var(--surface); }
+.occupancy-table { width: 100%; min-width: 44rem; border-collapse: collapse; }
+.occupancy-table caption { padding: 12px 16px; text-align: start; font-weight: 600; }
+.occupancy-table :is(th, td) { padding: 10px 16px; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.occupancy-table thead { background: var(--background); color: var(--muted); font-size: .875rem; }
+.occupancy-table thead th { font-weight: 400; }
+.occupancy-table tbody tr { border-top: 1px solid var(--divider); }
+.occupancy-table tbody th { font-weight: 600; }
+.occupancy-table small { display: block; color: var(--muted); }
+.occupancy-empty { color: var(--muted); font-style: italic; }
+
+@media (max-width: 1000px) {
+  .occupancy-measures { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 650px) {
+  .occupancy-filters { grid-template-columns: minmax(0, 1fr); }
+}

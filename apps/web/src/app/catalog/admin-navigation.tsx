@@ -4,6 +4,7 @@ import { useState } from "react";
 const destinations = [
   { href: "/agenda", label: "Agenda", icon: "M5 5h14v15H5zM8 3v4m8-4v4M5 9h14m-9 5h4" },
   { href: "/reviews", label: "Solicitudes", icon: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" },
+  { href: "/reports", label: "Reportes", icon: "M5 20V11m7 9V4m7 16v-6" },
   { href: "/activities", label: "Actividades", icon: "M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01" },
   { href: "/laboratory-settings", label: "Configuración del laboratorio", short: "Config.",
     icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-2-5h4l.5 2.2 2 .9 2-.8 2 3.4-1.5 1.6v2.4l1.5 1.6-2 3.4-2-.8-2 .9-.5 2.2h-4l-.5-2.2-2-.9-2 .8-2-3.4 1.5-1.6v-2.4L3.5 8.7l2-3.4 2 .8 2-.9z" },
