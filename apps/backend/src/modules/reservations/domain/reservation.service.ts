@@ -336,6 +336,9 @@ export class ReservationService {
         canConfirmNoShow: canConfirmNoShow(reservation, now),
         attendance: reservation.attendance && {
           ...reservation.attendance, ...practiceAttendanceActions({ ...reservation, ...reservation.attendance }, now),
+          ...(reservation.training && { canRecordAttendance: false, canDecidePractice: false, closedWithoutDecision: false }),
+          canCheckIn: reservation.status === "confirmed" && reservation.startsAt <= now && now < reservation.endsAt
+            && reservation.actualAttendees === null && reservation.practiceDecision?.result !== "do_not_proceed",
         },
       }));
     });

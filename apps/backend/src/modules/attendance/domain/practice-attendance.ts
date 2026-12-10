@@ -11,6 +11,8 @@ export interface PracticeAttendance {
   actualAttendees: number | null;
   minimumAttendees: number;
   maximumAttendees: number;
+  activityMaximum?: number;
+  attendanceRecord?: { registeredAt: string; registeredBy: string | null; source: "qr" | "manual" } | null;
   groupAttendees?: number | null;
   attendancePlaces?: number[] | null;
 }

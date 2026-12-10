@@ -8,6 +8,12 @@ import { attendanceCapacity, groupAttendance, isPracticeReservation, practiceAtt
 
 interface AttendanceReservation extends PracticeAttendance {
   revision: number;
+  reference: string | null;
+  courseGroup: string | null;
+  responsibleName: string;
+  activityName: string;
+  attendees: number | null;
+  activityMaximum: number;
   status: string;
   startsAt: Date;
   endsAt: Date;
@@ -21,19 +27,44 @@ interface AttendanceReservation extends PracticeAttendance {
 
 @Injectable()
 export class AttendanceRepository {
-  async hasEntry(transaction: ReservationTransaction, schema: string, id: string, revision: number) {
+  async reference(transaction: ReservationTransaction, schema: string, id: string) {
+    const { rows: [reservation] } = await sql<{ reference: string | null }>`
+      select reference from ${sql.table(`${schema}.reservations`)} where id = ${id}`.execute(transaction);
+    return reservation?.reference ?? null;
+  }
+
+  async hasEntryAttempt(transaction: ReservationTransaction, schema: string, id: string, revision: number, actor: string, attemptId: string) {
     const { rows } = await sql`select 1 from ${sql.table(`${schema}.audit_logs`)}
-      where entity = 'reservation' and entity_id = ${id} and action = 'attendance.entry_validated'
-        and result = 'success' and (detail ->> 'revision')::int = ${revision} limit 1`.execute(transaction);
+      where id = ${attemptId} and entity = 'reservation' and entity_id = ${id} and user_id = ${actor}
+        and action = 'attendance.entry_validated' and result = 'success' and detail ->> 'result' = 'ready'
+        and (detail ->> 'revision')::int = ${revision}`.execute(transaction);
     return rows.length > 0;
   }
 
   async recordEntryAttempt(transaction: ReservationTransaction, schema: string, id: string | null, actor: string,
-    now: Date, result: string, credential?: { laboratoryId: string; reservationId: string; revision: number }) {
-    await sql`insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
-      values (${actor}, 'attendance.entry_validated', 'reservation', ${id}, ${result === "valid" ? "success" : "failure"},
-        ${JSON.stringify({ result, ...credential })}::jsonb, ${now})`.execute(transaction);
+    now: Date, result: string, reference: string | null, credential?: { laboratoryId: string; reservationId: string; revision: number }) {
+    const { rows: [attempt] } = await sql<{ id: string }>`
+      insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
+      values (${actor}, 'attendance.entry_validated', 'reservation', ${id}, ${result === "ready" ? "success" : "failure"},
+        ${JSON.stringify({ result, reference, ...credential })}::jsonb, ${now}) returning id::text`.execute(transaction);
+    return attempt.id;
   }
+
+  async recentEntries(transaction: ReservationTransaction, schema: string) {
+    const logs = sql.table(`${schema}.audit_logs`);
+    const { rows } = await sql<{ id: string; reference: string | null; attemptedAt: Date; result: string; actualAttendees: number | null }>`
+      with recent as (
+        select * from ${logs} where action = 'attendance.entry_validated' order by created_at desc, id desc limit 10
+      )
+      select recent.id::text, recent.detail ->> 'reference' as reference, recent.created_at as "attemptedAt",
+        case when capture.id is not null then 'valid' else recent.detail ->> 'result' end as result,
+        (capture.detail ->> 'actualAttendees')::int as "actualAttendees"
+      from recent left join ${logs} capture on capture.entity_id = recent.entity_id and capture.action = 'attendance.recorded'
+        and capture.detail ->> 'entryAttemptId' = recent.id::text
+      order by recent.created_at desc, recent.id desc`.execute(transaction);
+    return rows;
+  }
+
   async owner(transaction: ReservationTransaction, schema: string, id: string) {
     const { rows: [reservation] } = await sql<{ userId: string }>`
       select user_id::text as "userId" from ${sql.table(`${schema}.reservations`)} where id = ${id}
@@ -75,7 +106,9 @@ export class AttendanceRepository {
     if (!locked) return undefined;
 
     const { rows: [reservation] } = await sql<AttendanceReservation>`
-      select reservation.revision, reservation.status, reservation.actual_attendees as "actualAttendees",
+      select reservation.revision, reservation.status, reservation.reference, reservation.course_group as "courseGroup", owner.full_name as "responsibleName",
+        activity.name as "activityName", reservation.registered_attendees as attendees,
+        attendance_rule.max_participants as "activityMaximum", reservation.actual_attendees as "actualAttendees",
         reservation.attendance_places as "attendancePlaces",
         (${isPracticeReservation}) as "isPractice", attendance_rule.min_participants as "minimumAttendees",
         ${attendanceCapacity} as "maximumAttendees",
@@ -89,6 +122,7 @@ export class AttendanceRepository {
       join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
       join ${sql.table(`${schema}.activity_rules`)} slot_rule on slot_rule.id = slot.activity_rule_id
       join ${sql.table(`${schema}.activities`)} activity on activity.id = slot_rule.activity_id
+      join public.users owner on owner.id = reservation.user_id
       ${practiceAttendanceProjection(schema)}
       ${practiceDecisionJoin(schema)}
       where reservation.id = ${id}
@@ -97,7 +131,7 @@ export class AttendanceRepository {
     return reservation;
   }
 
-  async previousCapture(transaction: ReservationTransaction, schema: string, id: string, actor: string, input: AttendanceCapture) {
+  async previousCapture(transaction: ReservationTransaction, schema: string, id: string, actor: string, input: AttendanceCapture, entryAttemptId?: string | null) {
     const { rows: [capture] } = await sql<{ actualAttendees: number; minimumAttendees: number }>`
       select (detail ->> 'actualAttendees')::int as "actualAttendees", (detail ->> 'minimumAttendees')::int as "minimumAttendees"
       from ${sql.table(`${schema}.audit_logs`)}
@@ -106,19 +140,22 @@ export class AttendanceRepository {
         and (detail ->> 'previousActualAttendees')::int is not distinct from ${input.expectedActualAttendees}::int
         and (detail ->> 'actualAttendees')::int = ${input.actualAttendees}
         and detail -> 'attendancePlaces' is not distinct from ${input.attendancePlaces === undefined ? null : JSON.stringify(input.attendancePlaces)}::jsonb
+        and (${entryAttemptId === undefined} or (detail ->> 'source' in ('manual', 'qr')
+          and detail ->> 'entryAttemptId' is not distinct from ${entryAttemptId ?? null}::text))
       limit 1
     `.execute(transaction);
     return capture;
   }
 
   async recordAttendance(transaction: ReservationTransaction, schema: string, id: string, actor: string,
-    input: AttendanceCapture, minimumAttendees: number, now: Date) {
+    input: AttendanceCapture, minimumAttendees: number, now: Date, entryAttemptId?: string | null) {
     await sql`update ${sql.table(`${schema}.reservations`)} set actual_attendees = ${input.actualAttendees},
       attendance_places = ${input.attendancePlaces ?? null}::smallint[], updated_at = ${now}
       where id = ${id}`.execute(transaction);
     await this.audit(transaction, schema, id, actor, "attendance.recorded", now, {
       revision: input.expectedRevision, previousActualAttendees: input.expectedActualAttendees,
       actualAttendees: input.actualAttendees, minimumAttendees, attendancePlaces: input.attendancePlaces,
+      source: entryAttemptId ? "qr" : "manual", entryAttemptId,
     });
   }
 

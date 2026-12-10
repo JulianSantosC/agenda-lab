@@ -11,36 +11,47 @@ export interface AgendaAttendance {
   groupAttendees?: number | null;
   attendancePlaces?: number[] | null;
   entryAt?: string | null;
+  activityMaximum?: number;
+  canCheckIn?: boolean;
+  attendanceRecord?: { registeredAt: string; registeredBy: string | null; source: "qr" | "manual" } | null;
   canRecordAttendance: boolean;
   canDecidePractice: boolean;
   canCorrectAttendance?: boolean;
   closedWithoutDecision: boolean;
 }
 
-type AttendanceReservation = {
+export type AttendanceReservation = {
   id: string;
   revision: number;
   laboratoryId: string;
   activityName: string;
   responsibleName: string;
+  courseGroup?: string | null;
+  reference?: string | null;
+  attendees?: number | null;
   startsAt: string;
   endsAt: string;
   attendance: AgendaAttendance;
 };
 
-export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, onClose, onSuccess, onConflict }: {
+export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, checkIn = false, entryAttemptId, onClose, onSuccess, onConflict }: {
   kind: "attendance" | "decision" | "correction";
   byPlace?: boolean;
+  checkIn?: boolean;
+  entryAttemptId?: string;
   reservation: AttendanceReservation;
   onClose: (refresh: boolean) => void;
   onSuccess: (message: string) => void;
   onConflict: (message: string) => void;
 }) {
-  const { actualAttendees, minimumAttendees, maximumAttendees, groupAttendees } = reservation.attendance;
+  const { actualAttendees, minimumAttendees, groupAttendees } = reservation.attendance;
+  const maximumAttendees = checkIn || kind === "correction"
+    ? reservation.attendance.activityMaximum ?? reservation.attendance.maximumAttendees
+    : Math.max(reservation.attendance.maximumAttendees, actualAttendees ?? 0);
   const minimumCount = groupAttendees === undefined ? actualAttendees : groupAttendees;
   const deciding = kind === "decision";
   const correcting = kind === "correction";
-  const title = deciding ? "Decidir si se realiza la práctica" : correcting ? "Corregir asistencia" : actualAttendees === null ? "Registrar asistencia" : "Actualizar asistencia";
+  const title = entryAttemptId ? "Válido" : checkIn ? "Registrar asistencia manual" : deciding ? "Decidir si se realiza la práctica" : correcting ? "Corregir asistencia" : actualAttendees === null ? "Registrar asistencia" : "Actualizar asistencia";
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const countInput = useRef<HTMLInputElement>(null);
@@ -56,7 +67,7 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
-  const lowerLimit = correcting || actualAttendees === null ? 0 : actualAttendees + 1;
+  const lowerLimit = entryAttemptId ? 1 : correcting || actualAttendees === null ? 0 : actualAttendees + 1;
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -91,7 +102,7 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
     inFlight.current = true;
     setBusy(true);
     setFailure("");
-    const endpoint = deciding ? "practice-decisions" : "attendance";
+    const endpoint = deciding ? "practice-decisions" : checkIn ? "attendance/check-in" : "attendance";
     try {
       const response = await fetch(`/api/laboratories/${reservation.laboratoryId}/reservations/${reservation.id}/${endpoint}`, {
         method: correcting ? "PATCH" : "POST",
@@ -99,7 +110,7 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
         body: JSON.stringify({
           expectedRevision: reservation.revision, expectedActualAttendees: deciding ? minimumCount : actualAttendees,
           ...(deciding ? { result, reason: reason.trim(), expectedMinimumAttendees: minimumAttendees } : {
-            actualAttendees: actual, ...(byPlace && { attendancePlaces: places }),
+            actualAttendees: actual, ...(entryAttemptId && { entryAttemptId }), ...(byPlace && { attendancePlaces: places }),
             ...(correcting && { reason: reason.trim(), expectedAttendancePlaces: reservation.attendance.attendancePlaces ?? null }),
           }),
         }),
@@ -108,6 +119,10 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
       if (response.ok && (deciding ? saved.result === result : saved.actualAttendees === actual)) {
         dialog.current?.close();
         const belowMinimum = (saved.groupAttendees ?? actual) < saved.minimumAttendees;
+        if (entryAttemptId) {
+          onSuccess(belowMinimum ? "Ingreso registrado por QR. El conteo está por debajo del mínimo de la actividad." : "Ingreso registrado por QR.");
+          return;
+        }
         onSuccess(result ? `Decisión guardada. ${practiceDecisionLabels[result]}.` : correcting ? "Corrección de asistencia guardada." : belowMinimum
           ? "Asistencia registrada manualmente. El conteo está por debajo del mínimo de la actividad."
           : "Asistencia registrada manualmente.");
@@ -131,12 +146,21 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
     }
   }
 
-  return (
-    <dialog ref={dialog} className="reservation-dialog practice-attendance-dialog" aria-labelledby="practice-attendance-title"
-      onCancel={(event) => { event.preventDefault(); close(); }}>
-      <h2 id="practice-attendance-title" ref={heading} tabIndex={-1}>{title}</h2>
-      <p>{reservation.activityName} · {reservation.responsibleName}</p>
-      <p>{formatReservationDate(reservation.startsAt)} · {formatReservationTimeRange(reservation.startsAt, reservation.endsAt)}</p>
+  const content = <>
+      {entryAttemptId ? <div className="attendance-alert success">
+        <h2 id="practice-attendance-title" ref={heading} tabIndex={-1}>{title}</h2>
+        <p>La reserva puede ingresar.</p>
+      </div> : <h2 id="practice-attendance-title" ref={heading} tabIndex={-1}>{title}</h2>}
+      {entryAttemptId ? <dl className="attendance-summary">
+        <div><dt>Actividad</dt><dd>{reservation.activityName}</dd></div>
+        <div><dt>Solicitante</dt><dd>{reservation.responsibleName}</dd></div>
+        <div><dt>Franja</dt><dd>{formatReservationTimeRange(reservation.startsAt, reservation.endsAt)}</dd></div>
+        <div><dt>Personas reservadas</dt><dd>{reservation.attendees ?? "Sin dato"}</dd></div>
+      </dl> : <>
+        <p>{reservation.responsibleName} · {reservation.activityName}{reservation.reference && ` · Código ${reservation.reference}`}
+          {reservation.attendees != null && ` · Reservaron ${reservation.attendees}`}</p>
+        <p>{formatReservationDate(reservation.startsAt)} · {formatReservationTimeRange(reservation.startsAt, reservation.endsAt)}</p>
+      </>}
       {deciding && <p className="reservation-notice deadline-notice">
         {groupAttendees === undefined ? "Asistentes registrados" : "Asistentes registrados en la agrupación"}: {minimumCount}. Mínimo de la actividad: {minimumAttendees}.
       </p>}
@@ -165,12 +189,12 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
         ) : byPlace ? (
           <fieldset className="attendance-places" ref={placesInput} tabIndex={-1} disabled={busy || uncertain} aria-describedby="attendance-places-help">
             <legend>Cupos que asistieron</legend>
-            <p id="attendance-places-help">Marque cada cupo después de verificar quién llegó. {places?.length ?? 0} de {maximumAttendees} marcados.</p>
+            <p id="attendance-places-help">Marque cada cupo después de verificar quién llegó. {places?.length ?? 0} {places?.length === 1 ? "asistente" : "asistentes"}. Máximo {maximumAttendees} para esta actividad.</p>
             {Array.from({ length: maximumAttendees }, (_, index) => index + 1).map((place) => <label key={place}>
               <input type="checkbox" checked={places?.includes(place) ?? false} onChange={(event) => {
                 setPlaces(event.target.checked ? [...(places ?? []), place].sort((a, b) => a - b) : (places ?? []).filter((value) => value !== place));
                 setInvalidField(undefined);
-              }} /> {place === 1 ? "Persona responsable" : `Acompañante ${place - 1}`}
+              }} /> {place === 1 && !reservation.courseGroup ? "Persona responsable" : `Asistente ${place}`}
             </label>)}
             {lowerLimit === 0 && <label><input type="checkbox" checked={places?.length === 0} onChange={(event) => {
               setPlaces(event.target.checked ? [] : undefined);
@@ -197,14 +221,17 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, o
             onChange={(event) => { setReason(event.target.value); setInvalidField(undefined); }} />
           {invalidField === "reason" && <p id="attendance-correction-error" className="form-error" role="alert">Escriba el motivo de la corrección.</p>}
         </div>}
+        {checkIn && <p className="catalog-muted">Se registrará la hora actual y su usuario como responsable.</p>}
         {failure && <p className="reservation-error" role="alert">{failure}</p>}
         <div className="reservation-actions">
-          <button type="button" className="catalog-button secondary" disabled={busy} onClick={close}>{byPlace ? "Volver a asistencia" : "Volver a la agenda"}</button>
+          <button type="button" className="catalog-button secondary" disabled={busy} onClick={close}>{entryAttemptId ? "Escanear otro código" : checkIn ? "Cancelar" : byPlace ? "Volver a asistencia" : "Volver a la agenda"}</button>
           <button type="submit" className="catalog-button" disabled={busy}>
-            {busy ? "Guardando…" : uncertain ? "Guardar de nuevo" : deciding ? "Guardar decisión" : correcting ? "Guardar corrección" : "Guardar asistencia"}
+            {busy ? "Guardando…" : uncertain ? "Guardar de nuevo" : deciding ? "Guardar decisión" : correcting ? "Guardar corrección" : entryAttemptId ? "Registrar ingreso" : checkIn ? "Registrar asistencia" : "Guardar asistencia"}
           </button>
         </div>
       </form>
-    </dialog>
-  );
+  </>;
+  if (entryAttemptId) return <section aria-labelledby="practice-attendance-title">{content}</section>;
+  return <dialog ref={dialog} className="reservation-dialog practice-attendance-dialog" aria-labelledby="practice-attendance-title"
+    onCancel={(event) => { event.preventDefault(); close(); }}>{content}</dialog>;
 }

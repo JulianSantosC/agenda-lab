@@ -121,11 +121,12 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     else await database?.onApplicationShutdown();
   });
 
-  it("audits QR attempts and admits a reservation only once under concurrent scans", async () => {
+  it("audits QR checks and only registers entry when the verified attendees are saved", async () => {
     const id = await reserve();
     const token = await database.db.transaction().execute((tx) => issueReservationCredential(tx, "attendance_fixture", id, 0));
+    const path = `/laboratories/${lab}/attendance/entries`;
     const entry = (value: string, user = "administrator") => request(app.getHttpServer())
-      .post(`/laboratories/${lab}/attendance/entries`).set("Origin", origin).set("Cookie", cookies[user]).send({ token: value });
+      .post(path).set("Origin", origin).set("Cookie", cookies[user]).send({ token: value });
     await entry(token, "student").expect(403);
     await entry(token, "outsider").expect(404);
     await entry("invalid").expect(200).expect(({ body }) => expect(body.result).toBe("unknown"));
@@ -133,16 +134,56 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     await entry(token).expect(200).expect(({ body }) => expect(body.result).toBe("outside_slot"));
     now = startsAt;
     const scans = await Promise.all([entry(token).expect(200), entry(token).expect(200)]);
-    expect(scans.map(({ body }) => body.result).sort()).toEqual(["duplicate", "valid"]);
+    expect(scans.map(({ body }) => body.result)).toEqual(["ready", "ready"]);
     await agenda().expect(200).expect(({ body }) => {
-      expect(body.find((row: { id: string }) => row.id === id).attendance).toMatchObject({ actualAttendees: null, entryAt: expect.any(String) });
+      expect(body.find((row: { id: string }) => row.id === id).attendance).toMatchObject({ actualAttendees: null, entryAt: null });
     });
+    const attendance = { expectedRevision: 0, expectedActualAttendees: null, actualAttendees: 2, attendancePlaces: [1, 3] };
+    const confirmations = await Promise.all(scans.map(({ body }) => post(id, "attendance/check-in",
+      { ...attendance, entryAttemptId: body.attemptId })));
+    expect(confirmations.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const saved = scans[confirmations.findIndex(({ status }) => status === 200)].body;
+    await post(id, "attendance/check-in", { ...attendance, entryAttemptId: saved.attemptId }).expect(200);
+    await agenda().expect(200).expect(({ body }) => {
+      expect(body.find((row: { id: string }) => row.id === id).attendance).toMatchObject({
+        actualAttendees: 2, entryAt: expect.any(String), attendancePlaces: [1, 3],
+        attendanceRecord: { source: "qr", registeredBy: "administrator@unal.edu.co" },
+      });
+    });
+    await entry(token).expect(200).expect(({ body }) => expect(body.result).toBe("duplicate"));
+    now = endsAt;
+    await entry(token).expect(200).expect(({ body }) => expect(body.result).toBe("outside_slot"));
     await sql`update attendance_fixture.reservations set status = 'cancelled_by_user', qr_code_hash = null where id = ${id}`.execute(database.db);
     await entry(token).expect(200).expect(({ body }) => expect(body.result).toBe("not_confirmed"));
-    const { rows } = await sql<{ result: string; detail: object }>`select result, detail from attendance_fixture.audit_logs
+    await request(app.getHttpServer()).get(path).set("Cookie", cookies.administrator).expect(200).expect(({ body }) => {
+      expect(body).toEqual(expect.arrayContaining([expect.objectContaining({ id: saved.attemptId, result: "valid", actualAttendees: 2 })]));
+      expect(JSON.stringify(body)).not.toContain(token);
+    });
+    const { rows } = await sql<{ user_id: string; result: string; detail: object }>`select user_id, result, detail from attendance_fixture.audit_logs
       where entity_id = ${id} and action = 'attendance.entry_validated'`.execute(database.db);
-    expect(rows.map(({ result }) => result).sort()).toEqual(["failure", "failure", "failure", "success"]);
+    expect(rows.map(({ result }) => result).sort()).toEqual(["failure", "failure", "failure", "failure", "success", "success"]);
+    expect(rows.every(({ user_id }) => user_id === ids.administrator)).toBe(true);
     expect(JSON.stringify(rows)).not.toContain(token);
+  });
+
+  it("enforces the slot and activity maximum for manual check-in and protects attendance at closure", async () => {
+    const id = await reserve(2);
+    const attendance = { expectedRevision: 0, expectedActualAttendees: null, actualAttendees: 3, attendancePlaces: [1, 2, 3] };
+    now = new Date(startsAt.getTime() - 1);
+    await post(id, "attendance/check-in", attendance).expect(409).expect(({ body }) => {
+      expect(body.message).toBe("No es posible registrar asistencia antes del inicio de la franja horaria");
+    });
+    now = startsAt;
+    await post(id, "attendance/check-in", { ...attendance, actualAttendees: 7, attendancePlaces: [1, 2, 3, 4, 5, 6, 7] }).expect(400);
+    await post(id, "attendance/check-in", { ...attendance, entryAttemptId: "99999" }).expect(409);
+    await post(id, "attendance/check-in", attendance).expect(200);
+    now = endsAt;
+    await post(id, "no-show-confirmations", { expectedRevision: 0, expectedActualAttendees: 3, attendanceChecked: true }).expect(409);
+    await agenda().expect(200).expect(({ body }) => {
+      expect(body.find((row: { id: string }) => row.id === id)).toMatchObject({
+        canConfirmNoShow: false, attendance: { actualAttendees: 3, entryAt: null, attendanceRecord: { source: "manual" } },
+      });
+    });
   });
 
   it("corrects attendance and retains both sets of verified places and the reason", async () => {
@@ -359,4 +400,25 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     finally { await restoreAudit(); }
     await decide(id, "do_not_proceed").expect(200);
   });
+  it("rejects a QR from another laboratory and retains its reservation identifier", async () => {
+    const token = randomBytes(32).toString("base64url");
+    await sql`create schema attendance_foreign`.execute(database.db);
+    await sql`create table attendance_foreign.reservations (id bigint primary key, reference text)`.execute(database.db);
+    await sql`insert into attendance_foreign.reservations values (42, 'FOREIGN-42')`.execute(database.db);
+    const { rows: [foreign] } = await sql<{ id: string }>`
+      insert into public.laboratories (code, name, location, admin_id, max_capacity, schema_name)
+      values ('attendance-foreign', 'Foreign laboratory', 'Fixture', ${ids.outsider}, 60, 'attendance_foreign') returning id
+    `.execute(database.db);
+    await sql`insert into public.reservation_entry_credentials (fingerprint, laboratory_id, reservation_id, revision)
+      values (${createHash("sha256").update(token).digest("hex")}, ${foreign.id}, 42, 0)`.execute(database.db);
+    const { body } = await request(app.getHttpServer()).post(`/laboratories/${lab}/attendance/entries`)
+      .set("Origin", origin).set("Cookie", cookies.administrator).send({ token }).expect(200);
+    expect(body).toMatchObject({ result: "wrong_laboratory", reference: "FOREIGN-42", laboratoryName: "Foreign laboratory" });
+    expect(body.reservation).toBeUndefined();
+    const { rows: [event] } = await sql<{ entity_id: string | null; detail: object }>`
+      select entity_id, detail from attendance_fixture.audit_logs where id = ${body.attemptId}
+    `.execute(database.db);
+    expect(event).toMatchObject({ entity_id: null, detail: { laboratoryId: foreign.id, reservationId: "42" } });
+  });
+
 });
