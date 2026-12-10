@@ -135,7 +135,7 @@ function LateEventsSection({ lab, today }: { lab: string; today: string }) {
     {report.data && (report.data.items.length === 0
       ? <p className="catalog-card" role="status">No hay cancelaciones ni reprogramaciones tardías con esos filtros.</p>
       : <>
-        <div className="compliance-table-panel">
+        <div className="compliance-table-panel" role="region" tabIndex={0} aria-label="Incumplimientos por reserva">
           <table className="compliance-table">
             <caption>{report.data.total} {report.data.total === 1 ? "evento" : "eventos"} en el periodo</caption>
             <thead><tr>
@@ -202,7 +202,7 @@ function FollowUpSection({ lab }: { lab: string }) {
     {report.data && (report.data.items.length === 0
       ? <p className="catalog-card" role="status">No hay usuarios con nota de seguimiento con esos filtros.</p>
       : <>
-        <div className="compliance-table-panel">
+        <div className="compliance-table-panel" role="region" tabIndex={0} aria-label="Usuarios con nota de seguimiento">
           <table className="compliance-table">
             <caption>{report.data.total} {report.data.total === 1 ? "usuario" : "usuarios"} con nota</caption>
             <thead><tr>

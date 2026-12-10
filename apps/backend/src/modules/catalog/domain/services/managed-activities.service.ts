@@ -89,21 +89,21 @@ export class ManagedActivitiesService {
     });
   }
 
-  cancel(id: string, activityId: string, actor: InstitutionalActor, input?: { reason: string; confirmation: string }) {
+  cancel(id: string, activityId: string, actor: InstitutionalActor, input?: { reason: string; confirmation?: string }) {
     return this.reservations.transaction(async (tx) => {
-      const lab = await this.laboratory(tx, id, actor, !!input);
+      const lab = await this.laboratory(tx, id, actor, !!input?.confirmation);
       const schema = lab.schema_name;
       const [activity] = await this.activities.list(tx, schema, activityId);
       if (!activity) throw new NotFoundException("No encontramos esta actividad en el laboratorio.");
       if (activity.cancelledAt) return { status: "cancelled", cancelledCount: 0 } as const;
       const now = await this.reservations.clock(tx);
-      const bookings = await this.activities.cancellationImpact(tx, schema, activityId, now);
+      const bookings = await this.activities.cancellationScope(tx, schema, activityId, now, !!input?.confirmation);
       const confirmation = createHash("sha256").update(JSON.stringify([id, activityId, activity.revision, bookings])).digest("hex");
       if (!input || input.confirmation !== confirmation) {
-        const affected = bookings.map(({ id, reference, startsAt, activityName }) => ({ id, reference, startsAt, activityName }));
+        const affected = bookings.map(({ id, reference, startsAt, activityName, attendees }) => ({ id, reference, startsAt, activityName, attendees }));
         return { status: "confirmation_required", affected, confirmation } as const;
       }
-      await this.activities.cancel(tx, schema, activityId, actor.userId, input.reason, now);
+      await this.activities.cancel(tx, schema, activityId, actor.userId, input.reason, now, bookings.map(({ id }) => id));
       for (const booking of bookings) {
         await this.reservations.recordAdministrativeCancellation(tx, schema, booking.id, actor.userId, booking.revision, input.reason, now);
         await this.reservations.notify(tx, schema, booking.ownerId, booking.id,
@@ -112,7 +112,7 @@ export class ManagedActivitiesService {
           reason: input.reason, includeCalendar: booking.status === "confirmed" });
       }
       return { status: "cancelled", cancelledCount: bookings.length } as const;
-    }, input ? undefined : "repeatable read");
+    }, input?.confirmation ? undefined : "repeatable read");
   }
 
   private async laboratory(tx: ReservationTransaction, id: string, actor: InstitutionalActor, lock: boolean) {

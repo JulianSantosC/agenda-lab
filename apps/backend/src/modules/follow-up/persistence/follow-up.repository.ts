@@ -45,12 +45,12 @@ export class FollowUpRepository {
             'reservationReference', reservation.reference,
             'occurredAt', infraction.created_at) order by infraction.created_at, infraction.id)
           from ${sql.table(`${schema}.follow_up_note_infractions`)} origin
-          join ${sql.table(`${schema}.infractions`)} infraction on infraction.id = origin.infraction_id
+          join ${sql.table(`${schema}.infractions`)} infraction on infraction.id = origin.infraction_id and infraction.voided_at is null
           join ${sql.table(`${schema}.reservations`)} reservation on reservation.id = infraction.reservation_id
           where origin.note_id = note.id
         ), '[]'::json) as origins
       from ${sql.table(`${schema}.follow_up_notes`)} note
-      where note.user_id = ${userId} and (${noteId}::bigint is null or note.id = ${noteId})
+      where note.user_id = ${userId} and note.voided_at is null and (${noteId}::bigint is null or note.id = ${noteId})
       order by (note.remaining_requests > 0) desc,
         case when note.remaining_requests > 0 then note.id end,
         note.created_at desc, note.id desc
@@ -62,6 +62,40 @@ export class FollowUpRepository {
   async activate(transaction: ReservationTransaction, schema: string, userId: string, now: Date, actorId: string) {
     await sql`select ${sql.id(schema, "activate_follow_up_note")}(${userId}::bigint, ${now}::timestamptz, ${actorId}::bigint)`
       .execute(transaction);
+  }
+
+  async correctOrigin(transaction: ReservationTransaction, schema: string, userId: string, actorId: string, infractionId: string, now: Date) {
+    const notes = sql.table(`${schema}.follow_up_notes`);
+    const origins = sql.table(`${schema}.follow_up_note_infractions`);
+    const { rows: [note] } = await sql<{ id: string; remaining: number }>`
+      select note.id::text, note.remaining_requests as remaining from ${notes} note
+      join ${origins} origin on origin.note_id = note.id where origin.infraction_id = ${infractionId}`.execute(transaction);
+    if (note && note.remaining > 0) {
+      const { rows: [replacement] } = await sql<{ id: string }>`
+        select infraction.id::text from ${sql.table(`${schema}.infractions`)} infraction
+        where infraction.user_id = ${userId} and infraction.voided_at is null
+          and infraction.created_at > coalesce((select max(created_at) from ${notes}
+            where user_id = ${userId} and not has_recorded_origins), '-infinity'::timestamptz)
+          and not exists (select 1 from ${origins} origin where origin.infraction_id = infraction.id)
+        order by infraction.created_at, infraction.id limit 1`.execute(transaction);
+      if (replacement) {
+        await sql`update ${origins} set infraction_id = ${replacement.id} where infraction_id = ${infractionId}`.execute(transaction);
+      } else {
+        const { rows: released } = await sql<{ id: string }>`
+          delete from ${origins} where note_id = ${note.id} and infraction_id <> ${infractionId}
+          returning infraction_id::text as id`.execute(transaction);
+        await sql`update ${notes} set remaining_requests = 0, voided_at = ${now}, updated_at = ${now} where id = ${note.id}`.execute(transaction);
+        await this.audit(transaction, schema, actorId, note.id, "follow_up.voided", now,
+          { previousRemainingReviews: note.remaining, releasedOrigins: released.map(({ id }) => id) });
+      }
+      const message = replacement ? "Se actualizó su nota de seguimiento por una corrección de asistencia."
+        : "Se retiró su nota de seguimiento tras corregir un registro de asistencia.";
+      await sql`insert into ${sql.table(`${schema}.notifications`)} (user_id, message, created_at)
+        values (${userId}, ${message}, ${now})`.execute(transaction);
+      await this.audit(transaction, schema, actorId, note.id, "follow_up.origin_corrected", now,
+        { previousInfractionId: infractionId, replacementInfractionId: replacement?.id ?? null });
+    }
+    await this.activate(transaction, schema, userId, now, actorId);
   }
 
   async availableNote(transaction: ReservationTransaction, schema: string, userId: string, now: Date) {
@@ -108,7 +142,7 @@ export class FollowUpRepository {
       )
       update ${sql.table(`${schema}.follow_up_notes`)} note
       set remaining_requests = remaining_requests - 1
-      from resolved where note.id = resolved.note_id
+      from resolved where note.id = resolved.note_id and note.remaining_requests > 0 and note.voided_at is null
       returning note.id::text, note.remaining_requests as "remainingReviews"
     `.execute(transaction);
     if (note) await this.audit(transaction, schema, actorId, note.id, "follow_up.reviewed", now,

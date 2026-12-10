@@ -32,7 +32,11 @@ for (const width of [360, 1366]) {
     await page.goto("/activities");
     const nav = page.getByRole("navigation", { name: "Navegación de administrador" });
     await expect(nav.getByRole("link", { name: "Actividades" })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByRole("button", { name: "Cerrar sesión" })).toBeInViewport({ ratio: 1 });
+    const more = nav.getByRole("button", { name: "Más", exact: true });
+    const logout = nav.getByRole("button", { name: "Cerrar sesión" });
+    if (width === 360) await more.press("Enter");
+    await expect(logout).toBeInViewport({ ratio: 1 });
+    if (width === 360) await more.press("Escape");
     const list = page.getByRole("table", { name: "Lista de actividades" });
     await expect(list.getByRole("columnheader")).toHaveText(["Actividad", "Duración", "Participantes", "Estado", ""]);
     await expect(list.getByRole("rowheader", { name: "Práctica de archivo" })).toBeVisible();
@@ -131,7 +135,7 @@ for (const width of [360, 1366]) {
     await page.route("**/api/auth/logout", (route) => route.fulfill({ json: { message: "Sesión cerrada." } }));
     // The last registered route has priority.
     await page.route("**/api/auth/logout", (route) => route.fulfill({ status: 503 }), { times: 1 });
-    const logout = nav.getByRole("button", { name: "Cerrar sesión" });
+    if (width === 360) await more.press("Enter");
     await logout.press("Enter");
     await expect(nav.getByRole("alert")).toContainText("No pudimos cerrar la sesión");
     await logout.press("Enter");

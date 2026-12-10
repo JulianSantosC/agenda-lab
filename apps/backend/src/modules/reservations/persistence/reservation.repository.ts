@@ -203,8 +203,13 @@ export class ReservationRepository {
         reservation.registered_attendees as attendees,
         ${practiceDecisionProjection} as "practiceDecision",
         case when ${isPracticeReservation} then jsonb_build_object(
-          'actualAttendees', reservation.actual_attendees, 'minimumAttendees', attendance_rule.min_participants,
-          'maximumAttendees', ${attendanceCapacity}
+          'actualAttendees', reservation.actual_attendees, 'attendancePlaces', reservation.attendance_places, 'minimumAttendees', attendance_rule.min_participants,
+          'maximumAttendees', ${attendanceCapacity}, 'entryAt', (
+            select event.created_at from ${sql.table(`${schema}.audit_logs`)} event
+            where event.action = 'attendance.entry_validated' and event.result = 'success' and event.entity_id = reservation.id
+              and (event.detail ->> 'revision')::int = reservation.revision
+            order by event.created_at limit 1
+          )
         ) || case when reservation.waitlist_group_id is not null then jsonb_build_object('groupAttendees', ${groupAttendance(schema)})
           else '{}'::jsonb end end as attendance,
         (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
@@ -217,7 +222,7 @@ export class ReservationRepository {
         exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
           where note.user_id = reservation.user_id and note.remaining_requests > 0) as "hasFollowUpNote",
         exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
-          where note.user_id = reservation.user_id) as "hasFollowUpHistory",
+          where note.user_id = reservation.user_id and note.voided_at is null) as "hasFollowUpHistory",
         array(select distinct request.type from ${sql.table(`${schema}.requests`)} request
           where request.reservation_id = reservation.id and request.reservation_revision = reservation.revision
             and request.status = 'on_hold' and request.type in ('admin_approval', 'instructor_endorsement')

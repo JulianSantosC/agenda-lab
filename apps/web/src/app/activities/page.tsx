@@ -1,5 +1,6 @@
 "use client";
 
+
 import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { mutateCatalogData, type Activity } from "../catalog/catalog-api";
 import { QueryFeedback } from "../catalog/catalog-parts";
@@ -84,9 +85,9 @@ function ImpactDialog({ impact, busy, error, onClose, onConfirm }: {
   </dialog>;
 }
 
-function ActivityForm({ path, management, activity, practice, cancel, saved }: {
+function ActivityForm({ path, management, activity, practice, cancel, saved, cancelled }: {
   path: string; management: Management; activity?: ManagedActivity; practice?: ManagedActivity;
-  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void;
+  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void; cancelled: (count: number) => void;
 }) {
   const [type, setType] = useState(activity?.type ?? (practice ? "training" : "normal"));
   const [parentId, setParentId] = useState(activity?.trainingForActivityId ?? practice?.id ?? "");
@@ -98,10 +99,12 @@ function ActivityForm({ path, management, activity, practice, cancel, saved }: {
   const [endorsement, setEndorsement] = useState(activity?.requiresInstructorEndorsement ?? false);
   const [active, setActive] = useState(activity?.active ?? true);
   const [impact, setImpact] = useState<Impact>();
+  const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
+  const cancellationTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const pending = useRef(false);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -279,6 +282,8 @@ function ActivityForm({ path, management, activity, practice, cancel, saved }: {
       </fieldset>
       <p role="status">{busy && !impact ? "Guardando la actividad…" : ""}</p>
       <div className="reservation-actions">
+        {activity && <button ref={cancellationTrigger} type="button" className="catalog-button secondary" disabled={busy}
+          onClick={() => setCancelling(true)}>Cancelar actividad definitivamente</button>}
         <button type="button" className="catalog-button secondary" disabled={busy} onClick={cancel}>Cancelar</button>
         <button ref={submit} type="submit" className="catalog-button" disabled={busy}>Guardar actividad</button>
       </div>
@@ -286,6 +291,8 @@ function ActivityForm({ path, management, activity, practice, cancel, saved }: {
     {impact && <ImpactDialog impact={impact} busy={busy} error={error}
       onClose={() => { setImpact(undefined); setError(""); requestAnimationFrame(() => submit.current?.focus()); }}
       onConfirm={() => void save(impact.confirmation)} />}
+    {activity && cancelling && <ActivityCancellationDialog name={activity.name} path={`${path}/${activity.id}`}
+      onClose={() => { setCancelling(false); requestAnimationFrame(() => cancellationTrigger.current?.focus()); }} onCancelled={cancelled} />}
   </>;
 }
 
@@ -333,7 +340,11 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
     </>}
     {management.data ? editing ? <ActivityForm key={practice?.id ?? "activity"} path={path} management={management.data}
       activity={editing === "new" ? undefined : editing}
-      practice={practice} cancel={backToList} saved={(savedActivity, created) => {
+      practice={practice} cancel={backToList} cancelled={() => {
+        setNotice("La actividad quedó cancelada definitivamente.");
+        management.retry();
+        backToList();
+      }} saved={(savedActivity, created) => {
         if (created && savedActivity.type === "normal" && savedActivity.requiresTraining) {
           setNotice("Se guardó la actividad. Complete ahora los datos de su capacitación.");
           setPractice(savedActivity);

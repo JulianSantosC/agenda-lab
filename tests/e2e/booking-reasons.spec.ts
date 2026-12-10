@@ -113,10 +113,12 @@ test("explains training and inactive activities on direct student links", async 
     await route.fulfill({ json: { ...await response.json(), requiresTraining: true } });
   });
   await page.goto(`/catalog/${laboratoryId}/${activityId}`);
-  await expect(page.getByText("Esta actividad requiere capacitación previa.")).toBeVisible();
-  await expect(page.getByText(/consulte con el laboratorio cómo realizar la capacitación/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ver otras actividades" })).toHaveAttribute("href", "/catalog");
-  await expect(page.getByRole("link", { name: "Ver franjas disponibles" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Esta actividad requiere capacitación previa" })).toBeVisible();
+  await expect(page.getByText(/tenerla aprobada antes del inicio de su práctica/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Agendar capacitación" }))
+    .toHaveAttribute("href", `/catalog?laboratoryId=${laboratoryId}&trainingFor=${activityId}`);
+  await expect(page.getByRole("link", { name: "Ver franjas disponibles" }))
+    .toHaveAttribute("href", `/catalog/${laboratoryId}/${activityId}/availability`);
   await page.unroute(activityEndpoint);
   await page.route(activityEndpoint, (route) => route.fulfill({ status: 404, json: {
     code: "activity_inactive", message: "Esta actividad está inactiva. Consulte otra actividad en el catálogo.",

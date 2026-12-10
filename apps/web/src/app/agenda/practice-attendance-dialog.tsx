@@ -9,8 +9,11 @@ export interface AgendaAttendance {
   minimumAttendees: number;
   maximumAttendees: number;
   groupAttendees?: number | null;
+  attendancePlaces?: number[] | null;
+  entryAt?: string | null;
   canRecordAttendance: boolean;
   canDecidePractice: boolean;
+  canCorrectAttendance?: boolean;
   closedWithoutDecision: boolean;
 }
 
@@ -25,8 +28,9 @@ type AttendanceReservation = {
   attendance: AgendaAttendance;
 };
 
-export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess, onConflict }: {
-  kind: "attendance" | "decision";
+export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, onClose, onSuccess, onConflict }: {
+  kind: "attendance" | "decision" | "correction";
+  byPlace?: boolean;
   reservation: AttendanceReservation;
   onClose: (refresh: boolean) => void;
   onSuccess: (message: string) => void;
@@ -35,21 +39,24 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
   const { actualAttendees, minimumAttendees, maximumAttendees, groupAttendees } = reservation.attendance;
   const minimumCount = groupAttendees === undefined ? actualAttendees : groupAttendees;
   const deciding = kind === "decision";
-  const title = deciding ? "Decidir si se realiza la práctica" : actualAttendees === null ? "Registrar asistencia" : "Actualizar asistencia";
+  const correcting = kind === "correction";
+  const title = deciding ? "Decidir si se realiza la práctica" : correcting ? "Corregir asistencia" : actualAttendees === null ? "Registrar asistencia" : "Actualizar asistencia";
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const countInput = useRef<HTMLInputElement>(null);
+  const placesInput = useRef<HTMLFieldSetElement>(null);
   const firstOption = useRef<HTMLInputElement>(null);
   const reasonInput = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
   const [count, setCount] = useState(actualAttendees?.toString() ?? "");
+  const [places, setPlaces] = useState<number[] | undefined>(reservation.attendance.attendancePlaces ?? undefined);
   const [result, setResult] = useState<PracticeDecision["result"]>();
   const [reason, setReason] = useState("");
   const [invalidField, setInvalidField] = useState<"count" | "result" | "reason">();
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
-  const lowerLimit = actualAttendees === null ? 0 : actualAttendees + 1;
+  const lowerLimit = correcting || actualAttendees === null ? 0 : actualAttendees + 1;
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -64,10 +71,10 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
 
   async function submit() {
     if (inFlight.current) return;
-    const actual = Number(count);
-    if (!deciding && (count === "" || !Number.isInteger(actual) || actual < lowerLimit || actual > maximumAttendees)) {
+    const actual = byPlace ? places?.length ?? -1 : Number(count);
+    if (!deciding && ((!byPlace && count === "") || !Number.isInteger(actual) || actual < lowerLimit || actual > maximumAttendees)) {
       setInvalidField("count");
-      countInput.current?.focus();
+      (byPlace ? placesInput : countInput).current?.focus();
       return;
     }
     if (deciding && !result) {
@@ -75,7 +82,7 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
       firstOption.current?.focus();
       return;
     }
-    if (deciding && !reason.trim()) {
+    if ((deciding || correcting) && !reason.trim()) {
       setInvalidField("reason");
       reasonInput.current?.focus();
       return;
@@ -87,18 +94,21 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
     const endpoint = deciding ? "practice-decisions" : "attendance";
     try {
       const response = await fetch(`/api/laboratories/${reservation.laboratoryId}/reservations/${reservation.id}/${endpoint}`, {
-        method: "POST",
+        method: correcting ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           expectedRevision: reservation.revision, expectedActualAttendees: deciding ? minimumCount : actualAttendees,
-          ...(deciding ? { result, reason: reason.trim(), expectedMinimumAttendees: minimumAttendees } : { actualAttendees: actual }),
+          ...(deciding ? { result, reason: reason.trim(), expectedMinimumAttendees: minimumAttendees } : {
+            actualAttendees: actual, ...(byPlace && { attendancePlaces: places }),
+            ...(correcting && { reason: reason.trim(), expectedAttendancePlaces: reservation.attendance.attendancePlaces ?? null }),
+          }),
         }),
       });
       const saved = await response.json();
       if (response.ok && (deciding ? saved.result === result : saved.actualAttendees === actual)) {
         dialog.current?.close();
         const belowMinimum = (saved.groupAttendees ?? actual) < saved.minimumAttendees;
-        onSuccess(result ? `Decisión guardada. ${practiceDecisionLabels[result]}.` : belowMinimum
+        onSuccess(result ? `Decisión guardada. ${practiceDecisionLabels[result]}.` : correcting ? "Corrección de asistencia guardada." : belowMinimum
           ? "Asistencia registrada manualmente. El conteo está por debajo del mínimo de la actividad."
           : "Asistencia registrada manualmente.");
         return;
@@ -152,6 +162,22 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
               {invalidField === "reason" && <p id="practice-reason-error" className="form-error" role="alert">Escriba el motivo de la decisión.</p>}
             </div>
           </>
+        ) : byPlace ? (
+          <fieldset className="attendance-places" ref={placesInput} tabIndex={-1} disabled={busy || uncertain} aria-describedby="attendance-places-help">
+            <legend>Cupos que asistieron</legend>
+            <p id="attendance-places-help">Marque cada cupo después de verificar quién llegó. {places?.length ?? 0} de {maximumAttendees} marcados.</p>
+            {Array.from({ length: maximumAttendees }, (_, index) => index + 1).map((place) => <label key={place}>
+              <input type="checkbox" checked={places?.includes(place) ?? false} onChange={(event) => {
+                setPlaces(event.target.checked ? [...(places ?? []), place].sort((a, b) => a - b) : (places ?? []).filter((value) => value !== place));
+                setInvalidField(undefined);
+              }} /> {place === 1 ? "Persona responsable" : `Acompañante ${place - 1}`}
+            </label>)}
+            {lowerLimit === 0 && <label><input type="checkbox" checked={places?.length === 0} onChange={(event) => {
+              setPlaces(event.target.checked ? [] : undefined);
+              setInvalidField(undefined);
+            }} /> No llegó ninguna persona</label>}
+            {invalidField === "count" && <p className="form-error" role="alert">Seleccione un total válido de cupos, de {lowerLimit} a {maximumAttendees}.</p>}
+          </fieldset>
         ) : (
           <div className="agenda-field">
             <label htmlFor="practice-attendees">Asistentes que llegaron</label>
@@ -163,11 +189,19 @@ export function PracticeAttendanceDialog({ kind, reservation, onClose, onSuccess
             {invalidField === "count" && <p id="practice-count-error" className="form-error" role="alert">Ingrese un número entero entre {lowerLimit} y {maximumAttendees}.</p>}
           </div>
         )}
+        {correcting && <div className="agenda-field">
+          <label htmlFor="attendance-correction-reason">Motivo de la corrección</label>
+          <textarea id="attendance-correction-reason" ref={reasonInput} rows={3} maxLength={500} required value={reason}
+            readOnly={busy || uncertain} aria-invalid={invalidField === "reason"}
+            aria-describedby={invalidField === "reason" ? "attendance-correction-error" : undefined}
+            onChange={(event) => { setReason(event.target.value); setInvalidField(undefined); }} />
+          {invalidField === "reason" && <p id="attendance-correction-error" className="form-error" role="alert">Escriba el motivo de la corrección.</p>}
+        </div>}
         {failure && <p className="reservation-error" role="alert">{failure}</p>}
         <div className="reservation-actions">
-          <button type="button" className="catalog-button secondary" disabled={busy} onClick={close}>Volver a la agenda</button>
+          <button type="button" className="catalog-button secondary" disabled={busy} onClick={close}>{byPlace ? "Volver a asistencia" : "Volver a la agenda"}</button>
           <button type="submit" className="catalog-button" disabled={busy}>
-            {busy ? "Guardando…" : uncertain ? "Guardar de nuevo" : deciding ? "Guardar decisión" : "Guardar asistencia"}
+            {busy ? "Guardando…" : uncertain ? "Guardar de nuevo" : deciding ? "Guardar decisión" : correcting ? "Guardar corrección" : "Guardar asistencia"}
           </button>
         </div>
       </form>

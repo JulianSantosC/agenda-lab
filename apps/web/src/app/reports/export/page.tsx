@@ -65,7 +65,7 @@ function Documentation({ documentation }: { documentation: Documentation }) {
             <h3>Filtros</h3>
             <ul>{item.filters.map((filter) => <li key={filter.parameter}><strong>{filter.label}:</strong> {filter.description}</li>)}</ul>
           </div>
-          <div className="export-table-panel">
+          <div className="export-table-panel" role="region" tabIndex={0} aria-label="Columnas del archivo">
             <table className="export-table">
               <caption className="export-hidden">Columnas de {item.title}</caption>
               <thead><tr><th scope="col">Columna</th><th scope="col">Descripción</th></tr></thead>

@@ -2,14 +2,49 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { FollowUpRepository } from "../../follow-up/persistence/follow-up.repository";
 import { isLaboratoryAdmin, type InstitutionalActor } from "../../identity/domain/services/user-identity.service";
 import { ReservationRepository, type ReservationTransaction } from "../../reservations/persistence/reservation.repository";
+import { readEntryCredential } from "../../reservations/persistence/reservation-credentials";
 import { AttendanceRepository } from "../persistence/attendance.repository";
 import { canConfirmNoShow } from "./no-show";
-import { type AttendanceCapture, type AttendanceChange, type PracticeDecisionInput, practiceAttendanceActions } from "./practice-attendance";
+import { type AttendanceCapture, type AttendanceChange, type AttendanceCorrection, type PracticeDecisionInput,
+  canCorrectAttendance, practiceAttendanceActions } from "./practice-attendance";
+
+const entryMessages = {
+  valid: "Código válido. Se registró la hora de ingreso. Verifique y registre quién llegó.",
+  unknown: "El código no corresponde a una credencial de AgendaLab.",
+  wrong_laboratory: "El código corresponde a otro laboratorio.",
+  changed: "La reserva cambió de franja. Solicite el código actualizado.",
+  not_confirmed: "La reserva ya no está confirmada.",
+  outside_slot: "El código se presentó fuera de la franja reservada.",
+  duplicate: "Ya se registró el ingreso o la asistencia de esta reserva.",
+} as const;
 
 @Injectable()
 export class AttendanceService {
   constructor(private readonly reservations: ReservationRepository, private readonly attendance: AttendanceRepository,
     private readonly followUp: FollowUpRepository) {}
+
+  validateEntry(laboratoryId: string, actor: InstitutionalActor, token: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const { schema_name: schema } = await this.requireLaboratory(transaction, laboratoryId, actor, true);
+      const credential = await readEntryCredential(transaction, token);
+      const belongsHere = credential?.laboratoryId === laboratoryId;
+      const reservation = belongsHere ? await this.attendance.lockReservation(transaction, schema, credential.reservationId) : undefined;
+      const now = await this.reservations.clock(transaction);
+      let result: keyof typeof entryMessages;
+      if (!credential) result = "unknown";
+      else if (!belongsHere) result = "wrong_laboratory";
+      else if (!reservation) result = "unknown";
+      else if (reservation.revision !== credential.revision) result = "changed";
+      else if (reservation.status !== "confirmed") result = "not_confirmed";
+      else if (now < reservation.startsAt || now >= reservation.endsAt) result = "outside_slot";
+      else if (reservation.actualAttendees !== null || await this.attendance.hasEntry(transaction, schema, credential.reservationId, reservation.revision)) result = "duplicate";
+      else result = "valid";
+
+      await this.attendance.recordEntryAttempt(transaction, schema, belongsHere ? credential.reservationId : null,
+        actor.userId, now, result, credential);
+      return { result, message: entryMessages[result], ...(result === "valid" && { reservationId: credential!.reservationId, registeredAt: now }) };
+    });
+  }
 
   confirmNoShow(laboratoryId: string, id: string, actor: InstitutionalActor, input: AttendanceChange) {
     return this.reservations.transaction(async (transaction) => {
@@ -40,6 +75,7 @@ export class AttendanceService {
   capture(laboratoryId: string, id: string, actor: InstitutionalActor, input: AttendanceCapture) {
     return this.reservations.transaction(async (transaction) => {
       const { schema, reservation } = await this.lock(transaction, laboratoryId, id, actor, input);
+      this.checkPlaces(input, reservation.maximumAttendees);
       if (reservation.actualAttendees !== input.expectedActualAttendees) {
         const previous = await this.attendance.previousCapture(transaction, schema, id, actor.userId, input);
         if (previous) {
@@ -52,9 +88,6 @@ export class AttendanceService {
       if (!practiceAttendanceActions(reservation, now).canRecordAttendance) {
         throw new ConflictException("Esta reserva ya no permite registrar asistentes desde la agenda.");
       }
-      if (input.actualAttendees > reservation.maximumAttendees) {
-        throw new BadRequestException(`Ingrese hasta ${reservation.maximumAttendees} asistentes para esta reserva.`);
-      }
       if (reservation.actualAttendees !== null && input.actualAttendees <= reservation.actualAttendees) {
         throw new BadRequestException("Ingrese un número mayor que el conteo registrado.");
       }
@@ -64,6 +97,49 @@ export class AttendanceService {
           groupAttendees: (reservation.groupAttendees ?? 0) - (reservation.actualAttendees ?? 0) + input.actualAttendees,
         }) };
     });
+  }
+
+  correct(laboratoryId: string, id: string, actor: InstitutionalActor, input: AttendanceCorrection) {
+    return this.reservations.transaction(async (transaction) => {
+      const initialLab = await this.requireLaboratory(transaction, laboratoryId, actor);
+      const ownerId = await this.attendance.owner(transaction, initialLab.schema_name, id);
+      if (!ownerId) throw new NotFoundException("No encontramos la reserva.");
+      await this.reservations.lockStudent(transaction, ownerId);
+      const { schema_name: schema } = await this.requireLaboratory(transaction, laboratoryId, actor, true);
+      const reservation = await this.attendance.lockReservation(transaction, schema, id);
+      if (!reservation) throw new NotFoundException("No encontramos la reserva.");
+      this.checkRevision(input, reservation.revision);
+      const now = await this.reservations.clock(transaction);
+      this.checkPlaces(input, reservation.maximumAttendees);
+      const before = JSON.stringify(reservation.attendancePlaces ?? null);
+      const after = JSON.stringify(input.attendancePlaces ?? null);
+      if (reservation.actualAttendees === input.actualAttendees && before === after &&
+        await this.attendance.hasCorrection(transaction, schema, id, actor.userId, input)) {
+        return { actualAttendees: input.actualAttendees, minimumAttendees: reservation.minimumAttendees };
+      }
+      this.checkCount(input, reservation.actualAttendees);
+      if (before !== JSON.stringify(input.expectedAttendancePlaces)) {
+        throw new ConflictException("Cambió la asistencia registrada. Consulte de nuevo la reserva.");
+      }
+      if (!canCorrectAttendance(reservation, now)) {
+        throw new ConflictException("Esta reserva está fuera del periodo de corrección de asistencia.");
+      }
+      if (reservation.actualAttendees === input.actualAttendees && before === after) {
+        throw new BadRequestException("Cambie el conteo o los cupos marcados antes de guardar la corrección.");
+      }
+      const voidedInfraction = await this.attendance.recordCorrection(transaction, schema, id, actor.userId, input, now, reservation.status);
+      if (voidedInfraction) await this.followUp.correctOrigin(transaction, schema, ownerId, actor.userId, voidedInfraction, now);
+      return { actualAttendees: input.actualAttendees, minimumAttendees: reservation.minimumAttendees };
+    });
+  }
+
+  private checkPlaces(input: AttendanceCapture, maximum: number) {
+    if (input.actualAttendees > maximum) throw new BadRequestException(`Ingrese hasta ${maximum} asistentes para esta reserva.`);
+    if (input.attendancePlaces && (input.attendancePlaces.length !== input.actualAttendees ||
+      input.attendancePlaces.some((place) => place < 1 || place > maximum))) {
+      throw new BadRequestException("Los cupos marcados deben corresponder al número de asistentes registrados.");
+    }
+    input.attendancePlaces?.sort((first, second) => first - second);
   }
 
   decide(laboratoryId: string, id: string, actor: InstitutionalActor, input: PracticeDecisionInput) {

@@ -49,7 +49,7 @@ export class KyselyComplianceRepository implements ComplianceRepository {
   async findFollowUpUsers(executor: QueryExecutorProvider, schema: string, filter: FollowUpUserFilter, { limit, offset }: Page) {
     const { status, user } = filter;
     const conditions = sql`
-      (${status}::text is null or (note.remaining_requests > 0) = (${status} = 'active'))
+      note.voided_at is null and (${status}::text is null or (note.remaining_requests > 0) = (${status} = 'active'))
         and (${user}::text is null or strpos(lower(person.full_name), lower(${user})) > 0
           or strpos(lower(person.email), lower(${user})) > 0)`;
 
@@ -65,7 +65,7 @@ export class KyselyComplianceRepository implements ComplianceRepository {
       from ${sql.table(`${schema}.follow_up_notes`)} note
       join public.users person on person.id = note.user_id
       left join ${sql.table(`${schema}.follow_up_note_infractions`)} origin on origin.note_id = note.id
-      left join ${sql.table(`${schema}.infractions`)} infraction on infraction.id = origin.infraction_id
+      left join ${sql.table(`${schema}.infractions`)} infraction on infraction.id = origin.infraction_id and infraction.voided_at is null
       where ${conditions}
       group by note.id, person.id
       order by (note.remaining_requests > 0) desc, note.created_at desc, note.id desc

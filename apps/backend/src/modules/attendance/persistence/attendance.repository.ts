@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { sql } from "kysely";
 import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
 import { laboratoryTimeZone } from "../../scheduling/persistence/availability.repository";
-import type { AttendanceCapture, AttendanceChange, PracticeAttendance, PracticeDecision, PracticeDecisionInput } from "../domain/practice-attendance";
+import type { AttendanceCapture, AttendanceChange, AttendanceCorrection, PracticeAttendance, PracticeDecision, PracticeDecisionInput } from "../domain/practice-attendance";
 import { attendanceCapacity, groupAttendance, isPracticeReservation, practiceAttendanceProjection,
   practiceDecisionJoin, practiceDecisionProjection } from "./practice-attendance-queries";
 
@@ -21,6 +21,19 @@ interface AttendanceReservation extends PracticeAttendance {
 
 @Injectable()
 export class AttendanceRepository {
+  async hasEntry(transaction: ReservationTransaction, schema: string, id: string, revision: number) {
+    const { rows } = await sql`select 1 from ${sql.table(`${schema}.audit_logs`)}
+      where entity = 'reservation' and entity_id = ${id} and action = 'attendance.entry_validated'
+        and result = 'success' and (detail ->> 'revision')::int = ${revision} limit 1`.execute(transaction);
+    return rows.length > 0;
+  }
+
+  async recordEntryAttempt(transaction: ReservationTransaction, schema: string, id: string | null, actor: string,
+    now: Date, result: string, credential?: { laboratoryId: string; reservationId: string; revision: number }) {
+    await sql`insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
+      values (${actor}, 'attendance.entry_validated', 'reservation', ${id}, ${result === "valid" ? "success" : "failure"},
+        ${JSON.stringify({ result, ...credential })}::jsonb, ${now})`.execute(transaction);
+  }
   async owner(transaction: ReservationTransaction, schema: string, id: string) {
     const { rows: [reservation] } = await sql<{ userId: string }>`
       select user_id::text as "userId" from ${sql.table(`${schema}.reservations`)} where id = ${id}
@@ -63,6 +76,7 @@ export class AttendanceRepository {
 
     const { rows: [reservation] } = await sql<AttendanceReservation>`
       select reservation.revision, reservation.status, reservation.actual_attendees as "actualAttendees",
+        reservation.attendance_places as "attendancePlaces",
         (${isPracticeReservation}) as "isPractice", attendance_rule.min_participants as "minimumAttendees",
         ${attendanceCapacity} as "maximumAttendees",
         reservation.waitlist_group_id::text as "waitlistGroupId", ${groupAttendance(schema)} as "groupAttendees",
@@ -91,6 +105,7 @@ export class AttendanceRepository {
         and (detail ->> 'revision')::int = ${input.expectedRevision}
         and (detail ->> 'previousActualAttendees')::int is not distinct from ${input.expectedActualAttendees}::int
         and (detail ->> 'actualAttendees')::int = ${input.actualAttendees}
+        and detail -> 'attendancePlaces' is not distinct from ${input.attendancePlaces === undefined ? null : JSON.stringify(input.attendancePlaces)}::jsonb
       limit 1
     `.execute(transaction);
     return capture;
@@ -98,12 +113,42 @@ export class AttendanceRepository {
 
   async recordAttendance(transaction: ReservationTransaction, schema: string, id: string, actor: string,
     input: AttendanceCapture, minimumAttendees: number, now: Date) {
-    await sql`update ${sql.table(`${schema}.reservations`)} set actual_attendees = ${input.actualAttendees}, updated_at = ${now}
+    await sql`update ${sql.table(`${schema}.reservations`)} set actual_attendees = ${input.actualAttendees},
+      attendance_places = ${input.attendancePlaces ?? null}::smallint[], updated_at = ${now}
       where id = ${id}`.execute(transaction);
     await this.audit(transaction, schema, id, actor, "attendance.recorded", now, {
       revision: input.expectedRevision, previousActualAttendees: input.expectedActualAttendees,
-      actualAttendees: input.actualAttendees, minimumAttendees,
+      actualAttendees: input.actualAttendees, minimumAttendees, attendancePlaces: input.attendancePlaces,
     });
+  }
+
+  async recordCorrection(transaction: ReservationTransaction, schema: string, id: string, actor: string,
+    input: AttendanceCorrection, now: Date, status: string) {
+    const restore = status === "no_show" && input.actualAttendees > 0;
+    await sql`update ${sql.table(`${schema}.reservations`)} set actual_attendees = ${input.actualAttendees},
+      attendance_places = ${input.attendancePlaces ?? null}::smallint[],
+      status = case when ${restore} then 'completed' else status end, updated_at = ${now} where id = ${id}`.execute(transaction);
+    await this.audit(transaction, schema, id, actor, "attendance.corrected", now, {
+      revision: input.expectedRevision, previousStatus: status, previousActualAttendees: input.expectedActualAttendees,
+      previousAttendancePlaces: input.expectedAttendancePlaces, actualAttendees: input.actualAttendees,
+      attendancePlaces: input.attendancePlaces ?? null, reason: input.reason,
+    });
+    if (restore) {
+      const { rows: [infraction] } = await sql<{ id: string }>`
+        update ${sql.table(`${schema}.infractions`)} set voided_at = ${now}
+        where id = (select infraction_id from ${sql.table(`${schema}.no_show_confirmations`)} where reservation_id = ${id})
+        returning id::text`.execute(transaction);
+      return infraction?.id;
+    }
+  }
+
+  async hasCorrection(transaction: ReservationTransaction, schema: string, id: string, actor: string, input: AttendanceCorrection) {
+    const { rows } = await sql`select 1 from ${sql.table(`${schema}.audit_logs`)}
+      where entity = 'reservation' and entity_id = ${id} and action = 'attendance.corrected' and user_id = ${actor}
+        and detail @> ${JSON.stringify({ revision: input.expectedRevision, previousActualAttendees: input.expectedActualAttendees,
+          previousAttendancePlaces: input.expectedAttendancePlaces, actualAttendees: input.actualAttendees,
+          attendancePlaces: input.attendancePlaces ?? null, reason: input.reason })}::jsonb limit 1`.execute(transaction);
+    return rows.length > 0;
   }
 
   async recordDecision(transaction: ReservationTransaction, schema: string, id: string, actor: string,

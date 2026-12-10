@@ -1,11 +1,11 @@
-import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, HttpCode, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiOkResponse, ApiProperty, ApiTags } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { Equals, IsIn, IsInt, IsString, Length, Max, Min, ValidateIf } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsIn, IsInt, IsString, Length, Max, Min, ValidateIf } from "class-validator";
 import { InstitutionalAccessGuard, type InstitutionalRequest } from "../../identity/transport/student-access.guard";
 import { validateIds } from "../../reservations/transport/reservation.controller";
 import { AttendanceService } from "../domain/attendance.service";
-import { type AttendanceCapture, type AttendanceChange, type PracticeDecisionInput,
+import { type AttendanceCapture, type AttendanceChange, type AttendanceCorrection, type PracticeDecisionInput,
   type PracticeDecisionResult, practiceDecisionResults } from "../domain/practice-attendance";
 import { PracticeDecisionResponse } from "./practice-decision.response";
 
@@ -29,6 +29,29 @@ class AttendanceBody extends AttendanceChangeBody implements AttendanceCapture {
   @Min(0, { message: "Ingrese cero o más asistentes." })
   @Max(32767, { message: "Ingrese una cantidad de asistentes válida." })
   actualAttendees!: number;
+
+  @ApiProperty({ type: [Number], required: false })
+  @ValidateIf((body: AttendanceCapture) => body.attendancePlaces !== undefined)
+  @IsArray({ message: "Seleccione los cupos que asistieron." })
+  @ArrayUnique({ message: "Seleccione cada cupo una sola vez." })
+  @ArrayMaxSize(32767, { message: "Seleccione una cantidad válida de cupos." })
+  @IsInt({ each: true, message: "Seleccione cupos válidos." })
+  attendancePlaces?: number[];
+}
+
+class AttendanceCorrectionBody extends AttendanceBody implements AttendanceCorrection {
+  @ApiProperty({ type: [Number], nullable: true })
+  @ValidateIf((body: AttendanceCorrection) => body.expectedAttendancePlaces !== null)
+  @IsArray({ message: "Vuelva a cargar los cupos de asistencia." })
+  @ArrayMaxSize(32767, { message: "Vuelva a cargar los cupos de asistencia." })
+  @IsInt({ each: true, message: "Vuelva a cargar los cupos de asistencia." })
+  expectedAttendancePlaces!: number[] | null;
+
+  @ApiProperty({ minLength: 1, maxLength: 500 })
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @IsString({ message: "Ingrese el motivo de la corrección." })
+  @Length(1, 500, { message: "Ingrese un motivo de hasta 500 caracteres." })
+  reason!: string;
 }
 
 class PracticeDecisionBody extends AttendanceChangeBody implements PracticeDecisionInput {
@@ -91,6 +114,14 @@ export class AttendanceController {
     @Req() request: InstitutionalRequest) {
     validateIds(lab, id);
     return this.attendance.capture(lab, id, request.actor, body);
+  }
+
+  @Patch("attendance")
+  @ApiOkResponse({ type: AttendanceResponse })
+  correct(@Param("laboratoryId") lab: string, @Param("reservationId") id: string, @Body() body: AttendanceCorrectionBody,
+    @Req() request: InstitutionalRequest) {
+    validateIds(lab, id);
+    return this.attendance.correct(lab, id, request.actor, body);
   }
 
   @Post("practice-decisions")

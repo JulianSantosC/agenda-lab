@@ -71,7 +71,7 @@ function PeriodCard({ title, period }: { title: string; period: Period }) {
 }
 
 function ActivityTable({ caption, period }: { caption: string; period: Period }) {
-  return <div className="noshow-table-panel">
+  return <div className="noshow-table-panel" role="region" tabIndex={0} aria-label="Inasistencia por actividad">
     <table className="noshow-table">
       <caption>{caption}</caption>
       <thead><tr>

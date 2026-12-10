@@ -1,0 +1,18 @@
+.entry-scanner video { display: block; width: 100%; max-height: 42vh; margin-block: 12px; border-radius: 4px; background: #000; }
+.entry-scanner video[hidden] { display: none; }
+.entry-scanner :is(.agenda-field, .reservation-actions) { margin-block: 12px; }
+.entry-scanner input { width: 100%; }
+.entry-scanner > .catalog-button { margin-inline-end: 8px; }
+.entry-image-control { margin-block: 8px; }
+.attendance-periods { border-bottom: 1px solid var(--divider); }
+.attendance-periods button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; }
+.attendance-periods button[aria-pressed="true"] { color: var(--brand); border-bottom-color: currentColor; }
+.attendance-search { margin-top: 16px; }
+#attendance-search { width: 100%; }
+.attendance-filters { margin-top: 12px; }
+.attendance-filters summary { width: fit-content; min-height: 48px; padding: 12px 6px; cursor: pointer; color: var(--brand); }
+.attendance-filters .agenda-filters { margin-top: 4px; }
+.attendance-places { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }
+.attendance-places legend { font-weight: 600; }
+.attendance-places label { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.attendance-places input { width: 20px; height: 20px; accent-color: var(--brand); }

@@ -354,7 +354,10 @@ describeWithPostgres("Availability with PostgreSQL", () => {
     expect(body.reference).toMatch(/^AL-/);
     expect(body.requestedAt).toBe(body.confirmedAt);
     expect(submissions.every(({ body: replay }) => replay.id === body.id && replay.reference === body.reference)).toBe(true);
-    await http.get(`${root}/${body.id}`).set("Cookie", adminCookie).expect(200);
+    await http.get(`${root}/${body.id}`).set("Cookie", adminCookie).expect(200)
+      .expect(({ body: administrativeReceipt }) => expect(administrativeReceipt).toMatchObject({
+        id: body.id, reference: body.reference, status: "confirmed", timeSlotId: slotId, attendees: 2,
+      }));
     await http.get(`${root}/${body.id}`).expect(401);
     await reserve(cookie, otherActivityId, slotId, key, 3).expect(409);
     await reserve(cookie, otherActivityId, slotId).expect(409);
@@ -362,21 +365,58 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       select id from availability_fixture.audit_logs where entity_id = ${body.id} and action = 'reservation.created'
     `.execute(database.db);
     expect(rows).toHaveLength(1);
+    const { rows: emails } = await sql<{ payload: ReservationEmailPayload }>`
+      select payload from availability_fixture.email_outbox where reservation_id = ${body.id}
+    `.execute(database.db);
+    expect(emails).toEqual([{ payload: expect.objectContaining({
+      event: "confirmed", recipient: expect.objectContaining({ email: "availability.student@unal.edu.co" }),
+      reservation: expect.objectContaining({
+        referenceCode: body.reference, attendees: 2, cancellationDeadline: body.cancellationDeadline,
+        rescheduleDeadline: body.rescheduleDeadline,
+        url: expect.stringContaining(`/reservations?laboratoryId=${laboratoryId}&reservationId=${body.id}`),
+      }),
+    }) }]);
+    const message = renderReservationEmail(emails[0].payload, { organizerEmail: "laboratorio@example.test", now: new Date() });
+    expect(message.subject).toContain("Reserva confirmada");
+    expect(message.calendar?.content).toContain(body.reference);
     await sql`update availability_fixture.reservations set status = 'cancelled_by_user' where id = ${body.id}`.execute(database.db);
   });
 
   it("holds capacity while both assigned reviews are pending and expires the hold once", async () => {
     const cookie = await sessionCookie(studentId);
+    const instructor = await addBookingAccount("joint-review-instructor", "Docente/Monitor");
     const start = "10:00";
     const slot = await createSlot(otherRuleId, nextDate, start, "11:00");
     await sql`
       update availability_fixture.activity_rules
-      set requires_admin_approval = true, requires_instructor_endorsement = true, instructor_id = ${userId}
+      set requires_admin_approval = true, requires_instructor_endorsement = true, instructor_id = ${instructor.id}
       where id = ${otherRuleId}
     `.execute(database.db);
     try {
-      const { body } = await reserve(cookie, otherActivityId, slot).expect(201);
+      const operationId = randomUUID();
+      const email = jest.spyOn(app.get(EnqueueReservationEmailUseCase), "execute")
+        .mockRejectedValueOnce(new Error("Initial email could not be queued"));
+      try {
+        await reserve(cookie, otherActivityId, slot, operationId).expect(500);
+      } finally {
+        email.mockRestore();
+      }
+      const { body } = await reserve(cookie, otherActivityId, slot, operationId).expect(201);
       expect(body).toMatchObject({ status: "pending_approval", confirmedAt: null, reviews: ["admin_approval", "instructor_endorsement"] });
+      await reserve(cookie, otherActivityId, slot, operationId).expect(200);
+      const { rows: emails } = await sql<{ payload: ReservationEmailPayload }>`
+        select payload from availability_fixture.email_outbox where reservation_id = ${body.id}
+      `.execute(database.db);
+      expect(emails).toHaveLength(1);
+      expect(emails[0].payload).toMatchObject({
+        event: "booking_pending", pendingReviews: ["aprobación del laboratorio", "aval docente"],
+        reservation: { referenceCode: body.reference, attendees: 2 },
+      });
+      const message = renderReservationEmail(emails[0].payload, { organizerEmail: "laboratorio@example.test", now: new Date() });
+      expect(message.text).toContain("La reserva requiere aprobación del laboratorio y aval docente.");
+      expect(message.text).toContain("Plazo para cancelar");
+      expect(message.text).toContain("Plazo para reprogramar");
+      expect(message.calendar).toBeUndefined();
       expect(Date.parse(body.approvalExpiresAt) - Date.parse(body.requestedAt)).toBe(24 * 60 * 60 * 1000);
       await sql`
         update availability_fixture.reservations set approval_expires_at = now() - interval '1 second' where id = ${body.id}
@@ -1157,6 +1197,7 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       expect(record).toEqual({ reviews: 3, notices: 3, infractions: 1, cancellations: 1, emails: 1 });
       const { rows: messages } = await sql<{ payload: ReservationEmailPayload }>`
         select payload from availability_fixture.email_outbox where reservation_id = ${entry.id}
+          and event in ('rescheduled', 'cancelled_by_lab')
           order by id
       `.execute(database.db);
       const [firstMove, secondMove, cancellationEmail] = messages.map(({ payload }) =>
@@ -1857,6 +1898,32 @@ describeWithPostgres("Availability with PostgreSQL", () => {
       expect(body).toMatchObject([{ metrics: null, requests: [{ id: entry.id, status: "converted" }] }]);
     });
   });
+  it("previews and permanently cancels an activity and its future reservations", async () => {
+    const activity = await groupActivity("permanent-cancellation", false, false);
+    const slot = await createSlot(activity.rule, nextDate, "20:00", "21:00");
+    const owner = await addBookingAccount("permanent-cancellation-owner", "Estudiante");
+    const { body: booking } = await reserve(owner.cookie, activity.id, slot).expect(201);
+    const api = request(app.getHttpServer());
+    const url = `/laboratories/${laboratoryId}/activities/${activity.id}/cancellations`;
+    const adminCookie = await sessionCookie(userId);
+    const submit = (body: object, account = adminCookie) => api.post(url).set("Origin", webOrigin).set("Cookie", account).send(body);
+    const reason = "El laboratorio retiró el equipo de la actividad.";
+    await submit({ reason }, owner.cookie).expect(403);
+    const { body: preview } = await submit({ reason }).expect(200);
+    expect(preview).toMatchObject({ status: "confirmation_required", affected: [{ id: booking.id }] });
+    await api.get(`/laboratories/${laboratoryId}/reservations/${booking.id}`).set("Cookie", owner.cookie).expect(200)
+      .expect(({ body }) => expect(body.status).toBe("confirmed"));
+    await submit({ reason, confirmation: preview.confirmation }).expect(200, { status: "cancelled", cancelledCount: 1 });
+    await submit({ reason, confirmation: preview.confirmation }).expect(200, { status: "cancelled", cancelledCount: 0 });
+    const { rows: [state] } = await sql<{ active: boolean; status: string; infractions: number; events: number }>`
+      select activity.is_active as active, reservation.status,
+        (select count(*)::int from availability_fixture.infractions where reservation_id = reservation.id) as infractions,
+        (select count(*)::int from availability_fixture.audit_logs where action = 'activity.cancelled' and entity_id = activity.id) as events
+      from availability_fixture.activities activity cross join availability_fixture.reservations reservation
+      where activity.id = ${activity.id} and reservation.id = ${booking.id}`.execute(database.db);
+    expect(state).toEqual({ active: false, status: "cancelled_by_lab", infractions: 0, events: 1 });
+  });
+
   it("generates exact weekly slots, preserves bookings and applies force majeure with its reason", async () => {
     const owner = await addBookingAccount("hu08-student", "Estudiante");
     const activity = await groupActivity("hu08-schedule", false, false);

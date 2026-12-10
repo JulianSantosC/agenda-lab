@@ -28,6 +28,9 @@ export function CatalogNav({ admin = false, instructor = false, laboratoryName }
         </span>
         {groups ? "Mis prácticas" : "Mis reservas"}
       </Link>
+      {groups && <Link href="/reviews" aria-current={pathname === "/reviews" ? "page" : undefined}>
+        <span className="catalog-nav-icon"><CatalogIcon name="approval" size={24} /></span>Avales
+      </Link>}
       <Link href="/notifications" aria-current={pathname === "/notifications" ? "page" : undefined}>
         <span className="catalog-nav-icon"><CatalogIcon name="bell" size={24} /></span>
         <span className="catalog-nav-full-label">Notificaciones</span>

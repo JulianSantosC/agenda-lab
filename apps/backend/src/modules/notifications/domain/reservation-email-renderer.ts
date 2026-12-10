@@ -76,6 +76,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
     instructor_rejected: ["Solicitud rechazada", "Su docente o monitor rechazó su solicitud de reserva."],
     reminder: ["Recordatorio de su reserva", "Le recordamos su próxima reserva. Si no puede asistir, cancélela a tiempo para no perder su cupo ni tener una inasistencia."],
     waitlist_pending: ["Franja asignada desde la lista de espera", "Se asignó una franja a su solicitud. La reserva está pendiente de aprobación."],
+    booking_pending: ["Solicitud de reserva pendiente", "Recibimos su solicitud. La reserva sigue pendiente de confirmación."],
   };
 
   const review = event in reviewLabels ? reviewLabels[event as keyof typeof reviewLabels] : undefined;
@@ -108,7 +109,7 @@ export function renderReservationEmail(payload: ReservationEmailPayload, options
       : "La cancelación se registró dentro del plazo.");
   }
   if ((!confirmed || rescheduling) && reason) notes.push(`Motivo: ${reason}`);
-  if (confirmed || cancellation || event === "reminder") {
+  if (confirmed || cancellation || event === "reminder" || event === "booking_pending") {
     const cancellationDeadline = describeDeadline("Plazo para cancelar", reservation.cancellationDeadline, options.now);
     const reschedule = describeDeadline("Plazo para reprogramar", reservation.rescheduleDeadline, options.now);
     if (cancellationDeadline) notes.push(cancellationDeadline);

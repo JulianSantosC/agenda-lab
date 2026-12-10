@@ -12,6 +12,7 @@ export interface PracticeAttendance {
   minimumAttendees: number;
   maximumAttendees: number;
   groupAttendees?: number | null;
+  attendancePlaces?: number[] | null;
 }
 
 export interface AttendanceChange {
@@ -21,6 +22,12 @@ export interface AttendanceChange {
 
 export interface AttendanceCapture extends AttendanceChange {
   actualAttendees: number;
+  attendancePlaces?: number[];
+}
+
+export interface AttendanceCorrection extends AttendanceCapture {
+  expectedAttendancePlaces: number[] | null;
+  reason: string;
 }
 
 export interface PracticeDecisionInput extends AttendanceChange {
@@ -48,5 +55,34 @@ export function practiceAttendanceActions(reservation: PracticeAttendance & {
     canRecordAttendance: isOpen && canRecord,
     canDecidePractice: isOpen && awaitingDecision,
     closedWithoutDecision: isConfirmed && now >= reservation.endsAt && awaitingDecision,
+    canCorrectAttendance: canCorrectAttendance(reservation, now),
   };
+}
+
+function correctionDeadline(endsAt: Date) {
+  const hour = 3_600_000;
+  // Move along the Bogotá calendar while counting the full 24 hours of each working day.
+  const local = new Date(endsAt.getTime() - 5 * hour);
+  let hours = 48 * hour;
+  while (hours > 0) {
+    const nextDay = new Date(local);
+    nextDay.setUTCHours(24, 0, 0, 0);
+    const weekday = local.getUTCDay();
+    const step = Math.min(hours, nextDay.getTime() - local.getTime());
+    if (weekday > 0 && weekday < 6) {
+      local.setTime(local.getTime() + step);
+      hours -= step;
+    } else {
+      local.setTime(nextDay.getTime());
+    }
+  }
+  return local.getTime() + 5 * hour;
+}
+
+export function canCorrectAttendance(reservation: Pick<PracticeAttendance, "actualAttendees"> & {
+  status: string; startsAt: Date; endsAt: Date;
+}, now: Date) {
+  const { status, startsAt, endsAt, actualAttendees } = reservation;
+  return ["confirmed", "completed", "in_progress", "no_show"].includes(status) && now >= startsAt &&
+    (actualAttendees !== null || now >= endsAt) && now.getTime() <= correctionDeadline(endsAt);
 }

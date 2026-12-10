@@ -77,38 +77,6 @@ export class ManagedActivitiesRepository {
     return rows.length > 0;
   }
 
-  async cancellationImpact(tx: ReservationTransaction, schema: string, activityId: string, now: Date) {
-    const { rows } = await sql<{ id: string; reference: string | null; startsAt: Date; activityName: string;
-      status: string; revision: number; ownerId: string }>`
-      with upcoming as (
-        select reservation.*, activity.name as "activityName", rule.activity_id,
-          (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt"
-        from ${sql.table(`${schema}.reservations`)} reservation
-        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
-        join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
-        join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
-        where (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} > ${now}
-          and (reservation.status = 'confirmed' or (${approvalHoldActive(schema, now)}))
-      )
-      select id::text, reference, "startsAt", "activityName", status, revision, user_id::text as "ownerId"
-      from upcoming where activity_id = ${activityId}
-        or training_reservation_id in (select id from upcoming where activity_id = ${activityId})
-      order by "startsAt", upcoming.id
-    `.execute(tx);
-    return rows;
-  }
-
-  async cancel(tx: ReservationTransaction, schema: string, id: string, actor: string, reason: string, now: Date) {
-    await sql`
-      update ${sql.table(`${schema}.activities`)} set is_active = false, cancelled_at = ${now} where id = ${id}
-    `.execute(tx);
-    await sql`
-      insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
-      values (${actor}, 'activity.cancelled', 'activity', ${id}, 'success',
-        jsonb_build_object('reason', ${reason}::text), ${now})
-    `.execute(tx);
-  }
-
   async affected(tx: ReservationTransaction, schema: string, before: ManagedActivity, next: ActivitySettings, now: Date) {
     const all = (before.active && !next.active) || before.durationMinutes !== next.durationMinutes
       || before.requiresTraining !== next.requiresTraining || before.requiresAdminApproval !== next.requiresAdminApproval
@@ -133,6 +101,35 @@ export class ManagedActivitiesRepository {
       order by "startsAt", id::bigint
     `.execute(tx);
     return rows;
+  }
+
+  async cancellationScope(tx: ReservationTransaction, schema: string, activityId: string, now: Date, lock: boolean) {
+    const startsAt = sql`(slot.date + slot.start_time) at time zone ${laboratoryTimeZone}`;
+    return (await sql<{ id: string; ownerId: string; revision: number; reference: string | null; startsAt: Date;
+      attendees: number | null; status: string; activityName: string }>`
+      with own_bookings as (
+        select reservation.id from ${sql.table(`${schema}.reservations`)} reservation
+        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+        join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+        where rule.activity_id = ${activityId} and ${startsAt} > ${now}
+          and (reservation.status = 'confirmed' or (${approvalHoldActive(schema, now)}))
+      )
+      select reservation.id::text, reservation.user_id::text as "ownerId", reservation.revision, reservation.reference,
+        ${startsAt} as "startsAt", reservation.registered_attendees as attendees, reservation.status, activity.name as "activityName"
+      from ${sql.table(`${schema}.reservations`)} reservation
+      join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+      join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+      join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
+      where ${startsAt} > ${now} and (reservation.status = 'confirmed' or (${approvalHoldActive(schema, now)}))
+        and (reservation.id in (select id from own_bookings) or reservation.training_reservation_id in (select id from own_bookings))
+      order by "startsAt", reservation.id ${lock ? sql`for no key update of reservation` : sql``}`.execute(tx)).rows;
+  }
+
+  async cancel(tx: ReservationTransaction, schema: string, activityId: string, actorId: string, reason: string, now: Date, affected: string[]) {
+    await sql`update ${sql.table(`${schema}.activities`)} set is_active = false, cancelled_at = ${now} where id = ${activityId}`.execute(tx);
+    await sql`insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
+      values (${actorId}, 'activity.cancelled', 'activity', ${activityId}, 'success',
+        ${JSON.stringify({ reason, affected })}::jsonb, ${now})`.execute(tx);
   }
 
   async save(tx: ReservationTransaction, schema: string, actor: string, data: ActivitySettings & ActivityRestrictions, before?: ManagedActivity) {
