@@ -5,6 +5,7 @@ import { QueryFeedback } from "../../catalog/catalog-parts";
 import { formatReservationDate, formatReservationTimeRange, reservationCalendarDate } from "../../catalog/reservation-dates";
 import { StudentShell } from "../../catalog/student-shell";
 import { useCatalogData } from "../../catalog/use-catalog-data";
+import { ReportsTabs } from "../reports-tabs";
 
 interface Group {
   windows: number;
@@ -213,6 +214,7 @@ export default function OccupancyPage() {
     <section aria-labelledby="occupancy-heading">
       <h1 id="occupancy-heading" tabIndex={-1}>Ocupación del laboratorio</h1>
       <p className="catalog-muted">Compare lo reservado con lo que realmente ocurrió. Las tres medidas se calculan por separado y nunca se mezclan.</p>
+      <ReportsTabs current="/reports/occupancy" />
       {!labs.data && <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}
       {labs.data?.length === 0 && <p className="catalog-card">Su cuenta no tiene un laboratorio asignado.</p>}
       {lab && <>
