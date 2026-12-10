@@ -38,6 +38,7 @@ function Slot({ review }: { review: Review }) {
 
 export default function ReviewsPage() {
   const profile = useCatalogData<{ role?: string }>("auth/me");
+  const instructor = profile.data?.role === "instructor";
   const labs = useCatalogData<ReviewLaboratory[]>("me/review-laboratories");
   const [selectedLab, setSelectedLab] = useState("");
   const [status, setStatus] = useState<"pending" | "resolved">("pending");
@@ -108,8 +109,7 @@ export default function ReviewsPage() {
 
   return (
     <section className="review-page" aria-labelledby="review-heading">
-      <p className="catalog-muted">Solicitudes</p>
-      <h1 id="review-heading" tabIndex={-1} ref={heading}>Solicitudes de reserva</h1>
+      <h1 id="review-heading" tabIndex={-1} ref={heading}>{instructor ? "Avales" : "Solicitudes de reserva"}</h1>
       <p className="catalog-muted">Apruebe o rechace las solicitudes de reserva que requieren su revisión.</p>
       {profile.data?.role === "laboratory_admin" && <Link className="catalog-button secondary" href="/reviews/waitlists">Listas de espera</Link>}
       {!labs.data && <QueryFeedback error={labs.error} retry={labs.retry}>Consultando sus laboratorios…</QueryFeedback>}

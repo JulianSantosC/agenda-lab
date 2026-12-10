@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
     if (result.status === 401) return NextResponse.redirect(new URL("/", request.url));
     if (result.ok && (await result.json()).accepted === true) {
       const path = request.nextUrl.pathname;
-      if (path === "/reviews/waitlists" || path === "/schedules") {
+      if (["/reviews/waitlists", "/schedules", "/attendance", "/blocks"].includes(path) || path.startsWith("/reports")) {
         const profile = await fetch(api + "/auth/me", { ...options, signal: AbortSignal.timeout(3000) });
         if (profile.status === 401) return NextResponse.redirect(new URL("/", request.url));
         if (!profile.ok) return NextResponse.redirect(destination);
@@ -45,5 +45,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*", "/activities/:path*", "/schedules/:path*"],
+  matcher: ["/profile", "/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*", "/activities/:path*", "/schedules/:path*", "/attendance/:path*", "/blocks/:path*", "/reports/:path*"],
 };

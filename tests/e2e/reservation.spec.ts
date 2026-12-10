@@ -4,7 +4,58 @@ import { expect, test } from "@playwright/test";
 const fixturePath = process.env.AVAILABILITY_STUDENT_FIXTURE;
 const fixture = fixturePath ? JSON.parse(readFileSync(fixturePath, "utf8")) as {
   reservationTokens: string[]; laboratoryId: string; activityId: string; pendingActivityId: string;
+  acceptanceTokens?: string[]; acceptanceActivityId?: string; administratorToken: string;
 } : undefined;
+
+test("shows automatic confirmations promptly and returns the same reservation to the student and administrator", async ({ browser, baseURL }, info) => {
+  test.skip(!fixture?.acceptanceTokens || !fixture.acceptanceActivityId, "Generate a fresh student availability fixture for the acceptance journey.");
+  const { acceptanceTokens, acceptanceActivityId, administratorToken, laboratoryId } = fixture!;
+  const administrator = await browser.newContext();
+  const elapsed: number[] = [];
+  try {
+    await administrator.addCookies([{ name: "agenda_lab_session", value: administratorToken, url: baseURL!, httpOnly: true }]);
+    for (const [index, width] of [360, 1366, 1366].entries()) {
+      const student = await browser.newContext({ viewport: { width, height: 800 } });
+      try {
+        await student.addCookies([{ name: "agenda_lab_session", value: acceptanceTokens![index], url: baseURL!, httpOnly: true }]);
+        const page = await student.newPage();
+        await page.goto(`${baseURL}/catalog/${laboratoryId}/${acceptanceActivityId}/availability`);
+        const next = page.getByRole("button", { name: /Ver franjas del/ });
+        const slots = page.getByRole("region", { name: "Franjas disponibles", exact: true });
+        await expect(next.or(slots)).toBeVisible();
+        if (await next.isVisible()) await next.click();
+        await slots.getByRole("button", { name: /Queda[n]? \d cupo/ }).first().click();
+        await page.getByRole("spinbutton", { name: "Número de asistentes (incluido usted)" }).fill("2");
+        await page.getByRole("button", { name: "Confirmar reserva", exact: true }).click();
+        const endpoint = `${baseURL}/api/laboratories/${laboratoryId}/reservations`;
+        const created = page.waitForResponse((response) =>
+          response.url() === endpoint && response.request().method() === "POST");
+        const startedAt = performance.now();
+        await page.getByRole("button", { name: "Sí, confirmar reserva" }).click();
+        await expect(page.getByRole("heading", { name: "Reserva confirmada" })).toBeVisible({ timeout: 15_000 });
+        elapsed.push(performance.now() - startedAt);
+        const response = await created;
+        expect(response.status()).toBe(201);
+        const { id, reference } = await response.json();
+        await expect(page.locator(".reservation-reference")).toHaveText(reference);
+        for (const actor of [student, administrator]) {
+          const receipt = await actor.request.get(`${endpoint}/${id}`);
+          expect(receipt.ok()).toBe(true);
+          expect(await receipt.json()).toMatchObject({ id, reference, status: "confirmed", attendees: 2 });
+        }
+      } finally {
+        await student.close();
+      }
+    }
+    const meanMs = elapsed.reduce((sum, sample) => sum + sample) / elapsed.length;
+    await info.attach("confirmation-timing", {
+      body: JSON.stringify({ samplesMs: elapsed, meanMs }), contentType: "application/json",
+    });
+    expect(meanMs).toBeLessThan(10_000);
+  } finally {
+    await administrator.close();
+  }
+});
 
 for (const [index, width] of [360, 1366].entries()) {
   test(`confirms a real reservation at ${width}px and recovers after reload`, async ({ context, page, baseURL }, info) => {
@@ -130,6 +181,8 @@ for (const [index, width] of [360, 1366].entries()) {
     if (await next.isVisible()) await next.press("Enter");
     await slots.getByRole("button").first().press("Enter");
     await page.getByRole("button", { name: "Confirmar reserva", exact: true }).press("Enter");
+    const created = page.waitForResponse((response) =>
+      response.url().endsWith(`/api/laboratories/${laboratoryId}/reservations`) && response.request().method() === "POST");
     await page.getByRole("dialog").getByRole("button", { name: "Sí, enviar solicitud" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Solicitud enviada" })).toBeVisible();
     await expect(page.getByText("Esto aún no es una reserva confirmada.")).toBeVisible();
@@ -148,5 +201,12 @@ for (const [index, width] of [360, 1366].entries()) {
         return link.getBoundingClientRect().bottom <= navigation.getBoundingClientRect().top;
       })).toBe(true);
     }
+    const response = await created;
+    expect(response.status()).toBe(201);
+    const { id, reference } = await response.json();
+    await page.goto(`/reservations?laboratoryId=${laboratoryId}&reservationId=${id}`);
+    const saved = page.getByRole("article").filter({ hasText: reference });
+    await expect(saved).toContainText("Pendiente");
+    await expect(saved.getByRole("button", { name: /ver código qr/i })).toHaveCount(0);
   });
 }

@@ -24,7 +24,7 @@
   align-items: center;
   gap: 8px;
   color: var(--brand);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
 }
 
@@ -43,7 +43,7 @@
 
 .app-shell .sign-in-google { font-weight: 600; text-decoration: none; }
 .sign-in-google:hover { background: var(--selected); }
-.sign-in-caption { font-size: 14px; }
+.sign-in-caption { font-size: 0.875rem; }
 
 .sign-in-help {
   display: inline-flex;
@@ -71,7 +71,7 @@
 .sign-in-notice.warning { --notice-color: var(--warning); --notice-background: var(--warning-background); }
 .sign-in-notice.info { --notice-color: var(--focus); --notice-background: var(--info); }
 .sign-in-notice img { flex: none; }
-.sign-in-notice h2 { color: var(--notice-color); font-size: 18px; line-height: 24px; }
+.sign-in-notice h2 { color: var(--notice-color); font-size: 1.125rem; line-height: 1.5rem; }
 [data-high-contrast] .sign-in-notice img,
 [data-high-contrast] .sign-in-brand img { filter: brightness(0) invert(1); }
 

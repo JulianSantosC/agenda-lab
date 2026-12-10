@@ -101,7 +101,7 @@
 .follow-up-note ul { margin-block: 8px 0; padding-inline-start: 24px; }
 .follow-up-note li + li { margin-top: 4px; }
 .follow-up-note .reservation-actions { margin-block-start: 16px; }
-.deadline-notice strong { font-size: 18px; }
+.deadline-notice strong { font-size: 1.125rem; }
 .deadline-notice p { color: var(--ink); margin-top: 4px; }
 [data-high-contrast] .deadline-notice img { filter: brightness(0) invert(1); }
 
@@ -156,7 +156,7 @@
 .cancellation-dialog h2 { margin: 0 0 12px; }
 .cancellation-dialog > p { margin: 0 0 16px; }
 .cancellation-notice { display: flex; align-items: flex-start; gap: 12px; margin-block-end: 20px; }
-.cancellation-notice strong { font-size: 18px; }
+.cancellation-notice strong { font-size: 1.125rem; }
 .cancellation-notice p { margin: 4px 0 0; color: var(--ink); }
 .cancellation-notice img { flex: none; }
 .cancellation-on-time { color: var(--focus); background: var(--info); }

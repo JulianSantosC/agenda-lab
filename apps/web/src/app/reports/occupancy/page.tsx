@@ -6,6 +6,7 @@ import { formatReservationDate, formatReservationTimeRange, reservationCalendarD
 import { StudentShell } from "../../catalog/student-shell";
 import { useCatalogData } from "../../catalog/use-catalog-data";
 import { ReportsTabs } from "../reports-tabs";
+import { ExportButton } from "../export-button";
 
 interface Group {
   windows: number;
@@ -137,7 +138,7 @@ function OccupancyReport({ report }: { report: Report }) {
     {summary.windows > 0 && <>
       <section aria-labelledby="occupancy-activities">
         <h2 id="occupancy-activities">Por actividad</h2>
-        <div className="occupancy-table-panel">
+        <div className="occupancy-table-panel" role="region" tabIndex={0} aria-label="Ocupación por actividad">
           <table className="occupancy-table">
             <caption className="occupancy-empty">Las actividades en la misma franja comparten las {capacity} plazas del laboratorio.</caption>
             <thead><GroupHead first="Actividad" /></thead>
@@ -150,7 +151,7 @@ function OccupancyReport({ report }: { report: Report }) {
 
       <section aria-labelledby="occupancy-days">
         <h2 id="occupancy-days">Por día</h2>
-        <div className="occupancy-table-panel">
+        <div className="occupancy-table-panel" role="region" tabIndex={0} aria-label="Ocupación por día">
           <table className="occupancy-table">
             <thead><GroupHead first="Día" /></thead>
             <tbody>{report.byDay.map((group) => <tr key={group.date}>
@@ -162,7 +163,7 @@ function OccupancyReport({ report }: { report: Report }) {
 
       <section aria-labelledby="occupancy-slots">
         <h2 id="occupancy-slots">Por franja</h2>
-        <div className="occupancy-table-panel">
+        <div className="occupancy-table-panel" role="region" tabIndex={0} aria-label="Ocupación por franja">
           <table className="occupancy-table">
             <thead><tr>
               <th scope="col">Franja</th>
@@ -245,6 +246,7 @@ export default function OccupancyPage() {
         </div>
         {activities.error && <QueryFeedback error={activities.error} retry={activities.retry}>Consultando las actividades…</QueryFeedback>}
         {rangeError && <p id="occupancy-range-error" className="reservation-error" role="alert">{rangeError}</p>}
+        {ready && <ExportButton laboratoryId={lab} kind="occupancy" params={{ from, to, activityId }} />}
         {ready && !report.data && <QueryFeedback error={report.error} retry={report.retry}>Calculando la ocupación…</QueryFeedback>}
         {ready && report.data && <OccupancyReport report={report.data} />}
       </>}

@@ -204,11 +204,13 @@ export class ReservationService {
         const training = await this.saveBooking(transaction, schema, userId, trainingQuote, {
           id: randomUUID(), payload: JSON.stringify([trainingQuote.summary.activityId, trainingQuote.summary.timeSlotId, 1]),
         }, now, undefined, { isTraining: true });
+        if (actor.role === STUDENT_ROLE_NAME) await this.enqueueInitialEmail(transaction, schema, training);
         trainingReservationId = training.id;
       }
       const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now,
         undefined, standaloneTraining ? { isTraining: true } : trainingReservationId ? { isTraining: false, reservationId: trainingReservationId,
           pending: Boolean(trainingQuote || prerequisite?.pending) } : undefined);
+      if (actor.role === STUDENT_ROLE_NAME) await this.enqueueInitialEmail(transaction, schema, receipt);
       return { created: true, receipt };
     });
   }
@@ -216,7 +218,7 @@ export class ReservationService {
   get(laboratoryId: string, actor: { userId: string; role: string }, locator: { id: string } | { operationId: string }) {
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      const ownsLaboratory = isLaboratoryAdmin(actor.role) && actor.userId === lab.admin_id;
+      const ownsLaboratory = isLaboratoryAdmin(actor.role) && lab.administratorIds.includes(actor.userId);
       const filter = "id" in locator
         ? { id: locator.id, userId: ownsLaboratory ? undefined : actor.userId }
         : { operationId: locator.operationId, userId: actor.userId };
@@ -334,6 +336,9 @@ export class ReservationService {
         canConfirmNoShow: canConfirmNoShow(reservation, now),
         attendance: reservation.attendance && {
           ...reservation.attendance, ...practiceAttendanceActions({ ...reservation, ...reservation.attendance }, now),
+          ...(reservation.training && { canRecordAttendance: false, canDecidePractice: false, closedWithoutDecision: false }),
+          canCheckIn: reservation.status === "confirmed" && reservation.startsAt <= now && now < reservation.endsAt
+            && reservation.actualAttendees === null && reservation.practiceDecision?.result !== "do_not_proceed",
         },
       }));
     });
@@ -550,7 +555,7 @@ export class ReservationService {
 
   private requireAdministrator(actor: Actor, lab: Laboratory) {
     if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite administrar esta reserva.");
-    if (lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+    if (!lab.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
   }
 
   private checkCause(actor: Actor, cause?: ReschedulingCause) {
@@ -636,6 +641,18 @@ export class ReservationService {
     await this.email.execute(transaction, { schema, reservationId: id, event: pending ? "waitlist_pending" : "confirmed",
       pendingReviews: reviews });
     return id;
+  }
+
+  private async enqueueInitialEmail(transaction: ReservationTransaction, schema: string,
+    receipt: Awaited<ReturnType<ReservationService["saveBooking"]>>) {
+    if (receipt.status === "confirmed") {
+      await this.email.execute(transaction, { schema, reservationId: receipt.id, event: "confirmed" });
+      return;
+    }
+    const pendingReviews: string[] = receipt.reviews.map((review) =>
+      review === "admin_approval" ? "aprobación del laboratorio" : "aval docente");
+    if (receipt.trainingPending) pendingReviews.push("confirmación de la reserva de capacitación");
+    await this.email.execute(transaction, { schema, reservationId: receipt.id, event: "booking_pending", pendingReviews });
   }
 
   private async saveBooking(transaction: ReservationTransaction, schema: string, userId: string,

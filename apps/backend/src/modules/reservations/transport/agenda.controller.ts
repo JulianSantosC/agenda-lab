@@ -36,7 +36,35 @@ function agendaRange(from: string, to: string = from) {
   return to;
 }
 
+class AgendaAttendanceRecordResponse {
+  @ApiProperty({ type: String, format: "date-time" })
+  registeredAt!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  registeredBy!: string | null;
+
+  @ApiProperty({ enum: ["qr", "manual", "correction"] })
+  source!: "qr" | "manual" | "correction";
+}
+
 class AgendaAttendanceResponse {
+  @ApiPropertyOptional({ type: AgendaAttendanceRecordResponse, nullable: true })
+  attendanceRecord?: AgendaAttendanceRecordResponse | null;
+
+  @ApiProperty()
+  activityMaximum!: number;
+
+  @ApiProperty()
+  canCheckIn!: boolean;
+
+  @ApiProperty({ type: [Number], nullable: true, required: false })
+  attendancePlaces?: number[] | null;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true, required: false })
+  entryAt?: string | null;
+
+  @ApiProperty()
+  canCorrectAttendance!: boolean;
   @ApiProperty({ type: Number, nullable: true })
   actualAttendees!: number | null;
 

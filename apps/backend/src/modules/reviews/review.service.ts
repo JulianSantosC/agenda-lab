@@ -122,7 +122,7 @@ export class ReviewService {
     const scope = this.scope(actor);
     const lab = await this.reservations.laboratory(transaction, id, lock);
     // The instructor's access is limited per request, by recipient, so any existing laboratory is accepted here.
-    const allowed = scope.recipientId === null ? lab?.admin_id === actor.userId : Boolean(lab);
+    const allowed = scope.recipientId === null ? lab?.administratorIds.includes(actor.userId) : Boolean(lab);
     if (!lab || !allowed) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
     return lab.schema_name;
   }

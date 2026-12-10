@@ -47,7 +47,7 @@ for (const width of [360, 1366]) {
       await expect(page.getByRole("status")).toHaveText("Verificando su cuenta institucional…");
       await page.screenshot({ path: testInfo.outputPath("validation.png"), fullPage: true, style: "nextjs-portal { display: none; }", animations: "disabled" });
       await route.fulfill({ json: { fullName: "Ana Prueba", email: "ana.prueba@unal.edu.co" } });
-    }, { times: 1 });
+    });
     await page.goto("/sign-in/complete");
     await expect(page.getByRole("heading", { name: "¡Bienvenido/a, Ana Prueba!" })).toBeVisible();
     await expect(page.getByText("ana.prueba@unal.edu.co")).toBeVisible();
@@ -57,6 +57,7 @@ for (const width of [360, 1366]) {
     await page.getByRole("button", { name: "Alto contraste" }).click();
     if (!session) return;
     await context.addCookies([{ name: "agenda_lab_session", value: session, url: baseURL!, httpOnly: true }]);
+    await page.unroute("**/api/auth/me");
     await page.route("**/api/catalog/activities", (route) => route.fulfill({ json: [] }));
     await page.getByRole("link", { name: "Continuar" }).click();
     await expect(page).toHaveURL(/\/catalog$/);

@@ -26,6 +26,9 @@ import { KyselySessionsRepository } from './persistence/kysely-sessions.reposito
 import { SessionService } from './domain/services/session.service';
 import { SessionAuthGuard } from './transport/http/guards/session-auth.guard';
 import { SessionController } from './transport/http/controllers/session.controller';
+import { ManagedUsersController } from './transport/http/controllers/managed-users.controller';
+import { ManagedUsersRepository } from './persistence/managed-users.repository';
+import { ManagedUsersService } from './domain/services/managed-users.service';
 
 import { APP_GUARD } from '@nestjs/core';
 import { CsrfGuard } from './transport/http/guards/csrf.guard';
@@ -37,10 +40,12 @@ import { BookingAccessGuard, InstitutionalAccessGuard, InstructorAccessGuard, St
   // Isn't transitive, so the modules that import IdentityModule won't have access to DatabaseModule
 
   // Register HTTP controllers exposed by the identity module.
-  controllers: [GoogleAuthController, SessionController],
+  controllers: [GoogleAuthController, SessionController, ManagedUsersController],
 
   // Register the providers that are part of the identity module.
   providers: [  // No one outside of Identity can see it
+    ManagedUsersRepository,
+    ManagedUsersService,
     GoogleOidcClient, // Generate the authorization URL and the OIDC security values.
     GoogleOidcAuthService, // Orchestrate the login process and save the transaction in the database.
     SessionService, // Manage application session lifecycle

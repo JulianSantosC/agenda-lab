@@ -5,6 +5,7 @@ import { QueryFeedback } from "../../catalog/catalog-parts";
 import { StudentShell } from "../../catalog/student-shell";
 import { useCatalogData } from "../../catalog/use-catalog-data";
 import { ReportsTabs } from "../reports-tabs";
+import { ExportButton } from "../export-button";
 
 interface Figures {
   attended: number;
@@ -70,7 +71,7 @@ function PeriodCard({ title, period }: { title: string; period: Period }) {
 }
 
 function ActivityTable({ caption, period }: { caption: string; period: Period }) {
-  return <div className="noshow-table-panel">
+  return <div className="noshow-table-panel" role="region" tabIndex={0} aria-label="Inasistencia por actividad">
     <table className="noshow-table">
       <caption>{caption}</caption>
       <thead><tr>
@@ -227,6 +228,7 @@ export default function NoShowPage() {
         {activities.error && <QueryFeedback error={activities.error} retry={activities.retry}>Consultando las actividades…</QueryFeedback>}
         {baseProblem && <p id="noshow-base-error" className="reservation-error" role="alert">{baseProblem}</p>}
         {compareProblem && <p id="noshow-compare-error" className="reservation-error" role="alert">{compareProblem}</p>}
+        {ready && <ExportButton laboratoryId={lab} kind="no-show" params={{ from, to, activityId, ...(comparing ? { compareFrom, compareTo } : {}) }} />}
         {ready && !report.data && <QueryFeedback error={report.error} retry={report.retry}>Calculando la inasistencia…</QueryFeedback>}
         {ready && report.data && <NoShowReport report={report.data} />}
       </>}

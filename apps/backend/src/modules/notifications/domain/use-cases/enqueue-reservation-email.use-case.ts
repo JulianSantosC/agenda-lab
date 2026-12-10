@@ -21,6 +21,7 @@ const EXPECTED_STATUS: Record<ReservationEmailEvent, string> = {
   instructor_rejected: "rejected",
   reminder: "confirmed",
   waitlist_pending: "pending_approval",
+  booking_pending: "pending_approval",
 };
 
 const DEFAULT_CANCELLATION_NOTICE_MS = 24 * 60 * 60 * 1000;

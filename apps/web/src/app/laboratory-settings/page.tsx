@@ -8,6 +8,7 @@ import { useCatalogData } from "../catalog/use-catalog-data";
 import { DailyLimitForm } from "./daily-limit-form";
 import { LaboratoryForm, type Laboratory } from "./laboratory-form";
 import { LaboratoryHistory } from "./laboratory-history";
+import { LaboratoryUsers } from "./laboratory-users";
 
 const title = "Configuración del laboratorio";
 
@@ -40,6 +41,7 @@ export default function LaboratorySettingsPage() {
     <p className="laboratory-breadcrumb catalog-muted">Administración › {title}</p>
     <h1>{title}</h1>
     <p className="catalog-muted laboratory-intro">Estos datos se muestran a los estudiantes. La capacidad máxima limita el número de personas por franja.</p>
+    {settings.data && <Link href="#laboratory-users" className="catalog-button secondary">Usuarios y roles</Link>}
     {labs.data && labs.data.length > 1 && <div className="laboratory-selector">
       <label htmlFor="settings-laboratory">Laboratorio</label>
       <select id="settings-laboratory" value={lab?.publicId} onChange={(event) => setSelected(event.target.value)}>
@@ -54,6 +56,7 @@ export default function LaboratorySettingsPage() {
         <div className="laboratory-daily-limit">
           <DailyLimitForm key={lab.id} path={`laboratories/${lab.id}/daily-reservation-limit`} limit={settings.data.dailyReservationLimit} />
         </div>
+        <LaboratoryUsers key={`${path}/users`} path={`${path}/users`} />
       </> : <QueryFeedback error={settings.error} retry={settings.retry}>Consultando la configuración…</QueryFeedback>}
   </StudentShell>;
 }

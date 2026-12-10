@@ -1,3 +1,5 @@
+import { laboratoryAdministrators } from "../../identity/persistence/laboratory-admin-scope";
+import { INSTRUCTOR_ROLE_NAME } from "../../identity/domain/services/user-identity.service";
 import { Injectable } from "@nestjs/common";
 import { type Transaction, sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
@@ -98,6 +100,7 @@ export interface Laboratory {
   max_capacity: number;
   daily_limit: number;
   admin_id: string;
+  administratorIds: string[];
   name: string;
   status: string;
 }
@@ -111,9 +114,11 @@ export class ReservationRepository {
   }
 
   async laboratory(transaction: ReservationTransaction, id: string, lock = false) {
+    if (lock) await sql`select id from public.laboratories where id = ${id} for no key update`.execute(transaction);
     const { rows: [laboratory] } = await sql<Laboratory>`
-      select schema_name, max_capacity, daily_reservation_limit as daily_limit, admin_id, name, code, status
-      from public.laboratories where id = ${id} ${lock ? sql`for no key update` : sql``}
+      select schema_name, max_capacity, daily_reservation_limit as daily_limit, admin_id, name, code, status,
+        ${laboratoryAdministrators("laboratories")} as "administratorIds"
+      from public.laboratories where id = ${id}
     `.execute(transaction);
     return laboratory;
   }
@@ -197,9 +202,29 @@ export class ReservationRepository {
         reservation.reference, reservation.course_group as "courseGroup", reservation.revision,
         reservation.registered_attendees as attendees,
         ${practiceDecisionProjection} as "practiceDecision",
-        case when ${isPracticeReservation} then jsonb_build_object(
-          'actualAttendees', reservation.actual_attendees, 'minimumAttendees', attendance_rule.min_participants,
-          'maximumAttendees', ${attendanceCapacity}
+        case when ${isPracticeReservation} or reservation.type = 'training' then jsonb_build_object(
+          'actualAttendees', reservation.actual_attendees, 'attendancePlaces', reservation.attendance_places, 'minimumAttendees', attendance_rule.min_participants,
+          'maximumAttendees', ${attendanceCapacity}, 'activityMaximum', attendance_rule.max_participants,
+          'entryAt', (
+            select event.created_at from ${sql.table(`${schema}.audit_logs`)} event
+            where event.action = 'attendance.recorded' and event.detail ->> 'source' = 'qr' and event.entity_id = reservation.id
+              and (event.detail ->> 'revision')::int = reservation.revision
+            order by event.created_at, event.id limit 1
+          ),
+          'attendanceRecord', (
+            select jsonb_build_object('registeredAt', event.created_at, 'registeredBy', administrator.email,
+              'source', case when event.action = 'attendance.corrected' then 'correction'
+                when exists (
+                  select 1 from ${sql.table(`${schema}.audit_logs`)} entry
+                  where entry.entity_id = reservation.id and entry.action = 'attendance.recorded'
+                    and entry.detail ->> 'source' = 'qr' and (entry.detail ->> 'revision')::int = reservation.revision
+                ) then 'qr' else 'manual' end)
+            from ${sql.table(`${schema}.audit_logs`)} event
+            left join public.users administrator on administrator.id = event.user_id
+            where event.entity_id = reservation.id and event.action in ('attendance.recorded', 'attendance.corrected')
+              and (event.detail ->> 'revision')::int = reservation.revision
+            order by event.created_at desc, event.id desc limit 1
+          )
         ) || case when reservation.waitlist_group_id is not null then jsonb_build_object('groupAttendees', ${groupAttendance(schema)})
           else '{}'::jsonb end end as attendance,
         (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
@@ -212,7 +237,7 @@ export class ReservationRepository {
         exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
           where note.user_id = reservation.user_id and note.remaining_requests > 0) as "hasFollowUpNote",
         exists (select 1 from ${sql.table(`${schema}.follow_up_notes`)} note
-          where note.user_id = reservation.user_id) as "hasFollowUpHistory",
+          where note.user_id = reservation.user_id and note.voided_at is null) as "hasFollowUpHistory",
         array(select distinct request.type from ${sql.table(`${schema}.requests`)} request
           where request.reservation_id = reservation.id and request.reservation_revision = reservation.revision
             and request.status = 'on_hold' and request.type in ('admin_approval', 'instructor_endorsement')
@@ -314,6 +339,7 @@ export class ReservationRepository {
         where activity_id = activity.id order by version desc limit 1
       ) rule on true
       left join public.users instructor on instructor.id = rule.instructor_id and instructor.is_active
+        and instructor.role_id = (select id from public.roles where name = ${INSTRUCTOR_ROLE_NAME})
       where slot.id = ${input.timeSlotId} and activity.id = ${input.activityId}
     `.execute(transaction);
     return slot;

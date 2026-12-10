@@ -12,6 +12,6 @@ export async function requireLaboratoryAdmin(
   const lab = await reservations.laboratory(executor, laboratoryId);
   if (!lab) throw new NotFoundException("No encontramos el laboratorio.");
   if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Esta consulta está disponible para administradores de laboratorio.");
-  if (lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+  if (!lab.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
   return lab;
 }

@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { laboratoryAdminScope } from "../identity/persistence/laboratory-admin-scope";
 import { sql } from "kysely";
 import { issueReservationCredential } from "../reservations/persistence/reservation-credentials";
 import { queueWaitlistRelease } from "../waitlists/persistence/waitlist-releases";
@@ -46,7 +47,7 @@ export class ReviewRepository {
   async laboratories(transaction: ReservationTransaction, actorId: string, scope: ReviewScope) {
   if (scope.recipientId === null) {
     return (await sql<{ id: string; publicId: string; name: string }>`
-      select id::text, public_id as "publicId", name from public.laboratories where admin_id = ${actorId} order by name, id
+      select id::text, public_id as "publicId", name from public.laboratories where ${laboratoryAdminScope("laboratories", actorId)} order by name, id
     `.execute(transaction)).rows;
   }
   // An instructor sees the laboratories where an activity names them as the endorsing instructor.
