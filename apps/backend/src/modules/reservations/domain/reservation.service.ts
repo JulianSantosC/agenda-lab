@@ -216,7 +216,7 @@ export class ReservationService {
   get(laboratoryId: string, actor: { userId: string; role: string }, locator: { id: string } | { operationId: string }) {
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.requireLaboratory(transaction, laboratoryId);
-      const ownsLaboratory = isLaboratoryAdmin(actor.role) && actor.userId === lab.admin_id;
+      const ownsLaboratory = isLaboratoryAdmin(actor.role) && lab.administratorIds.includes(actor.userId);
       const filter = "id" in locator
         ? { id: locator.id, userId: ownsLaboratory ? undefined : actor.userId }
         : { operationId: locator.operationId, userId: actor.userId };
@@ -550,7 +550,7 @@ export class ReservationService {
 
   private requireAdministrator(actor: Actor, lab: Laboratory) {
     if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite administrar esta reserva.");
-    if (lab.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+    if (!lab.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
   }
 
   private checkCause(actor: Actor, cause?: ReschedulingCause) {

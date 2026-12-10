@@ -90,7 +90,7 @@ export class ManagedActivitiesService {
   private async laboratory(tx: ReservationTransaction, id: string, actor: InstitutionalActor, lock: boolean) {
     if (!isLaboratoryAdmin(actor.role)) throw new ForbiddenException("Su rol no permite gestionar actividades.");
     const lab = await this.reservations.laboratory(tx, id, lock);
-    if (!lab || lab.admin_id !== actor.userId || lab.status !== "active") {
+    if (!lab || !lab.administratorIds.includes(actor.userId) || lab.status !== "active") {
       throw new NotFoundException("No encontramos un laboratorio activo a su cargo.");
     }
     return lab;

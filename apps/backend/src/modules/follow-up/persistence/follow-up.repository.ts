@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { laboratoryAdministrators } from "../../identity/persistence/laboratory-admin-scope";
 import { sql } from "kysely";
 import { DatabaseService } from "../../../infrastructure/database/database.service";
 import type { ReservationTransaction } from "../../reservations/persistence/reservation.repository";
@@ -18,7 +19,7 @@ interface LaboratoryScope {
   id: string;
   name: string;
   schema: string;
-  adminId: string;
+  administratorIds: string[];
 }
 
 @Injectable()
@@ -31,7 +32,7 @@ export class FollowUpRepository {
 
   async laboratories(transaction: ReservationTransaction, id: string | null = null) {
     return (await sql<LaboratoryScope>`
-      select id::text, name, schema_name as schema, admin_id::text as "adminId"
+      select id::text, name, schema_name as schema, ${laboratoryAdministrators("laboratories")} as "administratorIds"
       from public.laboratories where (${id}::bigint is null or id = ${id}) order by id
     `.execute(transaction)).rows;
   }

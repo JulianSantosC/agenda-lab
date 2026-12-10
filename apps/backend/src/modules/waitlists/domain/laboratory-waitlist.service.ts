@@ -29,7 +29,7 @@ export class LaboratoryWaitlistService {
 
     return this.reservations.transaction(async (transaction) => {
       const lab = await this.reservations.laboratory(transaction, laboratoryId);
-      if (lab?.admin_id !== actor.userId) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
+      if (!lab?.administratorIds.includes(actor.userId)) throw new NotFoundException("No encontramos un laboratorio a su cargo.");
 
       const now = await this.reservations.clock(transaction);
       const entries = await this.entries.listLaboratory(transaction, lab.schema_name, filter, now);
