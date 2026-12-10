@@ -235,7 +235,7 @@ export class ReservationRepository {
     return rows;
   }
 
-  // Occupancy of every active slot window and the active blocks in a date range (HU-39).
+  // Active offer, protected booking windows and maintenance blocks in the agenda.
   async listAgendaContext(transaction: ReservationTransaction, lab: Laboratory, from: string, to: string, asOf: Date) {
     const schema = lab.schema_name;
     const capacity = lab.max_capacity;
@@ -251,11 +251,15 @@ export class ReservationRepository {
         join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
         where slot.date between ${from}::date and ${to}::date
           and (reservation.status in ('confirmed', 'in_progress') or (${approvalHoldActive(schema, asOf)}))
+      ), windows as (
+        select date, start_time, end_time from agenda_slots
+        union
+        select date, start_time, end_time from occupied
       )
       select (agenda_slot.date + agenda_slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt",
         (agenda_slot.date + agenda_slot.end_time) at time zone ${laboratoryTimeZone} as "endsAt",
         coalesce(peak.people, 0)::integer as people, ${capacity}::integer as capacity
-      from agenda_slots agenda_slot
+      from windows agenda_slot
       left join lateral (
         -- Peak load: the highest simultaneous attendance reached inside the slot window.
         select max(load.people) as people from (
@@ -510,9 +514,10 @@ export class ReservationRepository {
     const { rows: [reservation] } = await sql<{ slotId: string }>`
       update ${sql.table(`${schema}.reservations`)}
       set status = 'cancelled_by_lab', qr_code_hash = null, cancelled_at = ${now}, cancellation_reason = ${reason}
-      where id = ${id}
+      where id = ${id} and status <> 'cancelled_by_lab'
       returning time_slot_id::text as "slotId"
     `.execute(transaction);
+    if (!reservation) return false;
     await queueWaitlistRelease(transaction, schema, reservation.slotId, now);
     await this.closeOpenReviews(transaction, schema, id, revision, now);
     await sql`
@@ -520,10 +525,14 @@ export class ReservationRepository {
       values (${actor}, 'reservation.cancelled_by_lab', 'reservation', ${id}, 'success',
         jsonb_build_object('reason', ${reason}::text, 'revision', ${revision}::integer), ${now})
     `.execute(transaction);
+    return true;
   }
 
-  async cancelDependentPractices(transaction: ReservationTransaction, schema: string, trainingId: string, now: Date, actor: string | null) {
-    const reason = "La capacitación asociada ya no está disponible.";
+  async cancelDependentPractices(transaction: ReservationTransaction, schema: string, trainingId: string, now: Date, actor: string | null,
+    exceptionalReason?: string,
+  ) {
+    const trainingUnavailable = "La capacitación asociada ya no está disponible.";
+    const reason = exceptionalReason ?? trainingUnavailable;
     const { rows } = await sql<{ id: string; revision: number; userId: string; slotId: string; wasConfirmed: boolean }>`
       with linked as (
         select id, status from ${sql.table(`${schema}.reservations`)}
@@ -540,7 +549,7 @@ export class ReservationRepository {
       await queueWaitlistRelease(transaction, schema, practice.slotId, now);
       await this.audit(transaction, schema, actor, practice.id, "reservation.cancelled_with_training");
       await this.notify(transaction, schema, practice.userId, practice.id,
-        "Su reserva de práctica se canceló porque la capacitación asociada ya no está disponible.", now);
+        `Su reserva de práctica se canceló porque la capacitación asociada ya no está disponible.${exceptionalReason ? " " + exceptionalReason : ""}`, now);
     }
     return { reason, rows };
   }

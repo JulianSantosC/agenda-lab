@@ -4,10 +4,10 @@ import { useState } from "react";
 const destinations = [
   { href: "/agenda", label: "Agenda", icon: "M5 5h14v15H5zM8 3v4m8-4v4M5 9h14m-9 5h4" },
   { href: "/reviews", label: "Solicitudes", icon: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" },
-  { href: "/blocks", label: "Bloqueos", icon: "M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v2" },
   { href: "/activities", label: "Actividades", icon: "M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01" },
   { href: "/laboratory-settings", label: "Configuración del laboratorio", short: "Config.",
     icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-2-5h4l.5 2.2 2 .9 2-.8 2 3.4-1.5 1.6v2.4l1.5 1.6-2 3.4-2-.8-2 .9-.5 2.2h-4l-.5-2.2-2-.9-2 .8-2-3.4 1.5-1.6v-2.4L3.5 8.7l2-3.4 2 .8 2-.9z" },
+  { href: "/schedules", label: "Horarios", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2" },
 ] as const;
 
 function NavigationIcon({ path }: { path: string }) {
@@ -46,7 +46,7 @@ export function AdminNavigation({ pathname, laboratoryName }: { pathname: string
     </div>}
     {destinations.map((destination) => <Link key={destination.href} href={destination.href}
       aria-label={destination.label}
-      aria-current={pathname === destination.href ? "page" : pathname.startsWith(destination.href + "/") ? "location" : undefined}>
+      aria-current={(pathname === destination.href || (pathname === "/blocks" && destination.href === "/schedules")) ? "page" : pathname.startsWith(destination.href + "/") ? "location" : undefined}>
       <NavigationIcon path={destination.icon} />
       {"short" in destination ? <>
         <span className="admin-nav-full-label">{destination.label}</span>

@@ -2,12 +2,15 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { createHash } from "node:crypto";
 import { isLaboratoryAdmin, type InstitutionalActor } from "../../../identity/domain/services/user-identity.service";
 import { ReservationRepository, type ReservationTransaction } from "../../../reservations/persistence/reservation.repository";
+import { WeeklyScheduleRepository } from "../../../scheduling/persistence/weekly-schedule.repository";
+import { validateWeeklyBlocks } from "../../../scheduling/domain/weekly-schedule";
 import { ManagedActivitiesRepository } from "../../persistence/managed-activities.repository";
 import type { ActivityUpdate, ActivityRestrictions, ActivitySettings } from "../entities/managed-activity";
 
 @Injectable()
 export class ManagedActivitiesService {
-  constructor(private readonly reservations: ReservationRepository, private readonly activities: ManagedActivitiesRepository) {}
+  constructor(private readonly reservations: ReservationRepository, private readonly activities: ManagedActivitiesRepository,
+    private readonly schedules: WeeklyScheduleRepository) {}
 
   list(id: string, actor: InstitutionalActor) {
     return this.reservations.transaction(async (tx) => {
@@ -64,12 +67,19 @@ export class ManagedActivitiesService {
       }
       if (await this.activities.hasName(tx, schema, data.name, activityId)) throw new ConflictException("Ya existe una actividad con este nombre.");
 
+      const schedule = before && before.durationMinutes !== settings.durationMinutes
+        ? await this.schedules.read(tx, schema, before.id) : undefined;
+      if (schedule?.revision) validateWeeklyBlocks(schedule.blocks, settings.durationMinutes);
       if (before) {
         const affected = await this.activities.affected(tx, schema, before, settings, await this.reservations.clock(tx));
         const token = createHash("sha256").update(JSON.stringify([id, activityId, revision, settings, restrictions, affected])).digest("hex");
         if (affected.length && token !== confirmation) return { status: "confirmation_required", affected, confirmation: token } as const;
       }
       const activity = await this.activities.save(tx, schema, actor.userId, { ...settings, ...restrictions }, before);
+      if (schedule?.revision) {
+        await this.schedules.refresh(tx, schema, activity.id, { ...schedule, durationMinutes: activity.durationMinutes },
+          await this.reservations.clock(tx));
+      }
       return { status: "saved", activity } as const;
     });
   }

@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
     if (result.status === 401) return NextResponse.redirect(new URL("/", request.url));
     if (result.ok && (await result.json()).accepted === true) {
       const path = request.nextUrl.pathname;
-      if (path === "/reviews/waitlists") {
+      if (path === "/reviews/waitlists" || path === "/schedules") {
         const profile = await fetch(api + "/auth/me", { ...options, signal: AbortSignal.timeout(3000) });
         if (profile.status === 401) return NextResponse.redirect(new URL("/", request.url));
         if (!profile.ok) return NextResponse.redirect(destination);
@@ -45,5 +45,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*", "/activities/:path*"],
+  matcher: ["/catalog/:path*", "/reservations/:path*", "/practices/:path*", "/notifications/:path*", "/reviews/:path*", "/agenda/:path*", "/laboratory-settings/:path*", "/activities/:path*", "/schedules/:path*"],
 };
