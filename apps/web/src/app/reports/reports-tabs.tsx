@@ -3,6 +3,7 @@ import Link from "next/link";
 const reports = [
   { href: "/reports/occupancy", label: "Ocupación" },
   { href: "/reports/no-show", label: "Inasistencia" },
+  { href: "/reports/compliance", label: "Incumplimientos" },
 ] as const;
 
 export function ReportsTabs({ current }: { current: (typeof reports)[number]["href"] }) {
