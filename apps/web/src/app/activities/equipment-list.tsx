@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
-export function EquipmentList({ title, description, name, initial, disabled }: {
-  title: string; description: string; name: string; initial?: string | null; disabled: boolean;
+export function EquipmentList({ title, description, name, initial, disabled, dialogHost }: {
+  title: string; description: string; name: string; initial?: string | null; disabled: boolean; dialogHost: RefObject<HTMLDivElement | null>;
 }) {
   const [value, setValue] = useState(initial ?? "");
   const [open, setOpen] = useState(false);
@@ -46,9 +46,9 @@ export function EquipmentList({ title, description, name, initial, disabled }: {
         </button>
       </li>)}
     </ul> : <p className="catalog-muted">Todavía no hay elementos.</p>}
-    <button ref={trigger} type="button" className="catalog-button secondary"
+    <button ref={trigger} type="button" className="catalog-button secondary" disabled={disabled}
       onClick={() => { setItem(""); setError(false); setOpen(true); }}>+ Agregar elemento</button>
-    {open && createPortal(<dialog ref={dialog} className="reservation-dialog activity-item-dialog"
+    {open && dialogHost.current && createPortal(<dialog ref={dialog} className="reservation-dialog activity-item-dialog"
       aria-labelledby={`${id}-dialog`} onCancel={(event) => { event.preventDefault(); close(); }}>
       <h2 id={`${id}-dialog`}>Agregar elemento</h2>
       <p>{title}</p>
@@ -74,6 +74,6 @@ export function EquipmentList({ title, description, name, initial, disabled }: {
           <button type="submit" className="catalog-button" disabled={disabled}>Agregar</button>
         </div>
       </form>
-    </dialog>, document.body)}
+    </dialog>, dialogHost.current)}
   </section>;
 }

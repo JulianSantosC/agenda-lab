@@ -80,14 +80,15 @@ export class AttendanceService {
       if (!reservation) throw new NotFoundException("No encontramos la reserva.");
       this.checkRevision(input, reservation.revision);
       const previous = await this.attendance.noShow(transaction, schema, id);
-      if (previous?.revision === input.expectedRevision && previous.actualAttendees === input.expectedActualAttendees &&
+      if (reservation.status === "no_show" && previous?.revision === input.expectedRevision &&
+          previous.actualAttendees === input.expectedActualAttendees &&
           previous.confirmedBy === actor.userId) {
         return { id, status: "no_show" as const, confirmedAt: previous.confirmedAt };
       }
       this.checkCount(input, reservation.actualAttendees);
       const now = await this.reservations.clock(transaction);
       if (!canConfirmNoShow(reservation, now)) {
-        throw new ConflictException("La inasistencia solo se puede confirmar al cerrar una reserva confirmada sin asistentes registrados.");
+        throw new ConflictException("La inasistencia solo se puede confirmar después del cierre, cuando se verifica que nadie asistió.");
       }
       await this.attendance.recordNoShow(transaction, schema, id, ownerId, actor.userId, input, now);
       await this.followUp.activate(transaction, schema, ownerId, now, actor.userId);
@@ -177,6 +178,9 @@ export class AttendanceService {
       }
       if (!canCorrectAttendance(reservation, now)) {
         throw new ConflictException("Esta reserva está fuera del periodo de corrección de asistencia.");
+      }
+      if (reservation.attendancePlaces !== null && input.attendancePlaces === undefined) {
+        throw new BadRequestException("Marque los cupos que asistieron para conservar la verificación individual.");
       }
       if (reservation.actualAttendees === input.actualAttendees && before === after) {
         throw new BadRequestException("Cambie el conteo o los cupos marcados antes de guardar la corrección.");

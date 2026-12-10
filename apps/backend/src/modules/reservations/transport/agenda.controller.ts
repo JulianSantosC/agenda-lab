@@ -43,8 +43,8 @@ class AgendaAttendanceRecordResponse {
   @ApiProperty({ type: String, nullable: true })
   registeredBy!: string | null;
 
-  @ApiProperty({ enum: ["qr", "manual"] })
-  source!: "qr" | "manual";
+  @ApiProperty({ enum: ["qr", "manual", "correction"] })
+  source!: "qr" | "manual" | "correction";
 }
 
 class AgendaAttendanceResponse {

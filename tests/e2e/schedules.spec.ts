@@ -24,6 +24,16 @@ for (const width of [360, 1366]) {
     await page.goto("/schedules");
     await expect(page.getByRole("heading", { name: "Horarios de reserva" })).toBeVisible();
     await expect(page.getByText("Ver ejemplo")).toHaveCount(0);
+    await page.getByRole("button", { name: "Cambiar duración" }).press("Enter");
+    const duration = page.getByRole("spinbutton", { name: "Duración en minutos" });
+    const applyDuration = page.getByRole("button", { name: "Aplicar duración" });
+    await duration.fill("0");
+    await applyDuration.press("Enter");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Ingrese una duración en minutos como un número entero entre 1 y 1440.");
+    await expect(duration).toBeFocused();
+    await duration.fill("120");
+    await applyDuration.press("Enter");
+    await expect(duration).toHaveCount(0);
     const save = page.getByRole("button", { name: "Guardar cambios" });
     const first = page.getByRole("group", { name: "Bloque 1" });
     const end = first.getByRole("combobox", { name: "Hora de fin" });

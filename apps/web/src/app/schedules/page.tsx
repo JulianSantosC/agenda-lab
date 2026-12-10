@@ -86,6 +86,7 @@ function ScheduleEditor({ activity, initial, path, tab, navigation }: { activity
   const [forceReason, setForceReason] = useState("");
   const [durationEditor, setDurationEditor] = useState(false);
   const [durationText, setDurationText] = useState(String(initial.durationMinutes));
+  const [durationError, setDurationError] = useState(false);
   const [validation, setValidation] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -170,18 +171,30 @@ function ScheduleEditor({ activity, initial, path, tab, navigation }: { activity
       <p><span aria-hidden="true">ⓘ</span> Cada franja dura {durationLabel} (duración definida en la actividad).</p>
       <button type="button" className="catalog-button secondary" disabled={busy} aria-expanded={durationEditor} onClick={() => {
         setDurationText(String(draft.durationMinutes));
+        setDurationError(false);
         setDurationEditor(!durationEditor);
       }}>Cambiar duración</button>
-      {durationEditor && <form className="schedule-duration-form" onSubmit={(event) => {
+      {durationEditor && <form className="schedule-duration-form" noValidate onSubmit={(event) => {
         event.preventDefault();
-        setDraft({ ...draft, durationMinutes: Number(durationText) });
+        const field = event.currentTarget.elements.namedItem("duration") as HTMLInputElement;
+        if (!field.validity.valid) {
+          setDurationError(true);
+          field.focus();
+          return;
+        }
+        setDraft({ ...draft, durationMinutes: field.valueAsNumber });
         setDurationEditor(false);
       }}>
         <label className="schedule-field">Duración en minutos
-          <input type="number" min="1" max="1440" required value={durationText} onChange={(event) => setDurationText(event.target.value)} />
+          <input name="duration" type="number" min="1" max="1440" required value={durationText}
+            aria-invalid={durationError || undefined} aria-describedby={durationError ? "schedule-duration-error" : undefined}
+            onChange={(event) => { setDurationText(event.target.value); setDurationError(false); }} />
         </label>
         <button className="catalog-button secondary" disabled={busy}>Aplicar duración</button>
       </form>}
+      {durationEditor && durationError && <p id="schedule-duration-error" className="form-error" role="alert">
+        Ingrese una duración en minutos como un número entero entre 1 y 1440.
+      </p>}
     </div>
     {navigation}
     {tab !== "maintenance" && <>

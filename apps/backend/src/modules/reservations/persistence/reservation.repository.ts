@@ -213,11 +213,12 @@ export class ReservationRepository {
           ),
           'attendanceRecord', (
             select jsonb_build_object('registeredAt', event.created_at, 'registeredBy', administrator.email,
-              'source', case when exists (
-                select 1 from ${sql.table(`${schema}.audit_logs`)} entry
-                where entry.entity_id = reservation.id and entry.action = 'attendance.recorded'
-                  and entry.detail ->> 'source' = 'qr' and (entry.detail ->> 'revision')::int = reservation.revision
-              ) then 'qr' else 'manual' end)
+              'source', case when event.action = 'attendance.corrected' then 'correction'
+                when exists (
+                  select 1 from ${sql.table(`${schema}.audit_logs`)} entry
+                  where entry.entity_id = reservation.id and entry.action = 'attendance.recorded'
+                    and entry.detail ->> 'source' = 'qr' and (entry.detail ->> 'revision')::int = reservation.revision
+                ) then 'qr' else 'manual' end)
             from ${sql.table(`${schema}.audit_logs`)} event
             left join public.users administrator on administrator.id = event.user_id
             where event.entity_id = reservation.id and event.action in ('attendance.recorded', 'attendance.corrected')

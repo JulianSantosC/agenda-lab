@@ -47,9 +47,9 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
 
   const agenda = () => request(app.getHttpServer()).get(`/laboratories/${lab}/agenda`).query({ date }).set("Cookie", cookies.administrator);
 
-  function correction(id: string, input: object) {
+  function correction(id: string, input: object, user = "administrator") {
     return request(app.getHttpServer()).patch(`/laboratories/${lab}/reservations/${id}/attendance`)
-      .set("Origin", origin).set("Cookie", cookies.administrator).send(input);
+      .set("Origin", origin).set("Cookie", cookies[user]).send(input);
   }
 
   beforeAll(async () => {
@@ -192,16 +192,29 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     now = endsAt;
     const input = { expectedRevision: 0, expectedActualAttendees: 3, expectedAttendancePlaces: [1, 2, 3],
       actualAttendees: 2, attendancePlaces: [3, 2], reason: "Un acompañante fue contado por error." };
-    await correction(id, input).expect(200);
-    await correction(id, input).expect(200);
-    await correction(id, { ...input, actualAttendees: 1, attendancePlaces: [2] }).expect(409);
+    await correction(id, input, "student").expect(403);
+    await correction(id, input, "outsider").expect(404);
+    const { attendancePlaces: _, ...countOnly } = input;
+    await correction(id, countOnly).expect(400);
+    const responses = await Promise.all([
+      correction(id, input),
+      correction(id, { ...input, actualAttendees: 1, attendancePlaces: [2] }),
+    ]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const accepted = responses[0].status === 200 ? input : { ...input, actualAttendees: 1, attendancePlaces: [2] };
+    await correction(id, accepted).expect(200);
     const { rows } = await sql<{ detail: object }>`select detail from attendance_fixture.audit_logs
       where entity_id = ${id} and action = 'attendance.corrected'`.execute(database.db);
     expect(rows).toHaveLength(1);
-    expect(rows[0].detail).toMatchObject({ previousActualAttendees: 3, actualAttendees: 2, previousAttendancePlaces: [1, 2, 3],
-      attendancePlaces: [2, 3], reason: input.reason });
-    now = new Date(endsAt.getTime() + 7 * 86_400_000);
-    await correction(id, { ...input, expectedActualAttendees: 2, expectedAttendancePlaces: [2, 3], actualAttendees: 1, attendancePlaces: [3] }).expect(409);
+    const acceptedPlaces = [...accepted.attendancePlaces].sort();
+    expect(rows[0].detail).toMatchObject({ previousActualAttendees: 3, actualAttendees: accepted.actualAttendees,
+      previousAttendancePlaces: [1, 2, 3], attendancePlaces: acceptedPlaces, reason: input.reason });
+    const nextCorrection = { ...input, expectedActualAttendees: accepted.actualAttendees, expectedAttendancePlaces: acceptedPlaces,
+      actualAttendees: 1, attendancePlaces: [1], reason: "Se volvió a comprobar la lista." };
+    now = new Date(endsAt.getTime() + 48 * 3_600_000 + 1);
+    await correction(id, nextCorrection).expect(409);
+    now = new Date(endsAt.getTime() + 48 * 3_600_000);
+    await correction(id, nextCorrection).expect(200);
   });
 
   it("withdraws an active follow-up note when a corrected absence leaves fewer than three infractions", async () => {
@@ -220,6 +233,24 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
       (select sum(remaining_requests)::int from attendance_fixture.follow_up_notes where user_id = ${ids.otherStudent}) as remaining
       from attendance_fixture.reservations where id = ${id}`.execute(database.db);
     expect(state).toEqual({ status: "completed", valid: 2, remaining: 0 });
+
+    await post(id, "no-show-confirmations", { expectedRevision: 0, expectedActualAttendees: null, attendanceChecked: true }).expect(409);
+    await correction(id, { expectedRevision: 0, expectedActualAttendees: 1, expectedAttendancePlaces: [1],
+      actualAttendees: 0, attendancePlaces: [], reason: "El registro manual correspondía a otra reserva." }).expect(200);
+    await agenda().expect(200).expect(({ body }) => {
+      expect(body.find((row: { id: string }) => row.id === id)).toMatchObject({
+        status: "completed", canConfirmNoShow: true, attendance: { actualAttendees: 0, attendanceRecord: { source: "correction" } },
+      });
+    });
+    const confirm = { expectedRevision: 0, expectedActualAttendees: 0, attendanceChecked: true };
+    await post(id, "no-show-confirmations", confirm).expect(200);
+    await post(id, "no-show-confirmations", confirm).expect(200);
+    const { rows: [reconfirmed] } = await sql<{ unvoided: number; active: number }>`
+      select count(*) filter (where voided_at is null)::int as unvoided,
+        (select sum(remaining_requests)::int from attendance_fixture.follow_up_notes where user_id = ${ids.otherStudent}) as active
+      from attendance_fixture.infractions where reservation_id = ${id}
+    `.execute(database.db);
+    expect(reconfirmed).toEqual({ unvoided: 1, active: 3 });
   });
 
   it("requires an assigned administrator and a confirmed practice in the time slot", async () => {

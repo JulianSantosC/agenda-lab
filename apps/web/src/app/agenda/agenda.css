@@ -85,3 +85,10 @@
   cursor: pointer;
 }
 .no-show-check input { inline-size: 20px; block-size: 20px; margin: 2px 0; accent-color: var(--brand); }
+
+.attendance-places { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }
+.attendance-places legend { font-weight: 600; }
+.attendance-places label { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.attendance-places input { width: 20px; height: 20px; accent-color: var(--brand); }
+.attendance-correction-summary { margin-block: 12px; }
+.attendance-correction-summary > p { margin: 4px 0 0; }

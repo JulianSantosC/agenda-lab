@@ -65,12 +65,27 @@ for (const width of [360, 1366]) {
     const dialog = page.getByRole("dialog", { name: "Agregar elemento" });
     const name = dialog.getByRole("textbox", { name: "Nombre del elemento" });
     await expect(name).toBeFocused();
+    await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(name).toHaveCSS("color", "rgb(34, 34, 34)");
+    await name.press("Enter");
+    await expect(dialog.getByRole("alert")).toHaveText("Ingrese el nombre del elemento.");
     await name.fill("Calibrador");
+    await page.screenshot({ path: info.outputPath("activity-equipment-dialog.png") });
     await name.press("Enter");
     await expect(dialog).toHaveCount(0);
     await expect(add).toBeFocused();
     expect(saved).toBeUndefined();
     await equipment.getByRole("button", { name: "Quitar Regla" }).press("Enter");
+
+    const requiredEquipment = form.getByRole("region", { name: "Lo que debe traer el estudiante" });
+    const addRequired = requiredEquipment.getByRole("button", { name: /Agregar elemento/ });
+    await page.getByRole("button", { name: "Alto contraste" }).click();
+    await addRequired.press("Enter");
+    await expect(dialog).toHaveCSS("background-color", "rgb(0, 0, 0)");
+    await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
+    await page.keyboard.press("Escape");
+    await expect(addRequired).toBeFocused();
+    await page.getByRole("button", { name: "Alto contraste" }).click();
 
     const approval = form.getByRole("group", { name: "¿Requiere aprobación del administrador?" });
     const endorsement = form.getByRole("group", { name: "¿Requiere aval docente?" });
@@ -107,8 +122,18 @@ for (const width of [360, 1366]) {
     await form.getByRole("spinbutton", { name: "Duración (horas)" }).fill("0.75");
     await form.getByRole("spinbutton", { name: "Máximo de participantes" }).fill("6");
     await form.getByRole("group", { name: "¿Requiere capacitación previa?" }).getByText("Sí", { exact: true }).click();
+    await expect(form.getByRole("status").filter({ hasText: "Capacitación previa requerida" })).toContainText("cuando un estudiante la solicite");
+    const maximum = form.getByRole("spinbutton", { name: "Máximo de participantes" });
+    await maximum.fill("21");
+    await form.getByRole("button", { name: "Guardar actividad" }).press("Enter");
+    await expect(form.getByRole("alert")).toContainText("ingrese un valor menor o igual a 20");
+    await expect(maximum).toBeFocused();
+    expect(created).toBeUndefined();
+    await maximum.fill("6");
     await form.getByRole("button", { name: "Guardar actividad" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Nueva capacitación" })).toBeFocused();
+    await expect(page.getByRole("status").filter({ hasText: "Capacitación pendiente de crear" })).toContainText("como una actividad");
+    await expect(form.getByRole("button", { name: "Crear capacitación después" })).toBeVisible();
     await expect(form.getByRole("combobox", { name: "Tipo de actividad" })).toHaveValue("training");
     await expect(form.getByRole("combobox", { name: "Actividad asociada" })).toHaveValue("10");
     await expect(form.getByRole("spinbutton", { name: "Mínimo de participantes" })).toHaveCount(0);

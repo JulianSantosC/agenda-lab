@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
 import { type PracticeDecision, practiceDecisionLabels } from "../reservations/practice-decision";
 
+export const attendanceRecordLabels = {
+  qr: "Por QR",
+  manual: "Registro manual",
+  correction: "Asistencia corregida",
+};
+
 export interface AgendaAttendance {
   actualAttendees: number | null;
   minimumAttendees: number;
@@ -13,7 +19,7 @@ export interface AgendaAttendance {
   entryAt?: string | null;
   activityMaximum?: number;
   canCheckIn?: boolean;
-  attendanceRecord?: { registeredAt: string; registeredBy: string | null; source: "qr" | "manual" } | null;
+  attendanceRecord?: { registeredAt: string; registeredBy: string | null; source: keyof typeof attendanceRecordLabels } | null;
   canRecordAttendance: boolean;
   canDecidePractice: boolean;
   canCorrectAttendance?: boolean;
@@ -60,7 +66,9 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
   const reasonInput = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
   const [count, setCount] = useState(actualAttendees?.toString() ?? "");
-  const [places, setPlaces] = useState<number[] | undefined>(reservation.attendance.attendancePlaces ?? undefined);
+  const previousPlaces = reservation.attendance.attendancePlaces ?? null;
+  const [places, setPlaces] = useState<number[] | undefined>(previousPlaces ?? undefined);
+  const visiblePlaces = correcting ? Math.max(maximumAttendees, ...(previousPlaces ?? [])) : maximumAttendees;
   const [result, setResult] = useState<PracticeDecision["result"]>();
   const [reason, setReason] = useState("");
   const [invalidField, setInvalidField] = useState<"count" | "result" | "reason">();
@@ -83,7 +91,7 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
   async function submit() {
     if (inFlight.current) return;
     const actual = byPlace ? places?.length ?? -1 : Number(count);
-    if (!deciding && ((!byPlace && count === "") || !Number.isInteger(actual) || actual < lowerLimit || actual > maximumAttendees)) {
+    if (!deciding && ((!byPlace && count === "") || !Number.isInteger(actual) || actual < lowerLimit || actual > maximumAttendees || places?.some((place) => place > maximumAttendees))) {
       setInvalidField("count");
       (byPlace ? placesInput : countInput).current?.focus();
       return;
@@ -111,7 +119,7 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
           expectedRevision: reservation.revision, expectedActualAttendees: deciding ? minimumCount : actualAttendees,
           ...(deciding ? { result, reason: reason.trim(), expectedMinimumAttendees: minimumAttendees } : {
             actualAttendees: actual, ...(entryAttemptId && { entryAttemptId }), ...(byPlace && { attendancePlaces: places }),
-            ...(correcting && { reason: reason.trim(), expectedAttendancePlaces: reservation.attendance.attendancePlaces ?? null }),
+            ...(correcting && { reason: reason.trim(), expectedAttendancePlaces: previousPlaces }),
           }),
         }),
       });
@@ -161,6 +169,10 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
           {reservation.attendees != null && ` · Reservaron ${reservation.attendees}`}</p>
         <p>{formatReservationDate(reservation.startsAt)} · {formatReservationTimeRange(reservation.startsAt, reservation.endsAt)}</p>
       </>}
+      {correcting && <div className="reservation-notice attendance-correction-summary">
+        <strong>{actualAttendees === null ? "Registro anterior sin asistencia capturada" : `Asistentes registrados antes de la corrección: ${actualAttendees}`}</strong>
+        <p>Confirme quién asistió y escriba el motivo del cambio. La bitácora conservará ambos registros.</p>
+      </div>}
       {deciding && <p className="reservation-notice deadline-notice">
         {groupAttendees === undefined ? "Asistentes registrados" : "Asistentes registrados en la agrupación"}: {minimumCount}. Mínimo de la actividad: {minimumAttendees}.
       </p>}
@@ -190,8 +202,9 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
           <fieldset className="attendance-places" ref={placesInput} tabIndex={-1} disabled={busy || uncertain} aria-describedby="attendance-places-help">
             <legend>Cupos que asistieron</legend>
             <p id="attendance-places-help">Marque cada cupo después de verificar quién llegó. {places?.length ?? 0} {places?.length === 1 ? "asistente" : "asistentes"}. Máximo {maximumAttendees} para esta actividad.</p>
-            {Array.from({ length: maximumAttendees }, (_, index) => index + 1).map((place) => <label key={place}>
-              <input type="checkbox" checked={places?.includes(place) ?? false} onChange={(event) => {
+            {Array.from({ length: visiblePlaces }, (_, index) => index + 1).map((place) => <label key={place}>
+              <input type="checkbox" checked={places?.includes(place) ?? false}
+                disabled={place > maximumAttendees && !places?.includes(place)} onChange={(event) => {
                 setPlaces(event.target.checked ? [...(places ?? []), place].sort((a, b) => a - b) : (places ?? []).filter((value) => value !== place));
                 setInvalidField(undefined);
               }} /> {place === 1 && !reservation.courseGroup ? "Persona responsable" : `Asistente ${place}`}
@@ -200,7 +213,9 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
               setPlaces(event.target.checked ? [] : undefined);
               setInvalidField(undefined);
             }} /> No llegó ninguna persona</label>}
-            {invalidField === "count" && <p className="form-error" role="alert">Seleccione un total válido de cupos, de {lowerLimit} a {maximumAttendees}.</p>}
+            {invalidField === "count" && <p className="form-error" role="alert">{places?.some((place) => place > maximumAttendees)
+              ? `Quite los cupos que superan el máximo de ${maximumAttendees} para esta actividad.`
+              : `Seleccione un total válido de cupos, de ${lowerLimit} a ${maximumAttendees}.`}</p>}
           </fieldset>
         ) : (
           <div className="agenda-field">
@@ -224,7 +239,7 @@ export function PracticeAttendanceDialog({ kind, reservation, byPlace = false, c
         {checkIn && <p className="catalog-muted">Se registrará la hora actual y su usuario como responsable.</p>}
         {failure && <p className="reservation-error" role="alert">{failure}</p>}
         <div className="reservation-actions">
-          <button type="button" className="catalog-button secondary" disabled={busy} onClick={close}>{entryAttemptId ? "Escanear otro código" : checkIn ? "Cancelar" : byPlace ? "Volver a asistencia" : "Volver a la agenda"}</button>
+          <button type="button" className="catalog-button secondary" disabled={busy} onClick={close}>{entryAttemptId ? "Escanear otro código" : checkIn || correcting ? "Cancelar" : byPlace ? "Volver a asistencia" : "Volver a la agenda"}</button>
           <button type="submit" className="catalog-button" disabled={busy}>
             {busy ? "Guardando…" : uncertain ? "Guardar de nuevo" : deciding ? "Guardar decisión" : correcting ? "Guardar corrección" : entryAttemptId ? "Registrar ingreso" : checkIn ? "Registrar asistencia" : "Guardar asistencia"}
           </button>

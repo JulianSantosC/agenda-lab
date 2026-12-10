@@ -11,6 +11,20 @@ import { ActivityCancellationDialog } from "./activity-cancellation-dialog";
 import { EquipmentList } from "./equipment-list";
 
 const minutesPerHour = 60;
+const trainingInstructions = "Cree la capacitación como una actividad de tipo «Capacitación» y asóciela a esta práctica. Puede hacerlo ahora o más adelante, cuando un estudiante la solicite.";
+
+function fieldValidationMessage(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  const label = field.labels?.[0]?.firstChild?.textContent?.trim() ?? "Campo";
+  const { validity } = field;
+  if (validity.valueMissing) return `${label}: complete este campo.`;
+  if (field instanceof HTMLInputElement && field.type === "number") {
+    if (validity.rangeUnderflow) return `${label}: ingrese un valor mayor o igual a ${field.min}.`;
+    if (validity.rangeOverflow) return `${label}: ingrese un valor menor o igual a ${field.max}.`;
+    if (validity.stepMismatch) return `${label}: ingrese un número entero.`;
+    if (validity.badInput) return `${label}: ingrese un número válido.`;
+  }
+  return `${label}: revise el valor ingresado.`;
+}
 
 const timeRestrictions = [
   ["minBookingNoticeMinutes", "Anticipación mínima (horas)", 0, "Por defecto 0. Tiempo mínimo antes del inicio de la franja."],
@@ -96,6 +110,9 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
     candidate.type === "normal" && candidate.requiresTraining &&
     !candidate.cancelledAt && !management.activities.some((child) => !child.cancelledAt && child.trainingForActivityId === candidate.id));
   if (practice && !availablePractices.some(({ id }) => id === practice.id)) availablePractices.push(practice);
+  const [requiresTraining, setRequiresTraining] = useState(activity?.requiresTraining ?? false);
+  const hasTraining = activity && management.activities.some((candidate) =>
+    !candidate.cancelledAt && candidate.trainingForActivityId === activity.id);
   const [endorsement, setEndorsement] = useState(activity?.requiresInstructorEndorsement ?? false);
   const [active, setActive] = useState(activity?.active ?? true);
   const [impact, setImpact] = useState<Impact>();
@@ -103,14 +120,37 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const form = useRef<HTMLFormElement>(null);
+  const equipmentDialogHost = useRef<HTMLDivElement>(null);
+  const invalidControl = useRef<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
   const cancellationTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const pending = useRef(false);
   useEffect(() => { heading.current?.focus(); }, []);
 
+  function clearFieldError() {
+    const field = invalidControl.current;
+    if (!field) return;
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-errormessage");
+    invalidControl.current = null;
+    setError("");
+  }
+
   async function save(confirmation?: string) {
     if (pending.current || !form.current) return;
+    clearFieldError();
+    const invalid = form.current.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      "input:invalid, select:invalid, textarea:invalid",
+    );
+    if (invalid) {
+      invalidControl.current = invalid;
+      invalid.setAttribute("aria-invalid", "true");
+      invalid.setAttribute("aria-errormessage", "activity-form-error");
+      setError(fieldValidationMessage(invalid));
+      invalid.focus();
+      return;
+    }
     const fields = new FormData(form.current);
     const readMinutes = (name: string, label: string, min: number, max: number) => {
       const hours = Number(fields.get(name));
@@ -173,8 +213,10 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
       <h1 ref={heading} tabIndex={-1}>{activity ? "Editar actividad" : isTraining ? "Nueva capacitación" : "Nueva actividad"}</h1>
       <p className="catalog-muted">Los campos con * son obligatorios.</p>
     </header>
-    <form ref={form} className="activity-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      {error && !impact && <p className="form-error" role="alert">{error}</p>}
+    <form ref={form} className="activity-form" noValidate onInput={(event) => {
+      if (event.target === invalidControl.current) clearFieldError();
+    }} onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      {error && !impact && <p id="activity-form-error" className="form-error" role="alert">{error}</p>}
       <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-details">
         <h2 id="activity-details">Información básica</h2>
         <label>Tipo de actividad
@@ -222,13 +264,20 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
         <div className="activity-requirements">
           <YesNo name="guided" label="¿Es práctica guiada?" initial={activity?.guided} />
           {!isTraining && <>
-          <YesNo name="requiresTraining" label="¿Requiere capacitación previa?" initial={activity?.requiresTraining} />
+          <YesNo name="requiresTraining" label="¿Requiere capacitación previa?" initial={activity?.requiresTraining}
+            onChange={setRequiresTraining} />
           <YesNo name="requiresInstructorEndorsement" label="¿Requiere aval docente?" initial={activity?.requiresInstructorEndorsement}
             onChange={setEndorsement} />
           <YesNo name="requiresAdminApproval" label="¿Requiere aprobación del administrador?" initial={activity?.requiresAdminApproval} />
           </>}
           {isTraining && <p>La capacitación admite inscripciones individuales y requiere aprobación del administrador.</p>}
         </div>
+        {!isTraining && <div role="status" className="activity-training-notice">
+          {requiresTraining && !hasTraining && <div className="activity-information">
+            <strong>Capacitación previa requerida</strong>
+            <p>{trainingInstructions}</p>
+          </div>}
+        </div>}
         {!isTraining && endorsement && <label>Docente o monitor que revisa el aval <span aria-hidden="true">*</span>
           <select name="instructorId" required defaultValue={activity?.instructorId ?? ""} aria-describedby="activity-instructor-help">
             <option value="">Seleccione una persona</option>
@@ -263,9 +312,9 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
           </Fragment>)}
         </div>
       </fieldset>
-      <EquipmentList title="Lo que proporciona el laboratorio" name="providedEquipment" initial={activity?.providedEquipment} disabled={busy}
+      <EquipmentList title="Lo que proporciona el laboratorio" name="providedEquipment" initial={activity?.providedEquipment} disabled={busy} dialogHost={equipmentDialogHost}
         description="Equipos, herramientas y materiales que entrega el laboratorio. Es informativo." />
-      <EquipmentList title="Lo que debe traer el estudiante" name="requiredEquipment" initial={activity?.requiredEquipment} disabled={busy}
+      <EquipmentList title="Lo que debe traer el estudiante" name="requiredEquipment" initial={activity?.requiredEquipment} disabled={busy} dialogHost={equipmentDialogHost}
         description="Elementos personales que el estudiante debe llevar. Se muestran en la ficha de la actividad antes de reservar." />
       <fieldset disabled={busy} className="catalog-card activity-fields" aria-labelledby="activity-publication">
         <h2 id="activity-publication">Notas y estado</h2>
@@ -284,10 +333,11 @@ function ActivityForm({ path, management, activity, practice, cancel, saved, can
       <div className="reservation-actions">
         {activity && <button ref={cancellationTrigger} type="button" className="catalog-button secondary" disabled={busy}
           onClick={() => setCancelling(true)}>Cancelar actividad definitivamente</button>}
-        <button type="button" className="catalog-button secondary" disabled={busy} onClick={cancel}>Cancelar</button>
+        <button type="button" className="catalog-button secondary" disabled={busy} onClick={cancel}>{practice ? "Crear capacitación después" : "Cancelar"}</button>
         <button ref={submit} type="submit" className="catalog-button" disabled={busy}>Guardar actividad</button>
       </div>
     </form>
+    <div ref={equipmentDialogHost} />
     {impact && <ImpactDialog impact={impact} busy={busy} error={error}
       onClose={() => { setImpact(undefined); setError(""); requestAnimationFrame(() => submit.current?.focus()); }}
       onConfirm={() => void save(impact.confirmation)} />}
@@ -326,14 +376,22 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
   const activeCount = activities.filter(({ active }) => active).length;
 
   function backToList() {
-    if (practice) management.retry();
+    if (practice) {
+      setNotice("La actividad ya está guardada. Cuando vaya a crear su capacitación, elija «Nueva actividad», seleccione «Capacitación» y asóciela a la práctica.");
+      management.retry();
+    }
     setPractice(undefined);
     setEditing(null);
     requestAnimationFrame(() => listTitle.current?.focus());
   }
 
   return <>
-    <p role="status" className="activity-notice">{notice}</p>
+    <div role="status">
+      {notice && <div className="activity-information">
+        {practice && <strong>Capacitación pendiente de crear</strong>}
+        <p>{notice}</p>
+      </div>}
+    </div>
     {!editing && <>
       <ActivityListHeading headingRef={listTitle} />
       {laboratoryPicker}
@@ -346,7 +404,7 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
         backToList();
       }} saved={(savedActivity, created) => {
         if (created && savedActivity.type === "normal" && savedActivity.requiresTraining) {
-          setNotice("Se guardó la actividad. Complete ahora los datos de su capacitación.");
+          setNotice(`Se guardó la actividad «${savedActivity.name}». ${trainingInstructions}`);
           setPractice(savedActivity);
           return;
         }
