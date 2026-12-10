@@ -21,7 +21,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
   const [draft, setDraft] = useState(String(activity.minAttendees));
   const [attendeeError, setAttendeeError] = useState("");
   const attendeeInput = useRef<HTMLInputElement>(null);
-  const allowWaitlist = !activity.bookingForGroup && !activity.requiresTraining;
+  const allowWaitlist = !activity.bookingForGroup && !activity.requiresTraining && !activity.isTraining;
   const minimum = allowWaitlist ? 1 : activity.minAttendees;
   const draftCount = Number(draft);
   const validDraft = /^\d+$/.test(draft) && draftCount >= minimum && draftCount <= activity.maxAttendees;
@@ -79,11 +79,11 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
       </> : <>
       <p className="catalog-muted">{activity.name} · {activitySummary(activity)}</p>
       <p className="catalog-muted">{allowWaitlist ? "Para reservar, su grupo debe alcanzar el mínimo y tener cupo para todos."
-        : "Cada cupo es para una persona."}</p>
+        : activity.isTraining ? "La solicitud es individual y requiere aprobación del administrador del laboratorio." : "Cada cupo es para una persona."}</p>
       <Tricolor />
       {activity.requiresTraining && !activity.bookingForGroup && <TrainingBookingNotice bookable />}
-      {data?.booking?.requiresFollowUpReview && <FollowUpBookingNotice />}
-      <form className={allowWaitlist ? "attendee-form student-slot-search" : "attendee-form"} noValidate onSubmit={(event) => {
+      {!activity.isTraining && data?.booking?.requiresFollowUpReview && <FollowUpBookingNotice />}
+      {!activity.isTraining && <form className={allowWaitlist ? "attendee-form student-slot-search" : "attendee-form"} noValidate onSubmit={(event) => {
         event.preventDefault();
         consult();
       }}>
@@ -99,7 +99,7 @@ export function WeekAvailability({ activity, today }: { activity: Activity; toda
           {waitlistOnly ? "Ver opciones de lista de espera" : "Consultar cupos"}
         </button>
         {attendeeError && <p className="form-error" id="attendees-error" role="alert">{attendeeError}</p>}
-      </form>
+      </form>}
       {allowWaitlist && <div role="status" className="slot-search-notice" data-kind={waitlistOnly ? "warning" : undefined}>
         {availabilityNotice}
       </div>}

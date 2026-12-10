@@ -76,6 +76,9 @@ export class ManagedActivitiesService {
         if (affected.length && token !== confirmation) return { status: "confirmation_required", affected, confirmation: token } as const;
       }
       const activity = await this.activities.save(tx, schema, actor.userId, { ...settings, ...restrictions }, before);
+      if (activity.active && !before?.active && type === "training" && trainingForActivityId) {
+        await this.activities.notifyTrainingPublished(tx, schema, trainingForActivityId, activity.name);
+      }
       if (schedule?.revision) {
         await this.schedules.refresh(tx, schema, activity.id, { ...schedule, durationMinutes: activity.durationMinutes },
           await this.reservations.clock(tx));
