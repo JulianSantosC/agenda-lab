@@ -16,7 +16,7 @@ export class ManagedActivitiesRepository {
   async list(tx: ReservationTransaction, schema: string, id?: string) {
     const { rows } = await sql<ManagedActivity>`
       select a.id::text, r.version as revision, 'CA-' || r.id as "ruleVersion", a.name, a.description,
-        a.additional_note as "additionalNote", a.is_active as active, a.type,
+        a.additional_note as "additionalNote", a.is_active as active, a.cancelled_at as "cancelledAt", a.type,
         a.training_for_activity_id::text as "trainingForActivityId", r.duration as "durationMinutes",
         r.min_participants as "minAttendees", r.max_participants as "maxAttendees",
         r.provided_equipment as "providedEquipment", r.required_equipment as "requiredEquipment",
@@ -64,7 +64,7 @@ export class ManagedActivitiesRepository {
 
   async hasTraining(tx: ReservationTransaction, schema: string, activityId: string) {
     const { rows } = await sql`
-      select 1 from ${sql.table(`${schema}.activities`)} where training_for_activity_id = ${activityId}
+      select 1 from ${sql.table(`${schema}.activities`)} where training_for_activity_id = ${activityId} and cancelled_at is null
     `.execute(tx);
     return rows.length > 0;
   }
@@ -72,9 +72,41 @@ export class ManagedActivitiesRepository {
   async hasName(tx: ReservationTransaction, schema: string, name: string, id?: string) {
     const { rows } = await sql`
       select 1 from ${sql.table(`${schema}.activities`)}
-      where lower(btrim(name)) = lower(${name}) and id is distinct from ${id ?? null}::bigint limit 1
+      where cancelled_at is null and lower(btrim(name)) = lower(${name}) and id is distinct from ${id ?? null}::bigint limit 1
     `.execute(tx);
     return rows.length > 0;
+  }
+
+  async cancellationImpact(tx: ReservationTransaction, schema: string, activityId: string, now: Date) {
+    const { rows } = await sql<{ id: string; reference: string | null; startsAt: Date; activityName: string;
+      status: string; revision: number; ownerId: string }>`
+      with upcoming as (
+        select reservation.*, activity.name as "activityName", rule.activity_id,
+          (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} as "startsAt"
+        from ${sql.table(`${schema}.reservations`)} reservation
+        join ${sql.table(`${schema}.time_slots`)} slot on slot.id = reservation.time_slot_id
+        join ${sql.table(`${schema}.activity_rules`)} rule on rule.id = slot.activity_rule_id
+        join ${sql.table(`${schema}.activities`)} activity on activity.id = rule.activity_id
+        where (slot.date + slot.start_time) at time zone ${laboratoryTimeZone} > ${now}
+          and (reservation.status = 'confirmed' or (${approvalHoldActive(schema, now)}))
+      )
+      select id::text, reference, "startsAt", "activityName", status, revision, user_id::text as "ownerId"
+      from upcoming where activity_id = ${activityId}
+        or training_reservation_id in (select id from upcoming where activity_id = ${activityId})
+      order by "startsAt", upcoming.id
+    `.execute(tx);
+    return rows;
+  }
+
+  async cancel(tx: ReservationTransaction, schema: string, id: string, actor: string, reason: string, now: Date) {
+    await sql`
+      update ${sql.table(`${schema}.activities`)} set is_active = false, cancelled_at = ${now} where id = ${id}
+    `.execute(tx);
+    await sql`
+      insert into ${sql.table(`${schema}.audit_logs`)} (user_id, action, entity, entity_id, result, detail, created_at)
+      values (${actor}, 'activity.cancelled', 'activity', ${id}, 'success',
+        jsonb_build_object('reason', ${reason}::text), ${now})
+    `.execute(tx);
   }
 
   async affected(tx: ReservationTransaction, schema: string, before: ManagedActivity, next: ActivitySettings, now: Date) {

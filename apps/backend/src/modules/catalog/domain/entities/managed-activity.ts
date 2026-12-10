@@ -31,6 +31,7 @@ export type ActivityUpdate = Omit<ActivitySettings, "type" | "trainingForActivit
   Partial<Pick<ActivitySettings, "type" | "trainingForActivityId"> & ActivityRestrictions>;
 
 export interface ManagedActivity extends Omit<ActivitySettings, "description">, ActivityRestrictions {
+  cancelledAt: Date | null;
   ruleVersion: string;
   id: string;
   description: string | null;
