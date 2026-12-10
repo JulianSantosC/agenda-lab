@@ -7,7 +7,8 @@ import { ApiModule } from "./api.module";
 import { readPort } from "./configuration";
 
 async function bootstrap() {
-  const port = readPort("API_PORT", 3001);
+  // Use the hosting provider's port when available.
+  const port = readPort("PORT", readPort("API_PORT", 3001));
   const app = await NestFactory.create(ApiModule);
 
   // Parse incoming cookies.
@@ -45,7 +46,12 @@ async function bootstrap() {
     credentials: true,
   });
 
-  await app.listen(port, "127.0.0.1");
+  // Bind to all network interfaces in production.
+  const host = process.env.NODE_ENV === "production"
+    ? "0.0.0.0"
+    : "127.0.0.1";
+
+  await app.listen(port, host);
 }
 
 void bootstrap();
