@@ -70,7 +70,7 @@ function Ranking({ report }: { report: Report }) {
   return <section className="demand-section" aria-labelledby="demand-ranking">
     <h2 id="demand-ranking">Actividades más solicitadas</h2>
     <p className="catalog-muted">Reservas de franjas del periodo, de la más a la menos solicitada. Las actividades sin reservas quedan al final.</p>
-    <div className="demand-table-panel">
+    <div className="demand-table-panel" role="region" tabIndex={0} aria-label="Actividades más solicitadas">
       <table className="demand-table">
         <caption>{plural(report.totals.reservations, "reserva", "reservas")} entre {periodText(report.period)}</caption>
         <thead><tr>
@@ -113,7 +113,7 @@ function HeatMap({ report }: { report: Report }) {
   return <section className="demand-section" aria-labelledby="demand-heat">
     <h2 id="demand-heat">Horas pico</h2>
     <p className="catalog-muted">Reservas confirmadas por día de la semana y hora de inicio de la franja, sumadas en el periodo. Más oscuro significa más reservas.</p>
-    <div className="demand-table-panel">
+    <div className="demand-table-panel" role="region" tabIndex={0} aria-label="Mapa de demanda por día y hora">
       <table className="demand-table demand-heat">
         <caption>Reservas confirmadas por día y hora</caption>
         <thead><tr>
@@ -158,7 +158,7 @@ function Unmet({ report }: { report: Report }) {
         <p className="catalog-muted">{minimum.rule}</p>
       </li>
     </ul>
-    {unmet.byActivity.length > 0 && <div className="demand-table-panel">
+    {unmet.byActivity.length > 0 && <div className="demand-table-panel" role="region" tabIndex={0} aria-label="Demanda en lista de espera por actividad">
       <table className="demand-table">
         <caption>Por actividad</caption>
         <thead><tr>

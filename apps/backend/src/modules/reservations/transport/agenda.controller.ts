@@ -37,6 +37,14 @@ function agendaRange(from: string, to: string = from) {
 }
 
 class AgendaAttendanceResponse {
+  @ApiProperty({ type: [Number], nullable: true, required: false })
+  attendancePlaces?: number[] | null;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true, required: false })
+  entryAt?: string | null;
+
+  @ApiProperty()
+  canCorrectAttendance!: boolean;
   @ApiProperty({ type: Number, nullable: true })
   actualAttendees!: number | null;
 

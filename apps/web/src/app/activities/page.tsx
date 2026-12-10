@@ -1,5 +1,7 @@
 "use client";
 
+import { ActivityCancellation } from "./activity-cancellation";
+
 import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { mutateCatalogData, type Activity } from "../catalog/catalog-api";
 import { QueryFeedback } from "../catalog/catalog-parts";
@@ -25,7 +27,7 @@ function displayHours(minutes: number | null | undefined) {
 
 type ManagedActivity = Omit<Activity, "laboratoryId" | "laboratoryName"> & {
   type: "normal" | "training"; trainingForActivityId: string | null;
-  active: boolean; instructorId: string | null; revision: number; ruleVersion: string;
+  active: boolean; cancelledAt?: string | null; instructorId: string | null; revision: number; ruleVersion: string;
 } & Record<TimeRestriction | "maxUsesPerSlot", number | null>;
 type Management = { capacity: number; activities: ManagedActivity[]; instructors: { id: string; name: string }[] };
 type Impact = {
@@ -83,24 +85,26 @@ function ImpactDialog({ impact, busy, error, onClose, onConfirm }: {
   </dialog>;
 }
 
-function ActivityForm({ path, management, activity, practice, cancel, saved }: {
+function ActivityForm({ path, management, activity, practice, cancel, saved, cancelled }: {
   path: string; management: Management; activity?: ManagedActivity; practice?: ManagedActivity;
-  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void;
+  cancel: () => void; saved: (activity: ManagedActivity, created: boolean) => void; cancelled: () => void;
 }) {
   const [type, setType] = useState(activity?.type ?? (practice ? "training" : "normal"));
   const [parentId, setParentId] = useState(activity?.trainingForActivityId ?? practice?.id ?? "");
   const isTraining = type === "training";
   const availablePractices = management.activities.filter((candidate) =>
-    candidate.type === "normal" && candidate.requiresTraining &&
-    !management.activities.some((child) => child.trainingForActivityId === candidate.id));
+    candidate.type === "normal" && candidate.requiresTraining && !candidate.cancelledAt &&
+    !management.activities.some((child) => child.trainingForActivityId === candidate.id && !child.cancelledAt));
   if (practice && !availablePractices.some(({ id }) => id === practice.id)) availablePractices.push(practice);
   const [endorsement, setEndorsement] = useState(activity?.requiresInstructorEndorsement ?? false);
   const [active, setActive] = useState(activity?.active ?? true);
   const [impact, setImpact] = useState<Impact>();
+  const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
+  const cancellationTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const pending = useRef(false);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -278,6 +282,8 @@ function ActivityForm({ path, management, activity, practice, cancel, saved }: {
       </fieldset>
       <p role="status">{busy && !impact ? "Guardando la actividad…" : ""}</p>
       <div className="reservation-actions">
+        {activity && <button ref={cancellationTrigger} type="button" className="catalog-button secondary" disabled={busy}
+          onClick={() => setCancelling(true)}>Cancelar actividad definitivamente</button>}
         <button type="button" className="catalog-button secondary" disabled={busy} onClick={cancel}>Cancelar</button>
         <button ref={submit} type="submit" className="catalog-button" disabled={busy}>Guardar actividad</button>
       </div>
@@ -285,6 +291,8 @@ function ActivityForm({ path, management, activity, practice, cancel, saved }: {
     {impact && <ImpactDialog impact={impact} busy={busy} error={error}
       onClose={() => { setImpact(undefined); setError(""); requestAnimationFrame(() => submit.current?.focus()); }}
       onConfirm={() => void save(impact.confirmation)} />}
+    {activity && cancelling && <ActivityCancellation name={activity.name} endpoint={`/api/${path}/${activity.id}/cancellations`}
+      close={() => { setCancelling(false); requestAnimationFrame(() => cancellationTrigger.current?.focus()); }} onCancelled={cancelled} />}
   </>;
 }
 
@@ -312,7 +320,7 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
   const [status, setStatus] = useState("all");
   const listTitle = useRef<HTMLHeadingElement>(null);
   const activities = management.data?.activities.filter((activity) =>
-    (status === "all" || activity.active === (status === "active"))
+    (status === "all" || (activity.cancelledAt ? status === "cancelled" : activity.active ? status === "active" : status === "inactive"))
     && activity.name.toLocaleLowerCase("es-CO").includes(search.trim().toLocaleLowerCase("es-CO"))) ?? [];
   const activeCount = activities.filter(({ active }) => active).length;
 
@@ -331,7 +339,11 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
     </>}
     {management.data ? editing ? <ActivityForm key={practice?.id ?? "activity"} path={path} management={management.data}
       activity={editing === "new" ? undefined : editing}
-      practice={practice} cancel={backToList} saved={(savedActivity, created) => {
+      practice={practice} cancel={backToList} cancelled={() => {
+        setNotice("La actividad quedó cancelada definitivamente.");
+        management.retry();
+        backToList();
+      }} saved={(savedActivity, created) => {
         if (created && savedActivity.type === "normal" && savedActivity.requiresTraining) {
           setNotice("Se guardó la actividad. Complete ahora los datos de su capacitación.");
           setPractice(savedActivity);
@@ -359,6 +371,7 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
               <option value="all">Todas</option>
               <option value="active">Activas</option>
               <option value="inactive">Inactivas</option>
+              <option value="cancelled">Canceladas</option>
             </select>
           </label>
         </div>
@@ -381,9 +394,9 @@ function LaboratoryActivities({ path, laboratoryPicker }: { path: string; labora
                   <td>{formatListDuration(activity.durationMinutes)}</td>
                   <td>{activity.type === "training" ? `Hasta ${activity.maxAttendees}` : activity.minAttendees === activity.maxAttendees
                     ? activity.minAttendees : `${activity.minAttendees} – ${activity.maxAttendees}`}</td>
-                  <td><span className="activity-status" data-active={activity.active}>{activity.active ? "Activa" : "Inactiva"}</span></td>
-                  <td><button className="activity-edit" type="button" aria-label={`Editar ${activity.name}`}
-                    onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button></td>
+                  <td><span className="activity-status" data-active={activity.active}>{activity.cancelledAt ? "Cancelada" : activity.active ? "Activa" : "Inactiva"}</span></td>
+                  <td>{!activity.cancelledAt && <button className="activity-edit" type="button" aria-label={`Editar ${activity.name}`}
+                    onClick={() => { setNotice(""); setEditing(activity); }}>Editar</button>}</td>
                 </tr>)}
               </tbody>
             </table>

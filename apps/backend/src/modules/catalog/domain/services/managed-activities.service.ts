@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { isLaboratoryAdmin, type InstitutionalActor } from "../../../identity/domain/services/user-identity.service";
+import { EnqueueReservationEmailUseCase } from "../../../notifications/domain/use-cases/enqueue-reservation-email.use-case";
 import { ReservationRepository, type ReservationTransaction } from "../../../reservations/persistence/reservation.repository";
 import { WeeklyScheduleRepository } from "../../../scheduling/persistence/weekly-schedule.repository";
 import { validateWeeklyBlocks } from "../../../scheduling/domain/weekly-schedule";
@@ -10,7 +11,7 @@ import type { ActivityUpdate, ActivityRestrictions, ActivitySettings } from "../
 @Injectable()
 export class ManagedActivitiesService {
   constructor(private readonly reservations: ReservationRepository, private readonly activities: ManagedActivitiesRepository,
-    private readonly schedules: WeeklyScheduleRepository) {}
+    private readonly schedules: WeeklyScheduleRepository, private readonly email: EnqueueReservationEmailUseCase) {}
 
   list(id: string, actor: InstitutionalActor) {
     return this.reservations.transaction(async (tx) => {
@@ -33,6 +34,7 @@ export class ManagedActivitiesService {
       const schema = lab.schema_name;
       const [before] = activityId ? await this.activities.list(tx, schema, activityId) : [];
       if (activityId && !before) throw new NotFoundException("No encontramos esta actividad en el laboratorio.");
+      if (before?.cancelledAt) throw new ConflictException("La actividad se canceló definitivamente. Cree otra actividad para volver a ofrecerla.");
       if (before && before.revision !== revision) throw new ConflictException("La actividad cambió. Vuelva a abrirla antes de guardar.");
       const type = data.type ?? before?.type ?? "normal";
       const trainingForActivityId = data.trainingForActivityId === undefined ? before?.trainingForActivityId ?? null : data.trainingForActivityId;
@@ -84,6 +86,31 @@ export class ManagedActivitiesService {
           await this.reservations.clock(tx));
       }
       return { status: "saved", activity } as const;
+    });
+  }
+
+  cancel(id: string, actor: InstitutionalActor, activityId: string, reason: string, confirmation?: string) {
+    return this.reservations.transaction(async (tx) => {
+      const { schema_name: schema } = await this.laboratory(tx, id, actor, true);
+      const [activity] = await this.activities.list(tx, schema, activityId);
+      if (!activity) throw new NotFoundException("No encontramos esta actividad en el laboratorio.");
+      if (activity.cancelledAt) return { status: "cancelled" as const };
+      const now = await this.reservations.clock(tx);
+      const reservations = await this.activities.cancellationScope(tx, schema, activityId, now);
+      const token = createHash("sha256").update(JSON.stringify([id, activityId, activity.revision, reason, reservations])).digest("hex");
+      if (token !== confirmation) return { status: "confirmation_required" as const, confirmation: token,
+        affected: reservations.map(({ id, reference, startsAt, attendees }) => ({ id, reference, startsAt, attendees })) };
+
+      await this.activities.cancel(tx, schema, activityId, actor.userId, reason, now, reservations.map(({ id }) => id));
+      const reservationReason = `El laboratorio canceló la actividad «${activity.name}». Motivo: ${reason}`;
+      for (const reservation of reservations) {
+        await this.reservations.recordAdministrativeCancellation(tx, schema, reservation.id, actor.userId,
+          reservation.revision, reservationReason, now);
+        await this.reservations.notify(tx, schema, reservation.ownerId, reservation.id, reservationReason, now);
+        await this.email.execute(tx, { schema, reservationId: reservation.id, event: "cancelled_by_lab",
+          reason: reservationReason, includeCalendar: reservation.status === "confirmed" });
+      }
+      return { status: "cancelled" as const };
     });
   }
 

@@ -196,7 +196,7 @@ export class EmailOutboxRepository {
         select id from ${table}
         where (status = 'pending' and next_attempt_at <= now())
            or (status = 'sending' and locked_until < now())
-        order by next_attempt_at, id
+        order by (event = 'reminder'), next_attempt_at, id
         limit ${limit}
         for update skip locked
       )

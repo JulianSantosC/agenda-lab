@@ -6,5 +6,5 @@ import "./reviews.css";
 export const metadata = { title: "Solicitudes de reserva | AgendaLab" };
 
 export default function ReviewsLayout({ children }: { children: ReactNode }) {
-  return <StudentShell admin>{children}</StudentShell>;
+  return <StudentShell roleAware>{children}</StudentShell>;
 }

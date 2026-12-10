@@ -22,7 +22,18 @@ export async function issueReservationCredential(transaction: ReservationTransac
   await sql`update ${sql.table(`${schema}.reservations`)} set qr_code_hash = ${hash}
     where id = ${id} and revision = ${revision} and status = 'confirmed' and qr_code_hash is distinct from ${hash}`
     .execute(transaction);
+  await sql`insert into public.reservation_entry_credentials (fingerprint, laboratory_id, reservation_id, revision)
+    select ${hash}, id, ${id}::bigint, ${revision}::integer from public.laboratories where schema_name = ${schema}
+    on conflict (fingerprint) do nothing`.execute(transaction);
   return token;
+}
+
+export async function readEntryCredential(transaction: ReservationTransaction, token: string) {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return undefined;
+  const { rows: [credential] } = await sql<{ laboratoryId: string; reservationId: string; revision: number }>`
+    select laboratory_id::text as "laboratoryId", reservation_id::text as "reservationId", revision
+    from public.reservation_entry_credentials where fingerprint = ${fingerprint(token)}`.execute(transaction);
+  return credential;
 }
 
 export async function findEntryReservation(transaction: ReservationTransaction, schema: string, token: string, now: Date) {

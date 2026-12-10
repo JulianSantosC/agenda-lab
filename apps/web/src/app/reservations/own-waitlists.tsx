@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CatalogRequestError, mutateCatalogData, type WaitlistEntry, waitlistReasons, waitlistStates } from "../catalog/catalog-api";
 import { QueryFeedback } from "../catalog/catalog-parts";
 import { formatReservationDate, formatReservationTimeRange } from "../catalog/reservation-dates";
@@ -21,6 +21,7 @@ export function OwnWaitlists() {
   const refreshOnClose = useRef(false);
 
   useEffect(() => { if (selected) dialog.current?.showModal(); }, [selected]);
+  useLayoutEffect(() => { if (notice && !selected) feedback.current?.focus(); }, [notice, selected]);
 
   function close() {
     setSelected(undefined);
@@ -45,7 +46,6 @@ export function OwnWaitlists() {
       setSelected(undefined);
       setNotice(`Se retiró de la lista de espera de ${selected.activityName}.`);
       retry();
-      requestAnimationFrame(() => feedback.current?.focus());
     } catch (failure) {
       if (failure instanceof CatalogRequestError && [404, 409].includes(failure.status)) refreshOnClose.current = true;
       setWithdrawalError(failure instanceof CatalogRequestError ? failure.message : "No pudimos confirmar el retiro. Inténtelo de nuevo.");
@@ -89,6 +89,7 @@ export function OwnWaitlists() {
           </>}
           {entry.status === "waiting" && <button className="catalog-button secondary" type="button" onClick={(event) => {
             trigger.current = event.currentTarget;
+            setNotice("");
             setWithdrawalError("");
             setSelected(entry);
           }}>Retirarme de la lista<span className="catalog-visually-hidden"> de {entry.activityName}</span></button>}

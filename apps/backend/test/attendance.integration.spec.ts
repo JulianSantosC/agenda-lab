@@ -8,6 +8,7 @@ import request from "supertest";
 import { DatabaseService } from "../src/infrastructure/database/database.service";
 import { AttendanceModule } from "../src/modules/attendance/attendance.module";
 import { ReservationRepository } from "../src/modules/reservations/persistence/reservation.repository";
+import { issueReservationCredential } from "../src/modules/reservations/persistence/reservation-credentials";
 
 const connectionString = process.env.ATTENDANCE_TEST_DATABASE_URL;
 const describeWithPostgres = connectionString ? describe : describe.skip;
@@ -45,6 +46,11 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
     "practice-decisions", { expectedRevision: 0, expectedActualAttendees: count, expectedMinimumAttendees: 3, result, reason });
 
   const agenda = () => request(app.getHttpServer()).get(`/laboratories/${lab}/agenda`).query({ date }).set("Cookie", cookies.administrator);
+
+  function correction(id: string, input: object) {
+    return request(app.getHttpServer()).patch(`/laboratories/${lab}/reservations/${id}/attendance`)
+      .set("Origin", origin).set("Cookie", cookies.administrator).send(input);
+  }
 
   beforeAll(async () => {
     const url = new URL(connectionString!);
@@ -113,6 +119,66 @@ describeWithPostgres("HU-22 practice attendance with PostgreSQL", () => {
   afterAll(async () => {
     if (app) await app.close();
     else await database?.onApplicationShutdown();
+  });
+
+  it("audits QR attempts and admits a reservation only once under concurrent scans", async () => {
+    const id = await reserve();
+    const token = await database.db.transaction().execute((tx) => issueReservationCredential(tx, "attendance_fixture", id, 0));
+    const entry = (value: string, user = "administrator") => request(app.getHttpServer())
+      .post(`/laboratories/${lab}/attendance/entries`).set("Origin", origin).set("Cookie", cookies[user]).send({ token: value });
+    await entry(token, "student").expect(403);
+    await entry(token, "outsider").expect(404);
+    await entry("invalid").expect(200).expect(({ body }) => expect(body.result).toBe("unknown"));
+    now = new Date(startsAt.getTime() - 1);
+    await entry(token).expect(200).expect(({ body }) => expect(body.result).toBe("outside_slot"));
+    now = startsAt;
+    const scans = await Promise.all([entry(token).expect(200), entry(token).expect(200)]);
+    expect(scans.map(({ body }) => body.result).sort()).toEqual(["duplicate", "valid"]);
+    await agenda().expect(200).expect(({ body }) => {
+      expect(body.find((row: { id: string }) => row.id === id).attendance).toMatchObject({ actualAttendees: null, entryAt: expect.any(String) });
+    });
+    await sql`update attendance_fixture.reservations set status = 'cancelled_by_user', qr_code_hash = null where id = ${id}`.execute(database.db);
+    await entry(token).expect(200).expect(({ body }) => expect(body.result).toBe("not_confirmed"));
+    const { rows } = await sql<{ result: string; detail: object }>`select result, detail from attendance_fixture.audit_logs
+      where entity_id = ${id} and action = 'attendance.entry_validated'`.execute(database.db);
+    expect(rows.map(({ result }) => result).sort()).toEqual(["failure", "failure", "failure", "success"]);
+    expect(JSON.stringify(rows)).not.toContain(token);
+  });
+
+  it("corrects attendance and retains both sets of verified places and the reason", async () => {
+    const id = await reserve();
+    await post(id, "attendance", { expectedRevision: 0, expectedActualAttendees: null, actualAttendees: 3, attendancePlaces: [3, 1, 2] }).expect(200);
+    now = endsAt;
+    const input = { expectedRevision: 0, expectedActualAttendees: 3, expectedAttendancePlaces: [1, 2, 3],
+      actualAttendees: 2, attendancePlaces: [3, 2], reason: "Un acompañante fue contado por error." };
+    await correction(id, input).expect(200);
+    await correction(id, input).expect(200);
+    await correction(id, { ...input, actualAttendees: 1, attendancePlaces: [2] }).expect(409);
+    const { rows } = await sql<{ detail: object }>`select detail from attendance_fixture.audit_logs
+      where entity_id = ${id} and action = 'attendance.corrected'`.execute(database.db);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].detail).toMatchObject({ previousActualAttendees: 3, actualAttendees: 2, previousAttendancePlaces: [1, 2, 3],
+      attendancePlaces: [2, 3], reason: input.reason });
+    now = new Date(endsAt.getTime() + 7 * 86_400_000);
+    await correction(id, { ...input, expectedActualAttendees: 2, expectedAttendancePlaces: [2, 3], actualAttendees: 1, attendancePlaces: [3] }).expect(409);
+  });
+
+  it("withdraws an active follow-up note when a corrected absence leaves fewer than three infractions", async () => {
+    const id = await reserve(5, "otherStudent");
+    const first = await reserve(5, "otherStudent", "cancelled_by_user");
+    const second = await reserve(5, "otherStudent", "cancelled_by_user");
+    await sql`insert into attendance_fixture.infractions (user_id, reservation_id, type, created_at)
+      values (${ids.otherStudent}, ${first}, 'late_cancellation', ${startsAt}),
+        (${ids.otherStudent}, ${second}, 'late_cancellation', ${startsAt})`.execute(database.db);
+    now = endsAt;
+    await post(id, "no-show-confirmations", { expectedRevision: 0, expectedActualAttendees: null, attendanceChecked: true }).expect(200);
+    await correction(id, { expectedRevision: 0, expectedActualAttendees: null, expectedAttendancePlaces: null,
+      actualAttendees: 1, attendancePlaces: [1], reason: "Se verificó el registro manual." }).expect(200);
+    const { rows: [state] } = await sql<{ status: string; valid: number; remaining: number }>`select status,
+      (select count(*)::int from attendance_fixture.infractions where user_id = ${ids.otherStudent} and voided_at is null) as valid,
+      (select sum(remaining_requests)::int from attendance_fixture.follow_up_notes where user_id = ${ids.otherStudent}) as remaining
+      from attendance_fixture.reservations where id = ${id}`.execute(database.db);
+    expect(state).toEqual({ status: "completed", valid: 2, remaining: 0 });
   });
 
   it("requires an assigned administrator and a confirmed practice in the time slot", async () => {

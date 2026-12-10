@@ -204,11 +204,13 @@ export class ReservationService {
         const training = await this.saveBooking(transaction, schema, userId, trainingQuote, {
           id: randomUUID(), payload: JSON.stringify([trainingQuote.summary.activityId, trainingQuote.summary.timeSlotId, 1]),
         }, now, undefined, { isTraining: true });
+        if (actor.role === STUDENT_ROLE_NAME) await this.enqueueInitialEmail(transaction, schema, training);
         trainingReservationId = training.id;
       }
       const receipt = await this.saveBooking(transaction, schema, userId, quote, { id: operationId, payload }, now,
         undefined, standaloneTraining ? { isTraining: true } : trainingReservationId ? { isTraining: false, reservationId: trainingReservationId,
           pending: Boolean(trainingQuote || prerequisite?.pending) } : undefined);
+      if (actor.role === STUDENT_ROLE_NAME) await this.enqueueInitialEmail(transaction, schema, receipt);
       return { created: true, receipt };
     });
   }
@@ -636,6 +638,18 @@ export class ReservationService {
     await this.email.execute(transaction, { schema, reservationId: id, event: pending ? "waitlist_pending" : "confirmed",
       pendingReviews: reviews });
     return id;
+  }
+
+  private async enqueueInitialEmail(transaction: ReservationTransaction, schema: string,
+    receipt: Awaited<ReturnType<ReservationService["saveBooking"]>>) {
+    if (receipt.status === "confirmed") {
+      await this.email.execute(transaction, { schema, reservationId: receipt.id, event: "confirmed" });
+      return;
+    }
+    const pendingReviews: string[] = receipt.reviews.map((review) =>
+      review === "admin_approval" ? "aprobación del laboratorio" : "aval docente");
+    if (receipt.trainingPending) pendingReviews.push("confirmación de la reserva de capacitación");
+    await this.email.execute(transaction, { schema, reservationId: receipt.id, event: "booking_pending", pendingReviews });
   }
 
   private async saveBooking(transaction: ReservationTransaction, schema: string, userId: string,

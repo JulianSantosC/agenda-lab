@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 export function AppHeader() {
   const pathname = usePathname();
-  const home = pathname === "/reviews" || pathname.startsWith("/reviews/") ? "/reviews" : pathname === "/agenda" || pathname === "/laboratory-settings" || pathname === "/blocks" || pathname === "/schedules" || pathname === "/activities" ? "/agenda"
+  const home = pathname === "/reviews" || pathname.startsWith("/reviews/") ? "/reviews" : pathname === "/agenda" || pathname === "/attendance" || pathname === "/laboratory-settings" || pathname === "/blocks" || pathname === "/schedules" || pathname === "/activities" || pathname.startsWith("/reports") ? "/agenda"
     : pathname === "/reservations" || pathname === "/practices" || pathname === "/notifications" || pathname.startsWith("/catalog")
       ? "/catalog"
       : "/";
@@ -49,7 +49,8 @@ export function AppHeader() {
             <span>Accesibilidad</span>
           </summary>
           <div className="catalog-card">
-            <p>Use Tab para recorrer los controles y Enter para activarlos. Puede cambiar el contraste desde el encabezado.</p>
+            <button className="catalog-button secondary" type="button" aria-pressed={contrast} onClick={toggleContrast}>Alto contraste</button>
+            <p>Use Tab para recorrer los controles y Enter para activarlos.</p>
           </div>
         </details>
       </header>
