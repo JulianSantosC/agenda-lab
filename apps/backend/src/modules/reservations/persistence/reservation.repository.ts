@@ -202,13 +202,27 @@ export class ReservationRepository {
         reservation.reference, reservation.course_group as "courseGroup", reservation.revision,
         reservation.registered_attendees as attendees,
         ${practiceDecisionProjection} as "practiceDecision",
-        case when ${isPracticeReservation} then jsonb_build_object(
+        case when ${isPracticeReservation} or reservation.type = 'training' then jsonb_build_object(
           'actualAttendees', reservation.actual_attendees, 'attendancePlaces', reservation.attendance_places, 'minimumAttendees', attendance_rule.min_participants,
-          'maximumAttendees', ${attendanceCapacity}, 'entryAt', (
+          'maximumAttendees', ${attendanceCapacity}, 'activityMaximum', attendance_rule.max_participants,
+          'entryAt', (
             select event.created_at from ${sql.table(`${schema}.audit_logs`)} event
-            where event.action = 'attendance.entry_validated' and event.result = 'success' and event.entity_id = reservation.id
+            where event.action = 'attendance.recorded' and event.detail ->> 'source' = 'qr' and event.entity_id = reservation.id
               and (event.detail ->> 'revision')::int = reservation.revision
-            order by event.created_at limit 1
+            order by event.created_at, event.id limit 1
+          ),
+          'attendanceRecord', (
+            select jsonb_build_object('registeredAt', event.created_at, 'registeredBy', administrator.email,
+              'source', case when exists (
+                select 1 from ${sql.table(`${schema}.audit_logs`)} entry
+                where entry.entity_id = reservation.id and entry.action = 'attendance.recorded'
+                  and entry.detail ->> 'source' = 'qr' and (entry.detail ->> 'revision')::int = reservation.revision
+              ) then 'qr' else 'manual' end)
+            from ${sql.table(`${schema}.audit_logs`)} event
+            left join public.users administrator on administrator.id = event.user_id
+            where event.entity_id = reservation.id and event.action in ('attendance.recorded', 'attendance.corrected')
+              and (event.detail ->> 'revision')::int = reservation.revision
+            order by event.created_at desc, event.id desc limit 1
           )
         ) || case when reservation.waitlist_group_id is not null then jsonb_build_object('groupAttendees', ${groupAttendance(schema)})
           else '{}'::jsonb end end as attendance,

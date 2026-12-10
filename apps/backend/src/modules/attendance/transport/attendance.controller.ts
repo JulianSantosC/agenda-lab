@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiOkResponse, ApiProperty, ApiTags } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsIn, IsInt, IsString, Length, Max, Min, ValidateIf } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, Equals, IsArray, IsIn, IsInt, IsString, Length, Matches, Max, Min, ValidateIf } from "class-validator";
 import { InstitutionalAccessGuard, type InstitutionalRequest } from "../../identity/transport/student-access.guard";
 import { validateIds } from "../../reservations/transport/reservation.controller";
 import { AttendanceService } from "../domain/attendance.service";
@@ -37,6 +37,13 @@ class AttendanceBody extends AttendanceChangeBody implements AttendanceCapture {
   @ArrayMaxSize(32767, { message: "Seleccione una cantidad válida de cupos." })
   @IsInt({ each: true, message: "Seleccione cupos válidos." })
   attendancePlaces?: number[];
+}
+
+class CheckInBody extends AttendanceBody {
+  @ApiProperty({ required: false })
+  @ValidateIf((body: CheckInBody) => body.entryAttemptId !== undefined)
+  @Matches(/^[1-9]\d{0,18}$/, { message: "El intento de validación no es válido." })
+  entryAttemptId?: string;
 }
 
 class AttendanceCorrectionBody extends AttendanceBody implements AttendanceCorrection {
@@ -114,6 +121,16 @@ export class AttendanceController {
     @Req() request: InstitutionalRequest) {
     validateIds(lab, id);
     return this.attendance.capture(lab, id, request.actor, body);
+  }
+
+  @Post("attendance/check-in")
+  @HttpCode(200)
+  @ApiOkResponse({ type: AttendanceResponse })
+  checkIn(@Param("laboratoryId") lab: string, @Param("reservationId") id: string, @Body() body: CheckInBody,
+    @Req() request: InstitutionalRequest) {
+    validateIds(lab, id);
+    if (body.entryAttemptId) validateIds(body.entryAttemptId);
+    return this.attendance.checkIn(lab, id, request.actor, body, body.entryAttemptId);
   }
 
   @Patch("attendance")

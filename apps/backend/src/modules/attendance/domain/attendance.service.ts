@@ -9,13 +9,15 @@ import { type AttendanceCapture, type AttendanceChange, type AttendanceCorrectio
   canCorrectAttendance, practiceAttendanceActions } from "./practice-attendance";
 
 const entryMessages = {
-  valid: "Código válido. Se registró la hora de ingreso. Verifique y registre quién llegó.",
+  ready: "La reserva puede ingresar. Confirme quién llegó.",
+  valid: "Ingreso registrado.",
   unknown: "El código no corresponde a una credencial de AgendaLab.",
-  wrong_laboratory: "El código corresponde a otro laboratorio.",
+  wrong_laboratory: "El código QR no corresponde a este laboratorio.",
   changed: "La reserva cambió de franja. Solicite el código actualizado.",
-  not_confirmed: "La reserva ya no está confirmada.",
-  outside_slot: "El código se presentó fuera de la franja reservada.",
-  duplicate: "Ya se registró el ingreso o la asistencia de esta reserva.",
+  not_confirmed: "La reserva asociada no está confirmada.",
+  practice_cancelled: "La práctica no se realizará.",
+  outside_slot: "El código QR se presenta fuera de la franja horaria correspondiente.",
+  duplicate: "El ingreso de esta reserva ya ha sido registrado previamente. El QR conserva su validez hasta finalizar la franja y no permite duplicar el registro de asistencia.",
 } as const;
 
 @Injectable()
@@ -37,12 +39,33 @@ export class AttendanceService {
       else if (reservation.revision !== credential.revision) result = "changed";
       else if (reservation.status !== "confirmed") result = "not_confirmed";
       else if (now < reservation.startsAt || now >= reservation.endsAt) result = "outside_slot";
-      else if (reservation.actualAttendees !== null || await this.attendance.hasEntry(transaction, schema, credential.reservationId, reservation.revision)) result = "duplicate";
-      else result = "valid";
+      else if (reservation.actualAttendees !== null) result = "duplicate";
+      else if (reservation.practiceDecision?.result === "do_not_proceed") result = "practice_cancelled";
+      else result = "ready";
 
-      await this.attendance.recordEntryAttempt(transaction, schema, belongsHere ? credential.reservationId : null,
-        actor.userId, now, result, credential);
-      return { result, message: entryMessages[result], ...(result === "valid" && { reservationId: credential!.reservationId, registeredAt: now }) };
+      const otherLaboratory = credential && !belongsHere
+        ? await this.reservations.laboratory(transaction, credential.laboratoryId) : undefined;
+      const reference = reservation?.reference ?? (credential && otherLaboratory
+        ? await this.attendance.reference(transaction, otherLaboratory.schema_name, credential.reservationId) : null);
+      const attemptId = await this.attendance.recordEntryAttempt(transaction, schema, belongsHere ? credential.reservationId : null,
+        actor.userId, now, result, reference, credential);
+      const details = result === "ready" && reservation && {
+        id: credential!.reservationId, laboratoryId, revision: reservation.revision, reference,
+        startsAt: reservation.startsAt, endsAt: reservation.endsAt, activityName: reservation.activityName,
+        responsibleName: reservation.responsibleName, courseGroup: reservation.courseGroup, attendees: reservation.attendees,
+        attendance: { ...practiceAttendanceActions(reservation, now), actualAttendees: null,
+          minimumAttendees: reservation.minimumAttendees, maximumAttendees: reservation.activityMaximum },
+      };
+      return { attemptId, result, message: entryMessages[result], attemptedAt: now, reference,
+        laboratoryName: otherLaboratory?.name, ...(details && { reservation: details }) };
+    });
+  }
+
+  recentEntries(laboratoryId: string, actor: InstitutionalActor) {
+    return this.reservations.transaction(async (transaction) => {
+      const { schema_name: schema } = await this.requireLaboratory(transaction, laboratoryId, actor);
+      const recent = await this.attendance.recentEntries(transaction, schema);
+      return recent.map((entry) => ({ ...entry, message: entryMessages[entry.result as keyof typeof entryMessages] }));
     });
   }
 
@@ -99,6 +122,37 @@ export class AttendanceService {
     });
   }
 
+  checkIn(laboratoryId: string, id: string, actor: InstitutionalActor, input: AttendanceCapture, entryAttemptId?: string) {
+    return this.reservations.transaction(async (transaction) => {
+      const { schema_name: schema } = await this.requireLaboratory(transaction, laboratoryId, actor, true);
+      const reservation = await this.attendance.lockReservation(transaction, schema, id);
+      if (!reservation) throw new NotFoundException("No encontramos la reserva.");
+      this.checkRevision(input, reservation.revision);
+      this.checkPlaces(input, reservation.activityMaximum);
+      if (input.attendancePlaces === undefined) throw new BadRequestException("Marque los cupos después de verificar quién llegó.");
+      if (entryAttemptId && input.actualAttendees === 0) throw new BadRequestException("Confirme al menos un asistente para registrar el ingreso.");
+      if (entryAttemptId && !(await this.attendance.hasEntryAttempt(transaction, schema, id, input.expectedRevision, actor.userId, entryAttemptId))) {
+        throw new ConflictException("Escanee de nuevo el código QR de esta reserva.");
+      }
+
+      const now = await this.reservations.clock(transaction);
+      if (reservation.status !== "confirmed") throw new ConflictException(entryMessages.not_confirmed);
+      if (reservation.actualAttendees !== null) {
+        const previous = await this.attendance.previousCapture(transaction, schema, id, actor.userId, input, entryAttemptId ?? null);
+        if (previous && reservation.actualAttendees === input.actualAttendees) {
+          return { ...previous, ...(reservation.waitlistGroupId && { groupAttendees: reservation.groupAttendees }) };
+        }
+        throw new ConflictException(entryMessages.duplicate);
+      }
+      if (now < reservation.startsAt) throw new ConflictException("No es posible registrar asistencia antes del inicio de la franja horaria");
+      if (now >= reservation.endsAt) throw new ConflictException(entryAttemptId ? entryMessages.outside_slot : "La franja ya finalizó. Revise la asistencia registrada.");
+      if (reservation.practiceDecision?.result === "do_not_proceed") throw new ConflictException("La práctica no se realizará.");
+      await this.attendance.recordAttendance(transaction, schema, id, actor.userId, input, reservation.minimumAttendees, now, entryAttemptId ?? null);
+      return { actualAttendees: input.actualAttendees, minimumAttendees: reservation.minimumAttendees,
+        ...(reservation.waitlistGroupId && { groupAttendees: (reservation.groupAttendees ?? 0) + input.actualAttendees }) };
+    });
+  }
+
   correct(laboratoryId: string, id: string, actor: InstitutionalActor, input: AttendanceCorrection) {
     return this.reservations.transaction(async (transaction) => {
       const initialLab = await this.requireLaboratory(transaction, laboratoryId, actor);
@@ -110,7 +164,7 @@ export class AttendanceService {
       if (!reservation) throw new NotFoundException("No encontramos la reserva.");
       this.checkRevision(input, reservation.revision);
       const now = await this.reservations.clock(transaction);
-      this.checkPlaces(input, reservation.maximumAttendees);
+      this.checkPlaces(input, input.attendancePlaces ? reservation.activityMaximum : reservation.maximumAttendees);
       const before = JSON.stringify(reservation.attendancePlaces ?? null);
       const after = JSON.stringify(input.attendancePlaces ?? null);
       if (reservation.actualAttendees === input.actualAttendees && before === after &&
@@ -134,7 +188,7 @@ export class AttendanceService {
   }
 
   private checkPlaces(input: AttendanceCapture, maximum: number) {
-    if (input.actualAttendees > maximum) throw new BadRequestException(`Ingrese hasta ${maximum} asistentes para esta reserva.`);
+    if (input.actualAttendees > maximum) throw new BadRequestException(`El número de asistentes supera el máximo permitido de ${maximum}.`);
     if (input.attendancePlaces && (input.attendancePlaces.length !== input.actualAttendees ||
       input.attendancePlaces.some((place) => place < 1 || place > maximum))) {
       throw new BadRequestException("Los cupos marcados deben corresponder al número de asistentes registrados.");

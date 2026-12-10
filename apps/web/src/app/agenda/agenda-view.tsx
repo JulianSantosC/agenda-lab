@@ -40,7 +40,7 @@ interface Reservation {
 }
 
 type AgendaAction = { kind: "move" | "cancel" | "follow-up"; reservation: Reservation }
-  | { kind: "attendance" | "decision" | "correction"; reservation: Reservation & { attendance: AgendaAttendance } }
+  | { kind: "attendance" | "decision" | "correction"; checkIn?: boolean; reservation: Reservation & { attendance: AgendaAttendance } }
   | { kind: "no-show"; reservation: NoShowCandidate };
 
 interface AgendaContext {
@@ -84,10 +84,11 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
   const [view, setView] = useState<View>("day");
   const [action, setAction] = useState<AgendaAction>();
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [entryId, setEntryId] = useState<string>();
   const [period, setPeriod] = useState<"current" | "upcoming" | "closed">("current");
   const [search, setSearch] = useState("");
   const scannerTrigger = useRef<HTMLButtonElement>(null);
+  const reservationSearch = useRef<HTMLInputElement>(null);
+  const [focusAfterScan, setFocusAfterScan] = useState<"scanner" | "search">();
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
@@ -150,17 +151,10 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
   }
 
   useEffect(() => {
-    if (!entryId) return;
-    const reservation = agenda.data?.find((item) => item.id === entryId);
-    if (!reservation?.attendance) return;
-    setEntryId(undefined);
-    trigger.current = scannerTrigger.current;
-    if (reservation.attendance.canRecordAttendance) {
-      setAction({ kind: "attendance", reservation: { ...reservation, attendance: reservation.attendance } });
-    } else {
-      announce("El ingreso quedó registrado. Revise el estado de la reserva antes de registrar asistentes.");
-    }
-  }, [agenda.data, announce, entryId]);
+    if (scannerOpen || !focusAfterScan) return;
+    (focusAfterScan === "search" ? reservationSearch : scannerTrigger).current?.focus();
+    setFocusAfterScan(undefined);
+  }, [scannerOpen, focusAfterScan]);
 
   const showMove = useCallback((result: ReschedulingResult, laboratoryId: string) => {
     setAction(undefined);
@@ -225,11 +219,37 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
     }}>Hoy</button>
   </div>;
 
+  const now = Date.now();
+  const current = (agenda.data ?? []).filter((reservation) => reservation.status === "confirmed" &&
+    Date.parse(reservation.startsAt) <= now && now < Date.parse(reservation.endsAt));
+  const firstSlot = current[0];
+  const sameSlot = current.every((reservation) => reservation.startsAt === firstSlot?.startsAt && reservation.endsAt === firstSlot?.endsAt);
+  const slotSummary = firstSlot ? `Franja en curso: ${formatReservationDate(firstSlot.startsAt)} · ${formatReservationTimeRange(firstSlot.startsAt, firstSlot.endsAt)}` : "";
+  const currentSummary = current.length ? `${sameSlot ? `${slotSummary} · ` : "Franjas en curso · "}${current.length} ${current.length === 1 ? "reserva confirmada" : "reservas confirmadas"}`
+    : "No hay reservas confirmadas en curso para la fecha consultada.";
+
+  if (scannerOpen && lab) return <EntryScanner laboratoryId={lab} summary={currentSummary}
+    close={() => {
+      setScannerOpen(false);
+      setFocusAfterScan("scanner");
+    }}
+    onSearch={() => {
+      setScannerOpen(false);
+      setPeriod("current");
+      setFocusAfterScan("search");
+    }}
+    onSuccess={(text) => {
+      setScannerOpen(false);
+      setPeriod("current");
+      retry();
+      announce(text);
+    }} />;
+
   return (
     <>
       {attendanceOnly && <p className="catalog-muted">Administración › Ingreso y asistencia</p>}
       <h1 ref={title} tabIndex={-1}>{attendanceOnly ? "Asistencia de la franja" : "Agenda del laboratorio"}</h1>
-      <p className="catalog-muted">{attendanceOnly ? "Verifique el ingreso y registre quién llegó al laboratorio."
+      <p className="catalog-muted">{attendanceOnly ? (period === "current" ? currentSummary : formatReservationDate(new Date(`${date || bogotaDate.format(new Date())}T05:00:00Z`).toISOString()))
         : "Consulte las reservas, la ocupación y los bloqueos del laboratorio, y gestione sus cambios de franja."}</p>
       <Tricolor />
       <p ref={feedback} role="status" tabIndex={-1} className={message ? "cancellation-success" : "catalog-visually-hidden"}>{message}</p>
@@ -238,15 +258,30 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
         : labs.data.length === 0 ? <p className="catalog-card">Su cuenta no tiene un laboratorio asignado.</p>
         : <>
           {attendanceOnly ? <>
-            <button ref={scannerTrigger} type="button" className="catalog-button" onClick={() => setScannerOpen(true)}>Escanear código QR</button>
+            <button ref={scannerTrigger} type="button" className="catalog-button attendance-scan-button" onClick={() => {
+              setScannerOpen(true);
+              setMessage("");
+              setActionError("");
+              setDate(bogotaDate.format(new Date()));
+              setActivity("");
+              setStatus("");
+            }}>Escanear código QR</button>
             <div className="agenda-view attendance-periods" role="group" aria-label="Periodo de asistencia">
               <button type="button" aria-pressed={period === "current"} onClick={() => setPeriod("current")}>En curso</button>
               <button type="button" aria-pressed={period === "upcoming"} onClick={() => setPeriod("upcoming")}>Próximas</button>
               <button type="button" aria-pressed={period === "closed"} onClick={() => setPeriod("closed")}>Finalizadas</button>
             </div>
+            {period === "upcoming" && <div className="attendance-alert warning">
+              <strong>Aún no puede registrar asistencia</strong>
+              <p>No es posible registrar asistencia antes del inicio de la franja horaria.</p>
+            </div>}
+            {period === "closed" && <div className="attendance-alert info">
+              <strong>Franjas cerradas</strong>
+              <p>Revise los registros y el respaldo manual antes de confirmar una posible inasistencia.</p>
+            </div>}
             <div className="agenda-field attendance-search">
               <label htmlFor="attendance-search">Buscar reserva</label>
-              <input id="attendance-search" type="search" value={search} placeholder="Código de referencia o nombre del solicitante"
+              <input id="attendance-search" ref={reservationSearch} type="search" value={search} placeholder="Código de referencia o nombre del solicitante"
                 onChange={(event) => setSearch(event.target.value)} />
             </div>
           </> : <div className="agenda-view" role="group" aria-label="Vista de la agenda">
@@ -303,23 +338,41 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
                 {reservations.length === 0 && <p className="catalog-muted">Sin reservas que coincidan en esta franja.</p>}
                 <ul className="own-reservation-list">
                   {reservations.map((reservation) => {
-                    const { attendance } = reservation;
+                    const attendance = attendanceOnly || !reservation.training ? reservation.attendance : null;
+                    const canCheckIn = attendanceOnly && attendance?.canCheckIn;
+                    const record = attendance?.attendanceRecord;
                     const canManageAttendance = attendance?.canRecordAttendance || attendance?.canDecidePractice || attendance?.canCorrectAttendance;
                     return (
                       <li key={reservation.id} className="catalog-card agenda-reservation">
                         <div>
-                          <ReservationHeading>{reservation.activityName}</ReservationHeading>
-                          <p>Responsable: {reservation.responsibleName}{reservation.courseGroup && <> · {reservation.courseGroup}</>}</p>
-                          <p className="catalog-muted">{reservation.attendees === null ? "Asistentes sin registrar" : `Asistentes: ${reservation.attendees}`}
-                            {reservation.reference && <> · Código de referencia {reservation.reference}</>}</p>
-                          <span className={`badge reservation-status ${reservationStatuses.get(reservation.status)?.tone ?? "neutral"}`}>
-                            {statusLabel(reservation.status)}
-                          </span>
+                          <ReservationHeading>{attendanceOnly && `${reservation.responsibleName} · `}{reservation.activityName}</ReservationHeading>
+                          {!attendanceOnly && <p>Responsable: {reservation.responsibleName}{reservation.courseGroup && <> · {reservation.courseGroup}</>}</p>}
+                          <p className="catalog-muted">{attendanceOnly ? <>
+                            {reservation.reference && <>Código {reservation.reference} · </>}
+                            {reservation.attendees === null ? "Sin cantidad reservada" : `Reservaron ${reservation.attendees}`}
+                          </> : <>
+                            {reservation.attendees === null ? "Asistentes sin registrar" : `Asistentes: ${reservation.attendees}`}
+                            {reservation.reference && <> · Código de referencia {reservation.reference}</>}
+                          </>}
+                            {attendanceOnly && record && <> · {record.source === "qr" ? "Por QR" : "Registro manual"} · {formatDateTime(record.registeredAt)}
+                              {record.registeredBy && ` · Registró ${record.registeredBy}`}</>}</p>
+                          {attendanceOnly && reservation.status !== "no_show"
+                            ? attendance?.actualAttendees != null
+                              ? <span className={`badge reservation-status ${attendance.actualAttendees > 0 ? "success" : "warning"}`}>
+                                {attendance.actualAttendees === 0 && reservation.canConfirmNoShow ? "Posible inasistencia" : `Asistieron ${attendance.actualAttendees}`}
+                                {attendance.actualAttendees > 0 && reservation.attendees != null && attendance.actualAttendees <= reservation.attendees ? ` de ${reservation.attendees}` : ""}
+                              </span>
+                              : <span className={`badge reservation-status ${period === "upcoming" ? "neutral" : "warning"}`}>
+                                {period === "upcoming" ? "Programada" : reservation.canConfirmNoShow ? "Posible inasistencia" : "Sin registro"}
+                              </span>
+                            : <span className={`badge reservation-status ${reservationStatuses.get(reservation.status)?.tone ?? "neutral"}`}>
+                              {statusLabel(reservation.status)}
+                            </span>}
                           {reservation.hasFollowUpNote && <span className="badge reservation-status warning agenda-note">Con nota de seguimiento</span>}
                           {reservation.outcomeReason && <p>Motivo: {reservation.outcomeReason}</p>}
                           {attendance && <>
-                            {attendance.entryAt && <p className="catalog-muted">Ingreso por QR: {formatDateTime(attendance.entryAt)}</p>}
-                            <p className="catalog-muted">Asistentes registrados: {attendance.actualAttendees ?? "Sin registro"} · Mínimo de la actividad: {attendance.minimumAttendees}</p>
+                            {!attendanceOnly && attendance.entryAt && <p className="catalog-muted">Ingreso por QR: {formatDateTime(attendance.entryAt)}</p>}
+                            {!attendanceOnly && <p className="catalog-muted">Asistentes registrados: {attendance.actualAttendees ?? "Sin registro"} · Mínimo de la actividad: {attendance.minimumAttendees}</p>}
                             {attendance.groupAttendees !== undefined && <p className="catalog-muted">
                               Asistentes de la agrupación: {attendance.groupAttendees ?? "Sin registro"}
                             </p>}
@@ -328,7 +381,7 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
                           </>}
                           {reservation.practiceDecision && <PracticeDecisionStatus decision={reservation.practiceDecision} />}
                         </div>
-                        {(reservation.canReschedule || reservation.canCancel || canManageAttendance ||
+                        {(reservation.canReschedule || reservation.canCancel || canManageAttendance || canCheckIn || (attendanceOnly && period === "upcoming") ||
                           reservation.canConfirmNoShow || reservation.hasFollowUpHistory) && <div className="reservation-actions agenda-actions">
                           {reservation.canConfirmNoShow && <button type="button" className="catalog-button secondary"
                             onClick={(event) => {
@@ -345,7 +398,12 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
                               trigger.current = event.currentTarget;
                               setAction({ kind: "decision", reservation: { ...reservation, attendance } });
                             }}>Decidir si se realiza<span className="catalog-visually-hidden"> la práctica de {reservation.responsibleName}</span></button>}
-                          {attendance?.canRecordAttendance && <button type="button" className={`catalog-button${attendance.canDecidePractice ? " secondary" : ""}`}
+                          {(canCheckIn || (attendanceOnly && period === "upcoming")) && attendance && <button type="button"
+                            className="catalog-button secondary" disabled={!canCheckIn} onClick={(event) => {
+                              trigger.current = event.currentTarget;
+                              setAction({ kind: "attendance", checkIn: true, reservation: { ...reservation, attendance } });
+                            }}>Registrar manualmente</button>}
+                          {attendance?.canRecordAttendance && (!attendanceOnly || attendance.actualAttendees !== null) && <button type="button" className={`catalog-button${attendance.canDecidePractice ? " secondary" : ""}`}
                             onClick={(event) => {
                               trigger.current = event.currentTarget;
                               setAction({ kind: "attendance", reservation: { ...reservation, attendance } });
@@ -396,20 +454,7 @@ export function AgendaView({ attendanceOnly = false }: { attendanceOnly?: boolea
       }} />}
       {action?.kind === "follow-up" && <FollowUpDialog laboratoryId={action.reservation.laboratoryId}
         userId={action.reservation.responsibleId} responsibleName={action.reservation.responsibleName} onClose={() => close(false)} />}
-      {scannerOpen && lab && <EntryScanner laboratoryId={lab} close={() => {
-        setScannerOpen(false);
-        requestAnimationFrame(() => scannerTrigger.current?.focus());
-      }} onEntry={(reservationId) => {
-        setScannerOpen(false);
-        setDate(bogotaDate.format(new Date()));
-        setPeriod("current");
-        setSearch("");
-        setActivity("");
-        setStatus("");
-        setEntryId(reservationId);
-        retry();
-      }} />}
-      {(action?.kind === "attendance" || action?.kind === "decision" || action?.kind === "correction") && <PracticeAttendanceDialog kind={action.kind} byPlace={attendanceOnly}
+      {(action?.kind === "attendance" || action?.kind === "decision" || action?.kind === "correction") && <PracticeAttendanceDialog kind={action.kind} byPlace={attendanceOnly} checkIn={action.checkIn}
         reservation={action.reservation} onClose={close} onSuccess={(text) => {
           setAction(undefined);
           retry();
