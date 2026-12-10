@@ -36,7 +36,9 @@ const startOfDay = (date: string) => new Date(`${date}T00:00:00-05:00`);
 const addDays = (date: string, days: number) => new Date(new Date(`${date}T00:00:00Z`).getTime() + days * DAY_MS).toISOString().slice(0, 10);
 
 function assertDate(value: string) {
-  const valid = datePattern.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+  // An impossible date such as 2026-13-40 gives an invalid Date, whose toISOString() would throw, so it is checked first.
+  const date = new Date(`${value}T00:00:00Z`);
+  const valid = datePattern.test(value) && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   if (!valid) throw new BadRequestException("Ingrese fechas válidas.");
 }
 
